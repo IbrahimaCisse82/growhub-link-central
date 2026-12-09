@@ -698,7 +698,7 @@ export default function ProjectWizardPage() {
         qc.invalidateQueries({ queryKey: ["project-draft", pid] });
       } else if (step === 1 && pid) { await saveMetadata(pid); }
       else if (step === 2 && pid) { await saveToc(pid); qc.invalidateQueries({ queryKey: ["project-toc", pid] }); }
-      else if (step === 3 && pid) { await saveLogframe(pid); qc.invalidateQueries({ queryKey: ["project-logframe", pid] }); }
+      else if (step === 3 && pid) { await saveLogframe(pid); await saveMetadata(pid); qc.invalidateQueries({ queryKey: ["project-logframe", pid] }); }
       else if (step === 4 && pid) { await saveKpisMilestones(pid); qc.invalidateQueries({ queryKey: ["project-kpis", pid] }); qc.invalidateQueries({ queryKey: ["project-milestones-draft", pid] }); }
       else if (step === 5 && pid) { await saveMetadata(pid); }
       else if (step === 6 && pid) { await saveMetadata(pid); }
@@ -950,10 +950,10 @@ export default function ProjectWizardPage() {
                         {milestones.filter(m => m.wpIndex === wpIdx).map((m, i) => {
                           const globalIdx = milestones.indexOf(m);
                           return (
-                            <div key={globalIdx} className="flex flex-wrap sm:flex-nowrap gap-2 items-center">
+                            <div key={globalIdx} className="flex gap-2 items-center">
                               <span className="text-[11px] font-mono text-muted-foreground shrink-0 w-8">M{wpIdx + 1}.{i + 1}</span>
-                              <input value={m.title} onChange={e => { const n = [...milestones]; n[globalIdx] = { ...n[globalIdx], title: e.target.value }; setMilestones(n); }} className={inputCls + " flex-1 min-w-[16rem]"} placeholder="Titre du jalon" />
-                              <input type="date" value={m.dueDate} onChange={e => { const n = [...milestones]; n[globalIdx] = { ...n[globalIdx], dueDate: e.target.value }; setMilestones(n); }} className={inputCls + " w-40 shrink-0"} />
+                              <input value={m.title} onChange={e => { const n = [...milestones]; n[globalIdx] = { ...n[globalIdx], title: e.target.value }; setMilestones(n); }} className={inputCls + " flex-1 min-w-0"} placeholder="Titre du jalon" />
+                              <input type="date" value={m.dueDate} onChange={e => { const n = [...milestones]; n[globalIdx] = { ...n[globalIdx], dueDate: e.target.value }; setMilestones(n); }} className={inputCls.replace("w-full", "") + " w-40 shrink-0"} />
                               <button type="button" onClick={() => setMilestones(milestones.filter((_, j) => j !== globalIdx))} className="text-destructive text-xs px-2 hover:bg-destructive/10 rounded-lg">✕</button>
                             </div>
                           );
