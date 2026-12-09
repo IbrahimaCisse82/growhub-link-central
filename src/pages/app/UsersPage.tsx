@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { appUrl } from "@/lib/appUrl";
 import SectionHeader from "@/components/shared/SectionHeader";
 import GhCard from "@/components/shared/GhCard";
 import GhButton from "@/components/shared/GhButton";
@@ -67,7 +68,7 @@ export default function UsersPage() {
   };
 
   const copyInviteLink = (token: string) => {
-    const url = `${window.location.origin}/login?invitation=${token}`;
+    const url = appUrl(`login?invitation=${token}`);
     navigator.clipboard.writeText(url);
     toast({ title: "✓ Lien copié dans le presse-papier" });
   };

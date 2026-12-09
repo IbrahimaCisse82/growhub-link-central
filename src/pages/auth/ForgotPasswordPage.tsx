@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { appUrl } from "@/lib/appUrl";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import logo from "@/assets/logo-growhublink.png";
@@ -14,7 +15,7 @@ export default function ForgotPasswordPage() {
     setError("");
     setSubmitting(true);
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/reset-password`,
+      redirectTo: appUrl("reset-password"),
     });
     if (error) setError(error.message);
     else setSent(true);

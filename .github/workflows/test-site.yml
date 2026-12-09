@@ -1,0 +1,60 @@
+# Site de TEST : le code de main, branché sur la base Supabase « GrowHub test »
+# (données fictives), publié gratuitement sur GitHub Pages. N'utilise ni Lovable
+# ni la base de production. Les clés ci-dessous sont des clés publiques (anon).
+name: Site de test
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: test-site
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Build (base de test)
+        env:
+          VITE_BASE_PATH: /${{ github.event.repository.name }}/
+          VITE_SUPABASE_URL: https://dutxuapdpdamffduukra.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_JFuiVc5aNs0sAbcIqFh_og_js_pizTG
+          VITE_SUPABASE_PROJECT_ID: dutxuapdpdamffduukra
+          VITE_DASHBOARD_VIEW_SWITCH: "true"
+        run: npm run build
+
+      # Liens profonds (/growhub-link-central/app/...) : GitHub Pages sert 404.html,
+      # qui charge l'application, puis le routeur affiche la bonne page.
+      - name: SPA fallback
+        run: cp dist/index.html dist/404.html
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

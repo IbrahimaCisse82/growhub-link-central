@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { assetUrl } from "@/lib/appUrl";
 import { useMemo } from "react";
 import SectionHeader from "@/components/shared/SectionHeader";
 import GhCard from "@/components/shared/GhCard";
@@ -246,7 +247,7 @@ export default function RapportsPage() {
       <GhCard title="Rapport de Livraison GrowHub">
         <p className="text-[12px] text-muted-foreground mb-4">Rapport complet de la plateforme avec captures d'écran de tous les modules, architecture technique, sécurité et guide d'utilisation.</p>
         <div className="flex flex-wrap gap-2">
-          <a href="/rapport/RAPPORT_LIVRAISON_GROWHUB.html" target="_blank" rel="noopener noreferrer">
+          <a href={assetUrl("rapport/RAPPORT_LIVRAISON_GROWHUB.html")} target="_blank" rel="noopener noreferrer">
             <GhButton variant="primary"><FileText size={13} className="mr-1.5" /> Ouvrir le rapport de livraison</GhButton>
           </a>
         </div>
