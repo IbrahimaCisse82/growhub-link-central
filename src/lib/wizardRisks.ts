@@ -14,12 +14,12 @@ export function toScale(v: WizardLevel): number {
   return SCALE[v] ?? 3;
 }
 
-/** Criticité à partir du score probabilité × impact (1 à 25). */
+/** Criticité à partir du score probabilité × impact (1 à 25), mêmes seuils que la matrice du registre. */
 export function riskLevel(probability: number, impact: number): RiskLevel {
   const score = probability * impact;
-  if (score >= 20) return "critical";
-  if (score >= 12) return "high";
-  if (score >= 5) return "medium";
+  if (score >= 16) return "critical";
+  if (score >= 9) return "high";
+  if (score >= 4) return "medium";
   return "low";
 }
 

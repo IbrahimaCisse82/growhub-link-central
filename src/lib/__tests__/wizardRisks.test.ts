@@ -12,7 +12,9 @@ describe("wizardRisks", () => {
   it("calcule la criticité", () => {
     expect(riskLevel(5, 5)).toBe("critical");
     expect(riskLevel(3, 5)).toBe("high");
-    expect(riskLevel(3, 3)).toBe("medium");
+    expect(riskLevel(3, 3)).toBe("high");
+    expect(riskLevel(1, 5)).toBe("medium");
+    expect(riskLevel(4, 4)).toBe("critical");
     expect(riskLevel(1, 1)).toBe("low");
   });
 
