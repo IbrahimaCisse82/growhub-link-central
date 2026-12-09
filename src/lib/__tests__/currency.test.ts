@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { convertFromXof, fixedXofRate, formatMoney, formatMoneyByCurrency, sumByCurrency, XOF_PER_EUR } from "@/lib/currency";
 
-const nbsp = (s: string) => s.replace(/[  ]/g, " ");
+const nbsp = (s: string) => s.replace(/[\u202f\u00a0]/g, " ");
 
 describe("currency", () => {
   it("ne connaît que les taux fixes XOF et EUR", () => {
