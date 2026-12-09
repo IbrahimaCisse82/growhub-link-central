@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { formatMoney, formatMoneyByCurrency, sumByCurrency } from "@/lib/currency";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import SectionHeader from "@/components/shared/SectionHeader";
@@ -64,9 +65,13 @@ export default function GrantsPage() {
   });
 
   const activeGrants = grants?.filter(g => g.status === "active" || g.status === "disbursing") ?? [];
-  const budgetTotal = grants?.reduce((s, g) => s + (g.amount_total ?? 0), 0) ?? 0;
-  const totalDisbursed = grants?.reduce((s, g) => s + (g.amount_disbursed ?? 0), 0) ?? 0;
-  const totalSpent = budgets?.reduce((s, b) => s + (b.amount_spent ?? 0), 0) ?? 0;
+  // Totaux par devise : on n'additionne jamais des USD et des FCFA.
+  const budgetByCur = sumByCurrency(grants ?? [], (g) => g.amount_total ?? 0, (g) => g.currency);
+  const disbursedByCur = sumByCurrency(grants ?? [], (g) => g.amount_disbursed ?? 0, (g) => g.currency);
+  const spentByCur = sumByCurrency(budgets ?? [], (b) => b.amount_spent ?? 0, (b) => (b as { currency?: string | null }).currency);
+  const singleCur = Object.keys(budgetByCur).length === 1 ? Object.keys(budgetByCur)[0] : null;
+  const disbursedPct = singleCur && budgetByCur[singleCur] > 0
+    ? Math.round(((disbursedByCur[singleCur] ?? 0) / budgetByCur[singleCur]) * 100) : null;
 
   const filtered = search
     ? grants?.filter(g =>
@@ -92,9 +97,9 @@ export default function GrantsPage() {
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5">
         <StatCard label="Projets actifs" value={`${activeGrants.length}`} note="conventions en cours" color="blue" />
-        <StatCard label="Budget total" value={`${fmt(budgetTotal)} €`} note="tous projets" color="green" />
-        <StatCard label="Dépenses engagées" value={`${fmt(totalSpent)} €`} note={`${budgets?.length ?? 0} transactions saisies`} color="amber" />
-        <StatCard label="Décaissé" value={`${fmt(totalDisbursed)} €`} note={`${activeGrants.length > 0 ? Math.round((totalDisbursed / (budgetTotal || 1)) * 100) : 0}% du budget`} color="purple" />
+        <StatCard label="Budget total" value={formatMoneyByCurrency(budgetByCur)} note="tous projets, par devise" color="green" />
+        <StatCard label="Dépenses engagées" value={formatMoneyByCurrency(spentByCur)} note={`${budgets?.length ?? 0} transactions saisies`} color="amber" />
+        <StatCard label="Décaissé" value={formatMoneyByCurrency(disbursedByCur)} note={disbursedPct === null ? "plusieurs devises" : `${disbursedPct}% du budget`} color="purple" />
       </div>
 
       <div className="flex items-center gap-3">
@@ -175,9 +180,9 @@ export default function GrantsPage() {
                   {/* Financial metrics */}
                   <div className="px-4 py-3">
                     {[
-                      { label: "Budget total", val: `${fmt(g.amount_total)} €` },
-                      { label: "Décaissé", val: `${fmt(g.amount_disbursed ?? 0)} €` },
-                      { label: "Dépensé", val: `${fmt(grantSpent)} €` },
+                      { label: "Budget total", val: formatMoney(g.amount_total, g.currency) },
+                      { label: "Décaissé", val: formatMoney(g.amount_disbursed ?? 0, g.currency) },
+                      { label: "Dépensé", val: formatMoney(grantSpent, g.currency) },
                       { label: "Consommation", val: `${pct}%` },
                     ].map((row) => (
                       <div key={row.label} className="flex justify-between items-center text-[11.5px] py-1.5 border-b border-border last:border-b-0">

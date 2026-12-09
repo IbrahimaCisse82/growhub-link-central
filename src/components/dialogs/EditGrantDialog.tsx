@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { fixedXofRate } from "@/lib/currency";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -54,8 +55,8 @@ export default function EditGrantDialog({ grant, children, open: controlledOpen,
   const [endDate, setEndDate] = useState(grant.end_date ?? "");
   const [status, setStatus] = useState(grant.status);
   const [pays, setPays] = useState(grant.pays ?? "");
-  const [devise, setDevise] = useState(grant.currency ?? "EUR");
-  const [tauxChange, setTauxChange] = useState(String(grant.taux_change ?? 655.957));
+  const [devise, setDevise] = useState(grant.currency ?? "XOF");
+  const [tauxChange, setTauxChange] = useState(String(grant.taux_change ?? fixedXofRate(grant.currency) ?? ""));
   const [periodicite, setPeriodicite] = useState(grant.periodicite ?? "Trimestrielle");
   const [riskScore, setRiskScore] = useState(String(grant.risk_score ?? ""));
   const [preparedBy, setPreparedBy] = useState(grant.prepared_by ?? "");
@@ -73,8 +74,8 @@ export default function EditGrantDialog({ grant, children, open: controlledOpen,
       setOrganization(grant.organization ?? ""); setOrgType(grant.org_type ?? "");
       setDescription(grant.description ?? ""); setStartDate(grant.start_date ?? "");
       setEndDate(grant.end_date ?? ""); setStatus(grant.status);
-      setPays(grant.pays ?? ""); setDevise(grant.currency ?? "EUR");
-      setTauxChange(String(grant.taux_change ?? 655.957)); setPeriodicite(grant.periodicite ?? "Trimestrielle");
+      setPays(grant.pays ?? ""); setDevise(grant.currency ?? "XOF");
+      setTauxChange(String(grant.taux_change ?? fixedXofRate(grant.currency) ?? "")); setPeriodicite(grant.periodicite ?? "Trimestrielle");
       setRiskScore(String(grant.risk_score ?? "")); setPreparedBy(grant.prepared_by ?? "");
       setSubmitDate(grant.submit_date ?? ""); setVersion(grant.version ?? "");
       setFraisStructure(String((grant as any).frais_structure_pct ?? ""));
@@ -93,8 +94,8 @@ export default function EditGrantDialog({ grant, children, open: controlledOpen,
         description: description || null,
         start_date: startDate || null, end_date: endDate || null,
         status: status as GrantStatus,
-        pays: pays || null, currency: devise || "EUR",
-        taux_change: parseFloat(tauxChange) || 655.957,
+        pays: pays || null, currency: devise || "XOF",
+        taux_change: fixedXofRate(devise) ?? parseFloat(tauxChange),
         periodicite: periodicite || "Trimestrielle",
         risk_score: parseFloat(riskScore) || null,
         prepared_by: preparedBy || null, submit_date: submitDate || null, version: version || null,
@@ -149,15 +150,15 @@ export default function EditGrantDialog({ grant, children, open: controlledOpen,
           <div className="grid grid-cols-3 gap-3">
             <div className="space-y-2"><label className="text-sm font-medium text-foreground">Pays</label><input value={pays} onChange={e => setPays(e.target.value)} className={inputCls} /></div>
             <div className="space-y-2"><label className="text-sm font-medium text-foreground">Devise</label>
-              <select value={devise} onChange={e => setDevise(e.target.value)} className={selectCls}>
+              <select value={devise} onChange={e => { const d = e.target.value; setDevise(d); const r = fixedXofRate(d); setTauxChange(r ? String(r) : ""); }} className={selectCls}>
                 <option value="XOF">XOF (FCFA)</option><option value="EUR">EUR</option><option value="USD">USD</option><option value="GBP">GBP</option>
               </select>
             </div>
-            <div className="space-y-2"><label className="text-sm font-medium text-foreground">Taux (→ EUR)</label><input type="number" step="0.001" value={tauxChange} onChange={e => setTauxChange(e.target.value)} className={inputCls} /></div>
+            <div className="space-y-2"><label className="text-sm font-medium text-foreground">Taux : 1 {devise} = ? FCFA{fixedXofRate(devise) ? "" : " *"}</label><input type="number" step="0.001" value={tauxChange} onChange={e => setTauxChange(e.target.value)} readOnly={fixedXofRate(devise) !== null} required={fixedXofRate(devise) === null} title={fixedXofRate(devise) !== null ? "Parité fixe" : "Taux de la convention"} className={inputCls} /></div>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-2"><label className="text-sm font-medium text-foreground">Montant total (EUR) *</label><input type="number" value={amountTotal} onChange={e => setAmountTotal(e.target.value)} required className={inputCls} /></div>
-            <div className="space-y-2"><label className="text-sm font-medium text-foreground">Décaissé (EUR)</label><input type="number" value={amountDisbursed} onChange={e => setAmountDisbursed(e.target.value)} className={inputCls} /></div>
+            <div className="space-y-2"><label className="text-sm font-medium text-foreground">Montant total ({devise}) *</label><input type="number" value={amountTotal} onChange={e => setAmountTotal(e.target.value)} required className={inputCls} /></div>
+            <div className="space-y-2"><label className="text-sm font-medium text-foreground">Décaissé ({devise})</label><input type="number" value={amountDisbursed} onChange={e => setAmountDisbursed(e.target.value)} className={inputCls} /></div>
           </div>
 
           {/* New Enabel fields */}
@@ -165,7 +166,7 @@ export default function EditGrantDialog({ grant, children, open: controlledOpen,
             <div className="text-[11px] font-bold text-foreground mb-2 uppercase tracking-wider">Paramètres Enabel</div>
             <div className="grid grid-cols-3 gap-3">
               <div className="space-y-2"><label className="text-sm font-medium text-foreground">Frais de structure (%)</label><input type="number" step="0.1" min="0" max="100" value={fraisStructure} onChange={e => setFraisStructure(e.target.value)} className={inputCls} placeholder="Ex: 7" /></div>
-              <div className="space-y-2"><label className="text-sm font-medium text-foreground">Contribution propre (€)</label><input type="number" value={contributionPropre} onChange={e => setContributionPropre(e.target.value)} className={inputCls} placeholder="Cofinancement" /></div>
+              <div className="space-y-2"><label className="text-sm font-medium text-foreground">Contribution propre ({devise})</label><input type="number" value={contributionPropre} onChange={e => setContributionPropre(e.target.value)} className={inputCls} placeholder="Cofinancement" /></div>
               <div className="space-y-2"><label className="text-sm font-medium text-foreground">Politique de change</label>
                 <select value={politiqueChange} onChange={e => setPolitiqueChange(e.target.value)} className={selectCls}>
                   <option value="">— Sélectionner —</option>

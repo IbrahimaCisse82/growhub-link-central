@@ -3,8 +3,7 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { supabase } from "@/integrations/supabase/client";
-
-const TAUX_EUR_XOF = 655.957;
+import { fixedXofRate, XOF_PER_EUR } from "@/lib/currency";
 
 const fmtXOF = (n: number) =>
   new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(Math.round(n || 0)).replace(/\u202f/g, " ");
@@ -20,6 +19,8 @@ export interface DonorReportInput {
     amount_total?: number | null;
     amount_disbursed?: number | null;
     currency?: string | null;
+    /** 1 unité de la devise de la subvention = X FCFA. */
+    taux_change?: number | null;
     project_id?: string | null;
     start_date?: string | null;
     end_date?: string | null;
@@ -65,10 +66,20 @@ export async function exportGrantDonorReportPdf(input: DonorReportInput) {
     }));
   }
 
+  // Les dépenses (paie, achats, notes de frais) sont tenues en FCFA ; la subvention est dans
+  // sa propre devise. On ramène tout en FCFA avec le taux de la convention.
+  const grantCur = (grant.currency || "XOF").toUpperCase();
+  const grantRate = grant.taux_change ?? fixedXofRate(grantCur);
+  const toXof = (n: number) => (grantCur === "XOF" ? n : grantRate ? n * grantRate : NaN);
+  const eqLabel = grantCur === "XOF" ? "Équivalent EUR" : `Équivalent ${grantCur}`;
+  const eq = (xof: number) => {
+    if (!Number.isFinite(xof)) return "—";
+    if (grantCur === "XOF") return fmtEUR(xof / XOF_PER_EUR);
+    return grantRate ? fmtXOF(xof / grantRate) : "—";
+  };
   const totalXOF = breakdown.reduce((s, r) => s + r.total_amount, 0);
-  const totalEUR = totalXOF / TAUX_EUR_XOF;
-  const budgetTotal = Number(grant.amount_total ?? 0);
-  const disbursed = Number(grant.amount_disbursed ?? 0);
+  const budgetTotal = toXof(Number(grant.amount_total ?? 0));
+  const disbursed = toXof(Number(grant.amount_disbursed ?? 0));
   const consumptionPct = budgetTotal > 0 ? Math.round((totalXOF / budgetTotal) * 100) : 0;
 
   const doc = new jsPDF({ unit: "mm", format: "a4" });
@@ -113,13 +124,13 @@ export async function exportGrantDonorReportPdf(input: DonorReportInput) {
   let startY = 42 + idLines.length * 5 + 6;
   autoTable(doc, {
     startY,
-    head: [["Indicateur", "Montant (XOF)", "Équivalent EUR"]],
+    head: [["Indicateur", "Montant (XOF)", eqLabel]],
     body: [
-      ["Budget total octroyé", fmtXOF(budgetTotal), fmtEUR(budgetTotal / TAUX_EUR_XOF)],
-      ["Décaissements bailleur", fmtXOF(disbursed), fmtEUR(disbursed / TAUX_EUR_XOF)],
-      [`Dépenses période (${periodLabel})`, fmtXOF(totalXOF), fmtEUR(totalEUR)],
+      ["Budget total octroyé", Number.isFinite(budgetTotal) ? fmtXOF(budgetTotal) : "taux manquant", eq(budgetTotal)],
+      ["Décaissements bailleur", Number.isFinite(disbursed) ? fmtXOF(disbursed) : "taux manquant", eq(disbursed)],
+      [`Dépenses période (${periodLabel})`, fmtXOF(totalXOF), eq(totalXOF)],
       ["Taux de consommation", `${consumptionPct} %`, ""],
-      ["Solde restant", fmtXOF(budgetTotal - totalXOF), fmtEUR((budgetTotal - totalXOF) / TAUX_EUR_XOF)],
+      ["Solde restant", Number.isFinite(budgetTotal) ? fmtXOF(budgetTotal - totalXOF) : "taux manquant", eq(budgetTotal - totalXOF)],
     ],
     headStyles: { fillColor: navy, textColor: 255, fontStyle: "bold", fontSize: 9 },
     bodyStyles: { fontSize: 9 },
@@ -143,15 +154,15 @@ export async function exportGrantDonorReportPdf(input: DonorReportInput) {
   } else {
     autoTable(doc, {
       startY: startY + 3,
-      head: [["Source", "Nb. lignes", "Montant XOF", "Équiv. EUR", "% du total"]],
+      head: [["Source", "Nb. lignes", "Montant XOF", eqLabel, "% du total"]],
       body: breakdown.map((r) => [
         SOURCE_LABEL[r.source] ?? r.source,
         String(r.line_count),
         fmtXOF(r.total_amount),
-        fmtEUR(r.total_amount / TAUX_EUR_XOF),
+        eq(r.total_amount),
         totalXOF > 0 ? `${Math.round((r.total_amount / totalXOF) * 100)} %` : "—",
       ]),
-      foot: [["TOTAL", "", fmtXOF(totalXOF), fmtEUR(totalEUR), "100 %"]],
+      foot: [["TOTAL", "", fmtXOF(totalXOF), eq(totalXOF), "100 %"]],
       headStyles: { fillColor: navy, textColor: 255, fontSize: 9 },
       footStyles: { fillColor: accent, textColor: 255, fontStyle: "bold", fontSize: 9 },
       bodyStyles: { fontSize: 8.5 },
@@ -168,7 +179,7 @@ export async function exportGrantDonorReportPdf(input: DonorReportInput) {
   doc.setFontSize(8);
   doc.setTextColor(120);
   doc.text(
-    `Taux de change appliqué : 1 EUR = ${TAUX_EUR_XOF} XOF (parité fixe). Données extraites de la vue consolidée des coûts (paie, notes de frais, bons de commande, factures, transactions subvention).`,
+    `Taux de change appliqué : ${grantCur === "XOF" ? `1 EUR = ${XOF_PER_EUR} XOF (parité fixe)` : grantRate ? `1 ${grantCur} = ${grantRate} XOF (taux de la convention)` : `aucun taux renseigné pour ${grantCur}`}. Données extraites de la vue consolidée des coûts (paie, notes de frais, bons de commande, factures, transactions subvention).`,
     14,
     signY - 8,
     { maxWidth: 180 },

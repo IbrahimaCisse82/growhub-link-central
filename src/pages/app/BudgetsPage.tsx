@@ -15,11 +15,6 @@ import { exportToCSV, exportToPDF } from "@/lib/exportUtils";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 
-const CURRENCIES = [
-  { code: "USD", label: "USD ($)", rate: 1 },
-  { code: "EUR", label: "EUR (€)", rate: 0.92 },
-  { code: "XOF", label: "XOF (FCFA)", rate: 600 },
-];
 
 const fmtNumber = (n: number) => new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(n);
 
@@ -27,13 +22,13 @@ export default function BudgetsPage() {
   const { data: projects } = useProjects();
   const [searchParams] = useSearchParams();
   const [projectFilter, setProjectFilter] = useState<string | null>(searchParams.get("project"));
-  const [currency, setCurrency] = useState("USD");
-
-  const selectedCurrency = CURRENCIES.find(c => c.code === currency) || CURRENCIES[0];
-  const rate = selectedCurrency.rate;
   const fmt = fmtNumber;
 
   const selectedProjectId = projectFilter || (projects?.length === 1 ? projects[0].id : null);
+  // Les montants s'affichent dans la devise du projet, sans conversion : aucun taux n'est supposé.
+  const selectedProject = projects?.find(p => p.id === selectedProjectId);
+  const currency = ((selectedProject?.metadata as { currency?: string } | null)?.currency || "XOF").toUpperCase();
+  const rate = 1;
 
   const handleExportCSV = async () => {
     if (!selectedProjectId) return;
@@ -69,16 +64,7 @@ export default function BudgetsPage() {
           <div className="flex items-center gap-2">
             <GhButton variant="secondary" onClick={handleExportCSV} disabled={!selectedProjectId}>⤓ CSV</GhButton>
             <GhButton variant="secondary" onClick={handleExportPDF} disabled={!selectedProjectId}>🖨 PDF</GhButton>
-            <Select value={currency} onValueChange={setCurrency}>
-              <SelectTrigger className="w-[130px] h-8 text-xs">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {CURRENCIES.map(c => (
-                  <SelectItem key={c.code} value={c.code} className="text-xs">{c.label}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <span className="font-mono text-[11px] text-muted-foreground border border-border rounded-md px-2 py-1" title="Devise du projet">Montants en {currency}</span>
           </div>
         } />
 

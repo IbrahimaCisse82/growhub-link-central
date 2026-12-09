@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useGrantCurrency } from "@/components/grants/GrantCurrencyContext";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -239,6 +240,7 @@ export default function GrantAddendumTab({ grantId, budgetLines }: { grantId: st
 function AddendumDetailPanel({ addendum, budgetLines, grantId }: {
   addendum: Addendum; budgetLines: BudgetLine[]; grantId: string;
 }) {
+  const { cur, money } = useGrantCurrency();
   const qc = useQueryClient();
   const { data: lines } = useAddendumLines(addendum.id);
   const [deltas, setDeltas] = useState<Record<string, number>>({});
@@ -333,7 +335,7 @@ function AddendumDetailPanel({ addendum, budgetLines, grantId }: {
           <div key={kpi.label} className="px-4 py-3 border-r border-border last:border-r-0 text-center">
             <div className="text-[10px] text-muted-foreground font-mono uppercase">{kpi.label}</div>
             <div className={`font-mono text-lg font-bold ${kpi.color}`}>
-              {kpi.val >= 0 ? "+" : ""}{fmt(kpi.val)} €
+              {kpi.val >= 0 ? "+" : ""}{money(kpi.val)}
             </div>
             <div className="text-[10px] text-muted-foreground">
               {kpi.val === 0 ? "Budget neutre" : kpi.val > 0 ? "Augmentation" : "Réduction"}
@@ -362,7 +364,7 @@ function AddendumDetailPanel({ addendum, budgetLines, grantId }: {
                 <tr className="bg-secondary/50">
                   <td colSpan={3} className="px-3 py-1.5 text-right text-[11px] font-bold text-foreground">Sous-total A variation</td>
                   <td colSpan={2} className="px-3 py-1.5 text-right">
-                    <span className={`font-mono font-bold ${totalDeltaA >= 0 ? "text-green-500" : "text-destructive"}`}>{totalDeltaA >= 0 ? "+" : ""}{fmt(totalDeltaA)} €</span>
+                    <span className={`font-mono font-bold ${totalDeltaA >= 0 ? "text-green-500" : "text-destructive"}`}>{totalDeltaA >= 0 ? "+" : ""}{money(totalDeltaA)}</span>
                   </td>
                 </tr>
               </>
@@ -374,7 +376,7 @@ function AddendumDetailPanel({ addendum, budgetLines, grantId }: {
                 <tr className="bg-secondary/50">
                   <td colSpan={3} className="px-3 py-1.5 text-right text-[11px] font-bold text-foreground">Sous-total B variation</td>
                   <td colSpan={2} className="px-3 py-1.5 text-right">
-                    <span className={`font-mono font-bold ${totalDeltaB >= 0 ? "text-green-500" : "text-destructive"}`}>{totalDeltaB >= 0 ? "+" : ""}{fmt(totalDeltaB)} €</span>
+                    <span className={`font-mono font-bold ${totalDeltaB >= 0 ? "text-green-500" : "text-destructive"}`}>{totalDeltaB >= 0 ? "+" : ""}{money(totalDeltaB)}</span>
                   </td>
                 </tr>
               </>
@@ -383,7 +385,7 @@ function AddendumDetailPanel({ addendum, budgetLines, grantId }: {
               <td colSpan={3} className="px-3 py-2.5 text-right text-xs font-bold text-foreground uppercase">Variation totale budget</td>
               <td colSpan={2} className="px-3 py-2.5 text-right">
                 <span className={`font-mono text-sm font-bold ${totalDelta === 0 ? "text-primary" : totalDelta > 0 ? "text-green-500" : "text-destructive"}`}>
-                  {totalDelta >= 0 ? "+" : ""}{fmt(totalDelta)} €
+                  {totalDelta >= 0 ? "+" : ""}{money(totalDelta)}
                 </span>
               </td>
             </tr>

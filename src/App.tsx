@@ -117,7 +117,8 @@ const App = () => (
     <I18nProvider>
     <TooltipProvider>
       <Toaster />
-      <Sonner />
+      {/* En haut : un toast en bas à droite masquait les boutons « Suivant » / « Enregistrer ». */}
+      <Sonner position="top-right" offset={72} />
       <BrowserRouter basename={appBasename()}>
         <AuthProvider>
           <CookieConsentProvider>

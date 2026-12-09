@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { fixedXofRate } from "@/lib/currency";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -19,7 +20,7 @@ export default function CreateGrantDialog({ children }: { children: React.ReactN
   const [orgType, setOrgType] = useState("");
   const [pays, setPays] = useState("");
   const [devise, setDevise] = useState("XOF");
-  const [tauxChange, setTauxChange] = useState("655.957");
+  const [tauxChange, setTauxChange] = useState("1");
   const [periodicite, setPeriodicite] = useState("Trimestrielle");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
@@ -42,6 +43,8 @@ export default function CreateGrantDialog({ children }: { children: React.ReactN
 
   const create = useMutation({
     mutationFn: async () => {
+      const rate = fixedXofRate(devise) ?? parseFloat(tauxChange);
+      if (!rate || rate <= 0) throw new Error(`Indiquez le taux de change : 1 ${devise} = ? FCFA`);
       const { error } = await supabase.from("grants").insert({
         name,
         code,
@@ -50,8 +53,8 @@ export default function CreateGrantDialog({ children }: { children: React.ReactN
         organization: organization || null,
         org_type: orgType || null,
         pays: pays || null,
-        currency: devise || "EUR",
-        taux_change: parseFloat(tauxChange) || 655.957,
+        currency: devise || "XOF",
+        taux_change: rate,
         periodicite: periodicite || "Trimestrielle",
         project_id: projectId || null,
         start_date: startDate || null,
@@ -109,14 +112,14 @@ export default function CreateGrantDialog({ children }: { children: React.ReactN
           <div className="grid grid-cols-3 gap-3">
             <div className="space-y-2"><label className="text-sm font-medium text-foreground">Pays</label><input value={pays} onChange={e => setPays(e.target.value)} className={inputCls} placeholder="Ex: Sénégal" /></div>
             <div className="space-y-2"><label className="text-sm font-medium text-foreground">Devise</label>
-              <select value={devise} onChange={e => setDevise(e.target.value)} className={selectCls}>
+              <select value={devise} onChange={e => { const d = e.target.value; setDevise(d); const r = fixedXofRate(d); setTauxChange(r ? String(r) : ""); }} className={selectCls}>
                 <option value="XOF">XOF (FCFA)</option><option value="EUR">EUR</option><option value="USD">USD</option><option value="GBP">GBP</option>
               </select>
             </div>
-            <div className="space-y-2"><label className="text-sm font-medium text-foreground">Taux change (→ EUR)</label><input type="number" step="0.001" value={tauxChange} onChange={e => setTauxChange(e.target.value)} className={inputCls} /></div>
+            <div className="space-y-2"><label className="text-sm font-medium text-foreground">Taux : 1 {devise} = ? FCFA{fixedXofRate(devise) ? "" : " *"}</label><input type="number" step="0.001" value={tauxChange} onChange={e => setTauxChange(e.target.value)} readOnly={fixedXofRate(devise) !== null} required={fixedXofRate(devise) === null} title={fixedXofRate(devise) !== null ? "Parité fixe" : "Taux de la convention"} className={inputCls} /></div>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-2"><label className="text-sm font-medium text-foreground">Montant total (EUR) *</label><input type="number" value={amountTotal} onChange={e => setAmountTotal(e.target.value)} required className={inputCls} /></div>
+            <div className="space-y-2"><label className="text-sm font-medium text-foreground">Montant total ({devise}) *</label><input type="number" value={amountTotal} onChange={e => setAmountTotal(e.target.value)} required className={inputCls} /></div>
             <div className="space-y-2"><label className="text-sm font-medium text-foreground">Périodicité de reporting</label>
               <select value={periodicite} onChange={e => setPeriodicite(e.target.value)} className={selectCls}>
                 <option value="Mensuelle">Mensuelle</option><option value="Trimestrielle">Trimestrielle</option><option value="Semestrielle">Semestrielle</option><option value="Annuelle">Annuelle</option>
@@ -129,7 +132,7 @@ export default function CreateGrantDialog({ children }: { children: React.ReactN
             <div className="text-[11px] font-bold text-foreground mb-2 uppercase tracking-wider">Paramètres Enabel</div>
             <div className="grid grid-cols-3 gap-3">
               <div className="space-y-2"><label className="text-sm font-medium text-foreground">Frais de structure (%)</label><input type="number" step="0.1" min="0" max="100" value={fraisStructure} onChange={e => setFraisStructure(e.target.value)} className={inputCls} placeholder="Ex: 7" /></div>
-              <div className="space-y-2"><label className="text-sm font-medium text-foreground">Contribution propre (€)</label><input type="number" value={contributionPropre} onChange={e => setContributionPropre(e.target.value)} className={inputCls} placeholder="Cofinancement" /></div>
+              <div className="space-y-2"><label className="text-sm font-medium text-foreground">Contribution propre ({devise})</label><input type="number" value={contributionPropre} onChange={e => setContributionPropre(e.target.value)} className={inputCls} placeholder="Cofinancement" /></div>
               <div className="space-y-2"><label className="text-sm font-medium text-foreground">Politique de change</label>
                 <select value={politiqueChange} onChange={e => setPolitiqueChange(e.target.value)} className={selectCls}>
                   <option value="">— Sélectionner —</option>

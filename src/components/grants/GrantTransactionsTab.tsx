@@ -1,4 +1,5 @@
 import { useState, useRef } from "react";
+import { useGrantCurrency } from "@/components/grants/GrantCurrencyContext";
 import { useAuth } from "@/hooks/useAuth";
 import { useGrantTransactions, useDeleteTransaction, type GrantTransaction } from "@/hooks/useGrantDetail";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -55,6 +56,7 @@ interface GrantTransactionsTabProps {
 }
 
 export default function GrantTransactionsTab({ grantId, grantCode }: GrantTransactionsTabProps) {
+  const { cur, money } = useGrantCurrency();
   const { user } = useAuth();
   const { data: transactions, isLoading } = useGrantTransactions(grantId);
   const deleteMutation = useDeleteTransaction(grantId);
@@ -71,7 +73,7 @@ export default function GrantTransactionsTab({ grantId, grantCode }: GrantTransa
         <div className="flex items-center gap-3">
           <span className="text-xs font-bold text-foreground">Transactions</span>
           <span className="font-mono text-[10px] bg-secondary text-muted-foreground px-2 py-0.5 rounded-full">{transactions?.length ?? 0} saisies</span>
-          <span className="font-mono text-[11px] font-semibold text-primary">{fmt(totalAmount)} €</span>
+          <span className="font-mono text-[11px] font-semibold text-primary">{money(totalAmount)}</span>
           {pendingCount > 0 && <span className="font-mono text-[10px] bg-amber-500/10 text-amber-600 px-2 py-0.5 rounded-full">{pendingCount} en attente</span>}
         </div>
         <GhButton onClick={() => { setEditTx(null); setShowForm(true); }}>+ Nouvelle transaction</GhButton>
@@ -91,7 +93,7 @@ export default function GrantTransactionsTab({ grantId, grantCode }: GrantTransa
             <table className="w-full text-[12.5px]">
               <thead>
                 <tr className="bg-secondary">
-                  {["Date", "Libellé", "Code budget", "Fournisseur", "Réf.", "Local", "Taux", "EUR", "Statut", "Pièce", ""].map(h => (
+                  {["Date", "Libellé", "Code budget", "Fournisseur", "Réf.", "Local", "Taux", cur, "Statut", "Pièce", ""].map(h => (
                     <th key={h} className="px-3 py-2.5 text-left text-[10px] font-mono uppercase text-muted-foreground tracking-wider border-b border-border whitespace-nowrap">{h}</th>
                   ))}
                 </tr>
@@ -108,7 +110,7 @@ export default function GrantTransactionsTab({ grantId, grantCode }: GrantTransa
                     <td className="px-3 py-2.5 border-b border-border text-muted-foreground font-mono text-[11px]">{tx.reference ?? "—"}</td>
                     <td className="px-3 py-2.5 border-b border-border font-mono text-muted-foreground whitespace-nowrap">{(tx as any).amount_local ? fmt((tx as any).amount_local) : "—"}</td>
                     <td className="px-3 py-2.5 border-b border-border font-mono text-muted-foreground text-[11px]">{(tx as any).exchange_rate && (tx as any).exchange_rate !== 1 ? (tx as any).exchange_rate : "—"}</td>
-                    <td className="px-3 py-2.5 border-b border-border font-mono font-semibold text-foreground whitespace-nowrap">{fmt(tx.amount)} €</td>
+                    <td className="px-3 py-2.5 border-b border-border font-mono font-semibold text-foreground whitespace-nowrap">{money(tx.amount)}</td>
                     <td className="px-3 py-2.5 border-b border-border">
                       <ApprovalBadge status={(tx as any).approval_status ?? "draft"} />
                     </td>
@@ -128,7 +130,7 @@ export default function GrantTransactionsTab({ grantId, grantCode }: GrantTransa
                 ))}
                 <tr className="bg-foreground/5">
                   <td colSpan={8} className="px-3 py-2.5 text-right text-[11px] font-bold text-foreground uppercase">Total</td>
-                  <td className="px-3 py-2.5 font-mono text-sm font-bold text-primary">{fmt(totalAmount)} €</td>
+                  <td className="px-3 py-2.5 font-mono text-sm font-bold text-primary">{money(totalAmount)}</td>
                   <td colSpan={3} />
                 </tr>
               </tbody>
@@ -143,7 +145,7 @@ export default function GrantTransactionsTab({ grantId, grantCode }: GrantTransa
         <AlertDialogContent className="bg-card border-border">
           <AlertDialogHeader>
             <AlertDialogTitle>Supprimer cette transaction ?</AlertDialogTitle>
-            <AlertDialogDescription>La transaction « {deleteTx?.label} » de {fmt(deleteTx?.amount ?? 0)} € sera définitivement supprimée.</AlertDialogDescription>
+            <AlertDialogDescription>La transaction « {deleteTx?.label} » de {money(deleteTx?.amount ?? 0)} sera définitivement supprimée.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Annuler</AlertDialogCancel>
@@ -158,6 +160,7 @@ export default function GrantTransactionsTab({ grantId, grantCode }: GrantTransa
 function TransactionFormDialog({ open, onOpenChange, grantId, grantCode, editData, userId }: {
   open: boolean; onOpenChange: (o: boolean) => void; grantId: string; grantCode: string; editData: GrantTransaction | null; userId?: string;
 }) {
+  const { cur, money } = useGrantCurrency();
   const qc = useQueryClient();
   const fileRef = useRef<HTMLInputElement>(null);
   const [label, setLabel] = useState("");
@@ -241,7 +244,7 @@ function TransactionFormDialog({ open, onOpenChange, grantId, grantCode, editDat
           <div className="grid grid-cols-3 gap-3">
             <div className="space-y-2"><label className="text-sm font-medium text-foreground">Montant local</label><input type="number" step="0.01" value={amountLocal} onChange={e => { setAmountLocal(e.target.value); const loc = parseFloat(e.target.value) || 0; const rate = parseFloat(exchangeRate) || 1; setAmount(String(Math.round((loc / rate) * 100) / 100)); }} className={inputCls} placeholder="Devise locale" /></div>
             <div className="space-y-2"><label className="text-sm font-medium text-foreground">Taux change</label><input type="number" step="0.0001" value={exchangeRate} onChange={e => { setExchangeRate(e.target.value); const loc = parseFloat(amountLocal) || 0; const rate = parseFloat(e.target.value) || 1; setAmount(String(Math.round((loc / rate) * 100) / 100)); }} className={inputCls} placeholder="1 EUR =" /></div>
-            <div className="space-y-2"><label className="text-sm font-medium text-foreground">Montant EUR *</label><input type="number" step="0.01" value={amount} onChange={e => setAmount(e.target.value)} required className={inputCls} /></div>
+            <div className="space-y-2"><label className="text-sm font-medium text-foreground">Montant ({cur}) *</label><input type="number" step="0.01" value={amount} onChange={e => setAmount(e.target.value)} required className={inputCls} /></div>
           </div>
           <div className="space-y-2"><label className="text-sm font-medium text-foreground">Date *</label><input type="date" value={date} onChange={e => setDate(e.target.value)} required className={inputCls} /></div>
           <div className="grid grid-cols-2 gap-3">
