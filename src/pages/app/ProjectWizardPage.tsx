@@ -129,7 +129,8 @@ function parseWpsFromLogframe(logframe: { specific_objectives?: unknown; activit
     let title = "";
     let objective = obj;
     const colonIdx = obj.indexOf(":");
-    if (colonIdx > 0 && colonIdx < 80) { title = obj.substring(0, colonIdx).trim(); objective = obj.substring(colonIdx + 1).trim(); }
+    // Le titre peut dépasser 80 caractères (ex. WP1 PAERID : 81) ; les anciens projets n'ont pas wp_titles.
+    if (colonIdx > 0 && colonIdx <= 200) { title = obj.substring(0, colonIdx).trim(); objective = obj.substring(colonIdx + 1).trim(); }
     const activities = toArr(logframe.activities).filter(a => new RegExp(`^A${wpNum}\\.\\d`, "i").test(a.trim())).map(a => a.replace(/^A\d+\.\d+\s*/i, "").trim());
     const results = toArr(logframe.expected_results).filter(r => new RegExp(`^R${wpNum}\\.\\d`, "i").test(r.trim())).map(r => r.replace(/^R\d+\.\d+\s*/i, "").trim());
     return { title, objective, activities: activities.length > 0 ? activities : [""], results: results.length > 0 ? results : [""], osMapping: "" };
