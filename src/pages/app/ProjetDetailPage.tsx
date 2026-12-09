@@ -40,7 +40,7 @@ function useProjectDetail(id: string | undefined) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("projects")
-        .select("*, programs(name, code), startups(name)")
+        .select("*, programs(id, name, code, portfolios(id, name)), startups(name)")
         .eq("id", id!)
         .single();
       if (error) throw error;
@@ -193,7 +193,12 @@ export default function ProjetDetailPage() {
   return (
     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
       {/* Breadcrumb */}
-      <AppBreadcrumb items={[{ label: "Projets", href: "/app/projets" }, { label: project.name }]} />
+      <AppBreadcrumb items={[
+        { label: "Portefeuilles", href: "/app/portefeuilles" },
+        ...(project.programs?.portfolios ? [{ label: project.programs.portfolios.name, href: `/app/portefeuilles/${project.programs.portfolios.id}` }] : []),
+        ...(project.programs ? [{ label: project.programs.name, href: `/app/programmes/${project.programs.id}` }] : []),
+        { label: project.name },
+      ]} />
 
       {/* Header card */}
       <div className="bg-card border border-border rounded-xl overflow-hidden">
@@ -206,6 +211,9 @@ export default function ProjetDetailPage() {
                 <Pill color={st.color}>● {st.label}</Pill>
               </div>
               <h1 className="font-display text-xl sm:text-2xl font-extrabold text-foreground leading-tight">{project.name}</h1>
+              {project.programs?.portfolios?.name && (
+                <p className="text-xs text-muted-foreground">Portefeuille : <span className="text-foreground font-medium">{project.programs.portfolios.name}</span></p>
+              )}
               {project.programs?.name && (
                 <p className="text-xs text-muted-foreground">Programme : <span className="text-foreground font-medium">{project.programs.name}</span></p>
               )}
@@ -494,8 +502,8 @@ function StatBox({ icon, label, value, sub }: { icon: string; label: string; val
       <span className="text-lg">{icon}</span>
       <div className="min-w-0">
         <div className="font-mono text-[10px] text-muted-foreground uppercase tracking-wider">{label}</div>
-        <div className="text-foreground font-semibold text-sm mt-0.5 truncate">{value}</div>
-        {sub && <div className="text-[10px] text-muted-foreground mt-0.5 truncate">{sub}</div>}
+        <div className="text-foreground font-semibold text-sm mt-0.5 break-words">{value}</div>
+        {sub && <div className="text-[10px] text-muted-foreground mt-0.5 break-words">{sub}</div>}
       </div>
     </div>
   );
