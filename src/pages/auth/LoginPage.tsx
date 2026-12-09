@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { assetUrl } from "@/lib/appUrl";
 import { Link, Navigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -59,7 +60,7 @@ export default function LoginPage() {
   return (
     <div
       className="min-h-screen flex items-center justify-center px-4 bg-cover bg-center bg-no-repeat"
-      style={{ backgroundImage: "url('/images/login-bg.jpg')" }}
+      style={{ backgroundImage: `url('${assetUrl("images/login-bg.jpg")}')` }}
     >
       <div className="absolute inset-0 bg-background/60 backdrop-blur-sm" />
       <div className="relative w-full max-w-[400px] space-y-8 bg-card/90 backdrop-blur-md rounded-2xl p-8 shadow-2xl border border-border">

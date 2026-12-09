@@ -20,6 +20,8 @@ function isRefusedContext(): boolean {
   if (host === "beta.lovable.dev" || host.endsWith(".beta.lovable.dev")) return true;
   const params = new URLSearchParams(window.location.search);
   if (params.get("sw") === "off") return true;
+  // Site de test publié en sous-dossier : pas de service worker (cache hors périmètre).
+  if (import.meta.env.BASE_URL !== "/") return true;
   return false;
 }
 
