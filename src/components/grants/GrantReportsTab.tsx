@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useGrantCurrency } from "@/components/grants/GrantCurrencyContext";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -23,6 +24,7 @@ const statusMap: Record<string, { label: string; color: "green" | "amber" | "blu
 export { useGrantReports };
 
 export default function GrantReportsTab({ grantId, budgetTotal }: { grantId: string; budgetTotal?: number }) {
+  const { cur, money } = useGrantCurrency();
   const { user } = useAuth();
   const deleteMutation = useDeleteReport(grantId);
   const { data: reports, isLoading } = useGrantReports(grantId);
@@ -72,11 +74,11 @@ export default function GrantReportsTab({ grantId, budgetTotal }: { grantId: str
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-        <div className="bg-card border border-border rounded-xl p-3 text-center"><div className="text-[10px] text-muted-foreground font-mono uppercase">Budget total</div><div className="text-lg font-bold font-mono text-foreground">{fmt(bt)} €</div></div>
-        <div className="bg-card border border-border rounded-xl p-3 text-center"><div className="text-[10px] text-muted-foreground font-mono uppercase">Déclaré</div><div className="text-lg font-bold font-mono text-foreground">{fmt(totalDeclared)} €</div></div>
-        <div className="bg-card border border-border rounded-xl p-3 text-center"><div className="text-[10px] text-muted-foreground font-mono uppercase">Validé</div><div className="text-lg font-bold font-mono text-primary">{fmt(totalValidated)} €</div></div>
-        <div className="bg-card border border-border rounded-xl p-3 text-center"><div className="text-[10px] text-muted-foreground font-mono uppercase">Reçu</div><div className="text-lg font-bold font-mono text-green-500">{fmt(totalReceived)} €</div></div>
-        <div className="bg-card border border-border rounded-xl p-3 text-center"><div className="text-[10px] text-muted-foreground font-mono uppercase">Solde restant</div><div className={`text-lg font-bold font-mono ${soldePct < 20 ? "text-destructive" : "text-foreground"}`}>{fmt(soldeRestant)} € <span className="text-[10px] text-muted-foreground">({soldePct}%)</span></div></div>
+        <div className="bg-card border border-border rounded-xl p-3 text-center"><div className="text-[10px] text-muted-foreground font-mono uppercase">Budget total</div><div className="text-lg font-bold font-mono text-foreground">{money(bt)}</div></div>
+        <div className="bg-card border border-border rounded-xl p-3 text-center"><div className="text-[10px] text-muted-foreground font-mono uppercase">Déclaré</div><div className="text-lg font-bold font-mono text-foreground">{money(totalDeclared)}</div></div>
+        <div className="bg-card border border-border rounded-xl p-3 text-center"><div className="text-[10px] text-muted-foreground font-mono uppercase">Validé</div><div className="text-lg font-bold font-mono text-primary">{money(totalValidated)}</div></div>
+        <div className="bg-card border border-border rounded-xl p-3 text-center"><div className="text-[10px] text-muted-foreground font-mono uppercase">Reçu</div><div className="text-lg font-bold font-mono text-green-500">{money(totalReceived)}</div></div>
+        <div className="bg-card border border-border rounded-xl p-3 text-center"><div className="text-[10px] text-muted-foreground font-mono uppercase">Solde restant</div><div className={`text-lg font-bold font-mono ${soldePct < 20 ? "text-destructive" : "text-foreground"}`}>{money(soldeRestant)} <span className="text-[10px] text-muted-foreground">({soldePct}%)</span></div></div>
       </div>
 
       <div className="flex items-center justify-between">
@@ -101,7 +103,7 @@ export default function GrantReportsTab({ grantId, budgetTotal }: { grantId: str
           <div className="overflow-x-auto">
             <table className="w-full text-[12.5px]">
               <thead><tr className="bg-secondary">
-                {["", "Période", "Type", "Début", "Fin", "Déclaré", "Validé", "Solde €", "Solde %", "Prévu Q+1", "Prévu Q+2", "Prévu Q+3", "Statut", ""].map(h => (
+                {["", "Période", "Type", "Début", "Fin", "Déclaré", "Validé", "Solde", "Solde %", "Prévu Q+1", "Prévu Q+2", "Prévu Q+3", "Statut", ""].map(h => (
                   <th key={h} className="px-3 py-2.5 text-left text-[10px] font-mono uppercase text-muted-foreground tracking-wider border-b border-border whitespace-nowrap">{h}</th>
                 ))}
               </tr></thead>
@@ -122,15 +124,15 @@ export default function GrantReportsTab({ grantId, budgetTotal }: { grantId: str
                         <td className="px-3 py-2.5 border-b border-border text-muted-foreground capitalize">{r.period_type === "quarterly" ? "Trim." : r.period_type === "semiannual" ? "Sem." : "An."}</td>
                         <td className="px-3 py-2.5 border-b border-border font-mono text-muted-foreground text-[11px]">{r.start_date ?? "—"}</td>
                         <td className="px-3 py-2.5 border-b border-border font-mono text-muted-foreground text-[11px]">{r.end_date ?? "—"}</td>
-                        <td className="px-3 py-2.5 border-b border-border font-mono text-foreground">{fmt(r.amount_declared ?? 0)} €</td>
-                        <td className="px-3 py-2.5 border-b border-border font-mono text-primary">{fmt(r.amount_validated ?? 0)} €</td>
-                        <td className="px-3 py-2.5 border-b border-border font-mono text-foreground">{fmt(rSolde)} €</td>
+                        <td className="px-3 py-2.5 border-b border-border font-mono text-foreground">{money(r.amount_declared ?? 0)}</td>
+                        <td className="px-3 py-2.5 border-b border-border font-mono text-primary">{money(r.amount_validated ?? 0)}</td>
+                        <td className="px-3 py-2.5 border-b border-border font-mono text-foreground">{money(rSolde)}</td>
                         <td className="px-3 py-2.5 border-b border-border">
                           <span className={`font-mono text-xs px-1.5 py-0.5 rounded ${rSoldePct < 20 ? "bg-destructive/10 text-destructive" : rSoldePct < 50 ? "bg-amber-500/10 text-amber-500" : "bg-primary/10 text-primary"}`}>{rSoldePct}%</span>
                         </td>
-                        <td className="px-3 py-2.5 border-b border-border font-mono text-muted-foreground">{fmt((r as any).forecast_q1 ?? 0)} €</td>
-                        <td className="px-3 py-2.5 border-b border-border font-mono text-muted-foreground">{fmt((r as any).forecast_q2 ?? 0)} €</td>
-                        <td className="px-3 py-2.5 border-b border-border font-mono text-muted-foreground">{fmt((r as any).forecast_q3 ?? 0)} €</td>
+                        <td className="px-3 py-2.5 border-b border-border font-mono text-muted-foreground">{money((r as any).forecast_q1 ?? 0)}</td>
+                        <td className="px-3 py-2.5 border-b border-border font-mono text-muted-foreground">{money((r as any).forecast_q2 ?? 0)}</td>
+                        <td className="px-3 py-2.5 border-b border-border font-mono text-muted-foreground">{money((r as any).forecast_q3 ?? 0)}</td>
                         <td className="px-3 py-2.5 border-b border-border"><Pill color={st.color}>{st.label}</Pill></td>
                         <td className="px-3 py-2.5 border-b border-border">
                           <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity" onClick={e => e.stopPropagation()}>
@@ -153,7 +155,7 @@ export default function GrantReportsTab({ grantId, budgetTotal }: { grantId: str
                                 <thead><tr className="text-[9px] text-muted-foreground uppercase">
                                   <th className="text-left py-1 px-2">Date</th><th className="text-left py-1 px-2">Libellé</th>
                                   <th className="text-left py-1 px-2">Code</th><th className="text-left py-1 px-2">Fournisseur</th>
-                                  <th className="text-right py-1 px-2">Montant EUR</th>
+                                  <th className="text-right py-1 px-2">Montant ({cur})</th>
                                 </tr></thead>
                                 <tbody>
                                   {reportTx.map(tx => (
@@ -162,12 +164,12 @@ export default function GrantReportsTab({ grantId, budgetTotal }: { grantId: str
                                       <td className="py-1 px-2 text-foreground">{tx.label}</td>
                                       <td className="py-1 px-2"><span className="font-mono text-primary">{tx.budget_code ?? "—"}</span></td>
                                       <td className="py-1 px-2 text-muted-foreground">{tx.vendor ?? "—"}</td>
-                                      <td className="py-1 px-2 text-right font-mono font-semibold">{fmt(tx.amount)} €</td>
+                                      <td className="py-1 px-2 text-right font-mono font-semibold">{money(tx.amount)}</td>
                                     </tr>
                                   ))}
                                   <tr className="border-t border-border font-bold">
                                     <td colSpan={4} className="py-1 px-2 text-right text-[10px] uppercase">Total</td>
-                                    <td className="py-1 px-2 text-right font-mono text-primary">{fmt(reportTx.reduce((s, t) => s + t.amount, 0))} €</td>
+                                    <td className="py-1 px-2 text-right font-mono text-primary">{money(reportTx.reduce((s, t) => s + t.amount, 0))}</td>
                                   </tr>
                                 </tbody>
                               </table>
@@ -181,13 +183,13 @@ export default function GrantReportsTab({ grantId, budgetTotal }: { grantId: str
                 <tr className="bg-foreground/5 font-bold">
                   <td className="px-3 py-2.5" />
                   <td colSpan={4} className="px-3 py-2.5 text-right text-[11px] text-foreground uppercase">Totaux</td>
-                  <td className="px-3 py-2.5 font-mono text-foreground">{fmt(totalDeclared)} €</td>
-                  <td className="px-3 py-2.5 font-mono text-primary">{fmt(totalValidated)} €</td>
-                  <td className="px-3 py-2.5 font-mono text-foreground">{fmt(soldeRestant)} €</td>
+                  <td className="px-3 py-2.5 font-mono text-foreground">{money(totalDeclared)}</td>
+                  <td className="px-3 py-2.5 font-mono text-primary">{money(totalValidated)}</td>
+                  <td className="px-3 py-2.5 font-mono text-foreground">{money(soldeRestant)}</td>
                   <td className="px-3 py-2.5"><span className="font-mono text-xs">{soldePct}%</span></td>
-                  <td className="px-3 py-2.5 font-mono text-muted-foreground">{fmt(reports?.reduce((s, r) => s + ((r as any).forecast_q1 ?? 0), 0) ?? 0)} €</td>
-                  <td className="px-3 py-2.5 font-mono text-muted-foreground">{fmt(reports?.reduce((s, r) => s + ((r as any).forecast_q2 ?? 0), 0) ?? 0)} €</td>
-                  <td className="px-3 py-2.5 font-mono text-muted-foreground">{fmt(reports?.reduce((s, r) => s + ((r as any).forecast_q3 ?? 0), 0) ?? 0)} €</td>
+                  <td className="px-3 py-2.5 font-mono text-muted-foreground">{money(reports?.reduce((s, r) => s + ((r as any).forecast_q1 ?? 0), 0) ?? 0)}</td>
+                  <td className="px-3 py-2.5 font-mono text-muted-foreground">{money(reports?.reduce((s, r) => s + ((r as any).forecast_q2 ?? 0), 0) ?? 0)}</td>
+                  <td className="px-3 py-2.5 font-mono text-muted-foreground">{money(reports?.reduce((s, r) => s + ((r as any).forecast_q3 ?? 0), 0) ?? 0)}</td>
                   <td colSpan={2} className="px-3 py-2.5" />
                 </tr>
               </tbody>
@@ -211,6 +213,7 @@ export default function GrantReportsTab({ grantId, budgetTotal }: { grantId: str
 function ReportFormDialog({ open, onOpenChange, grantId, editData, userId }: {
   open: boolean; onOpenChange: (o: boolean) => void; grantId: string; editData: GrantReport | null; userId?: string;
 }) {
+  const { cur, money } = useGrantCurrency();
   const qc = useQueryClient();
   const isEdit = !!editData;
   const [periodLabel, setPeriodLabel] = useState("");
@@ -285,18 +288,18 @@ function ReportFormDialog({ open, onOpenChange, grantId, editData, userId }: {
           <div className="border-t border-border pt-3">
             <div className="text-[11px] font-bold text-foreground mb-2 uppercase tracking-wider">Dépenses engagées</div>
             <div className="grid grid-cols-3 gap-3">
-              <div className="space-y-2"><label className="text-sm font-medium text-foreground">Déclaré (€)</label><input type="number" value={amountDeclared} onChange={e => setAmountDeclared(e.target.value)} className={inputCls} /></div>
-              <div className="space-y-2"><label className="text-sm font-medium text-foreground">Validé (€)</label><input type="number" value={amountValidated} onChange={e => setAmountValidated(e.target.value)} className={inputCls} /></div>
-              <div className="space-y-2"><label className="text-sm font-medium text-foreground">Reçu (€)</label><input type="number" value={amountReceived} onChange={e => setAmountReceived(e.target.value)} className={inputCls} /></div>
+              <div className="space-y-2"><label className="text-sm font-medium text-foreground">Déclaré ({cur})</label><input type="number" value={amountDeclared} onChange={e => setAmountDeclared(e.target.value)} className={inputCls} /></div>
+              <div className="space-y-2"><label className="text-sm font-medium text-foreground">Validé ({cur})</label><input type="number" value={amountValidated} onChange={e => setAmountValidated(e.target.value)} className={inputCls} /></div>
+              <div className="space-y-2"><label className="text-sm font-medium text-foreground">Reçu ({cur})</label><input type="number" value={amountReceived} onChange={e => setAmountReceived(e.target.value)} className={inputCls} /></div>
             </div>
           </div>
 
           <div className="border-t border-border pt-3">
             <div className="text-[11px] font-bold text-foreground mb-2 uppercase tracking-wider">Dépenses prévues (prochains trimestres)</div>
             <div className="grid grid-cols-3 gap-3">
-              <div className="space-y-2"><label className="text-sm font-medium text-foreground">Q+1 (€)</label><input type="number" value={forecastQ1} onChange={e => setForecastQ1(e.target.value)} className={inputCls} placeholder="Trimestre N+1" /></div>
-              <div className="space-y-2"><label className="text-sm font-medium text-foreground">Q+2 (€)</label><input type="number" value={forecastQ2} onChange={e => setForecastQ2(e.target.value)} className={inputCls} placeholder="Trimestre N+2" /></div>
-              <div className="space-y-2"><label className="text-sm font-medium text-foreground">Q+3 (€)</label><input type="number" value={forecastQ3} onChange={e => setForecastQ3(e.target.value)} className={inputCls} placeholder="Trimestre N+3" /></div>
+              <div className="space-y-2"><label className="text-sm font-medium text-foreground">Q+1 ({cur})</label><input type="number" value={forecastQ1} onChange={e => setForecastQ1(e.target.value)} className={inputCls} placeholder="Trimestre N+1" /></div>
+              <div className="space-y-2"><label className="text-sm font-medium text-foreground">Q+2 ({cur})</label><input type="number" value={forecastQ2} onChange={e => setForecastQ2(e.target.value)} className={inputCls} placeholder="Trimestre N+2" /></div>
+              <div className="space-y-2"><label className="text-sm font-medium text-foreground">Q+3 ({cur})</label><input type="number" value={forecastQ3} onChange={e => setForecastQ3(e.target.value)} className={inputCls} placeholder="Trimestre N+3" /></div>
             </div>
           </div>
 

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useGrantCurrency } from "@/components/grants/GrantCurrencyContext";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -20,6 +21,7 @@ const statusMap: Record<string, { label: string; color: "green" | "amber" | "blu
 export { useGrantDisbursements };
 
 export default function GrantDisbursementsTab({ grantId, grantTotal }: { grantId: string; grantTotal: number }) {
+  const { cur, money } = useGrantCurrency();
   const { user } = useAuth();
   const qc = useQueryClient();
   const { data: disbursements, isLoading } = useGrantDisbursements(grantId);
@@ -67,7 +69,7 @@ export default function GrantDisbursementsTab({ grantId, grantTotal }: { grantId
           <div className="h-full bg-amber-500 transition-all" style={{ width: `${grantTotal > 0 ? Math.round((totalRequested / grantTotal) * 100) : 0}%` }} />
         </div>
         <div className="flex justify-between mt-2 text-[10px] font-mono text-muted-foreground">
-          <span>Demandé: {fmt(totalRequested)} €</span><span>Approuvé: {fmt(totalApproved)} €</span><span>Reçu: {fmt(totalReceived)} €</span>
+          <span>Demandé: {money(totalRequested)}</span><span>Approuvé: {money(totalApproved)}</span><span>Reçu: {money(totalReceived)}</span>
         </div>
       </div>
 
@@ -104,7 +106,7 @@ export default function GrantDisbursementsTab({ grantId, grantTotal }: { grantId
                   </div>
                   <div className="text-right shrink-0">
                     <div className="text-[10px] text-muted-foreground font-mono">Demandé</div>
-                    <div className="font-mono font-bold text-foreground">{fmt(d.amount_requested)} €</div>
+                    <div className="font-mono font-bold text-foreground">{money(d.amount_requested)}</div>
                   </div>
                 </div>
                 <div className="mt-3 flex items-center gap-1">
@@ -141,6 +143,7 @@ export default function GrantDisbursementsTab({ grantId, grantTotal }: { grantId
 function DisbursementFormDialog({ open, onOpenChange, grantId, editData, userId, nextTranche }: {
   open: boolean; onOpenChange: (o: boolean) => void; grantId: string; editData: GrantDisbursement | null; userId?: string; nextTranche: number;
 }) {
+  const { cur, money } = useGrantCurrency();
   const qc = useQueryClient();
   const isEdit = !!editData;
   const [label, setLabel] = useState("");
@@ -176,7 +179,7 @@ function DisbursementFormDialog({ open, onOpenChange, grantId, editData, userId,
             <div className="space-y-2"><label className="text-sm font-medium text-foreground">N° tranche</label><input type="number" value={trancheNumber} onChange={e => setTrancheNumber(e.target.value)} className={inputCls} /></div>
             <div className="col-span-2 space-y-2"><label className="text-sm font-medium text-foreground">Libellé *</label><input value={label} onChange={e => setLabel(e.target.value)} required className={inputCls} placeholder="Ex: Tranche initiale" /></div>
           </div>
-          <div className="space-y-2"><label className="text-sm font-medium text-foreground">Montant demandé (€) *</label><input type="number" value={amountRequested} onChange={e => setAmountRequested(e.target.value)} required className={inputCls} /></div>
+          <div className="space-y-2"><label className="text-sm font-medium text-foreground">Montant demandé ({cur}) *</label><input type="number" value={amountRequested} onChange={e => setAmountRequested(e.target.value)} required className={inputCls} /></div>
           <div className="space-y-2"><label className="text-sm font-medium text-foreground">Justification</label><textarea value={justification} onChange={e => setJustification(e.target.value)} rows={2} className={inputCls + " h-auto"} /></div>
           <div className="space-y-2"><label className="text-sm font-medium text-foreground">Notes</label><textarea value={notes} onChange={e => setNotes(e.target.value)} rows={2} className={inputCls + " h-auto"} /></div>
           <button type="submit" disabled={saveMutation.isPending} className="w-full h-10 rounded-lg bg-primary text-primary-foreground font-semibold text-sm hover:brightness-110 transition-all disabled:opacity-50">

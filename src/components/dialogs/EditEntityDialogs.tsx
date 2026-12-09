@@ -4,6 +4,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { useAssignableUsers } from "@/hooks/useAssignableUsers";
+import { usePortfolios } from "@/hooks/usePortfolios";
+import { usePrograms } from "@/hooks/usePrograms";
 
 const inputCls = "flex h-10 w-full rounded-lg border border-input bg-surface-2 px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent transition-colors";
 const textCls = "flex min-h-[80px] w-full rounded-lg border border-input bg-surface-2 px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent transition-colors resize-none";
@@ -94,7 +96,7 @@ export function EditPortfolioDialog({ open, onOpenChange, portfolio }: EditPortf
 interface EditProgramDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  program: { id: string; name: string; code: string; description?: string | null; funder?: string | null; status: string; start_date?: string | null; end_date?: string | null; budget_total?: number | null; currency?: string | null; coordinator_id?: string | null };
+  program: { id: string; name: string; code: string; description?: string | null; funder?: string | null; status: string; start_date?: string | null; end_date?: string | null; budget_total?: number | null; currency?: string | null; coordinator_id?: string | null; portfolio_id?: string | null };
 }
 
 export function EditProgramDialog({ open, onOpenChange, program }: EditProgramDialogProps) {
@@ -108,6 +110,8 @@ export function EditProgramDialog({ open, onOpenChange, program }: EditProgramDi
   const [budgetTotal, setBudgetTotal] = useState(String(program.budget_total ?? ""));
   const [currency, setCurrency] = useState(program.currency ?? "XOF");
   const [coordinatorId, setCoordinatorId] = useState(program.coordinator_id ?? "");
+  const [portfolioId, setPortfolioId] = useState(program.portfolio_id ?? "");
+  const { data: portfolios } = usePortfolios();
   const qc = useQueryClient();
   const { data: users } = useAssignableUsers();
   const coordinators = users?.filter(u => u.roles.includes("coordinator") || u.roles.includes("super_admin")) ?? [];
@@ -117,20 +121,21 @@ export function EditProgramDialog({ open, onOpenChange, program }: EditProgramDi
     setFunder(program.funder ?? ""); setStatus(program.status);
     setStartDate(program.start_date ?? ""); setEndDate(program.end_date ?? "");
     setBudgetTotal(String(program.budget_total ?? "")); setCurrency(program.currency ?? "XOF");
-    setCoordinatorId(program.coordinator_id ?? "");
+    setCoordinatorId(program.coordinator_id ?? ""); setPortfolioId(program.portfolio_id ?? "");
   }, [program]);
 
   const update = useMutation({
     mutationFn: async () => {
+      if (!portfolioId) throw new Error("Un programme doit appartenir à un portefeuille.");
       const { error } = await supabase.from("programs").update({
-        name, code, description: description || null, funder: funder || null,
+        portfolio_id: portfolioId, name, code, description: description || null, funder: funder || null,
         status: status as any, start_date: startDate || null, end_date: endDate || null,
         budget_total: budgetTotal ? parseFloat(budgetTotal) : null, currency,
         coordinator_id: coordinatorId || null,
       }).eq("id", program.id);
       if (error) throw error;
     },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["program"] }); qc.invalidateQueries({ queryKey: ["programs"] }); onOpenChange(false); toast({ title: "Programme mis à jour" }); },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["program"] }); qc.invalidateQueries({ queryKey: ["programs"] }); qc.invalidateQueries({ queryKey: ["portfolio"] }); onOpenChange(false); toast({ title: "Programme mis à jour" }); },
     onError: (e) => toast({ title: "Erreur", description: (e as Error).message, variant: "destructive" }),
   });
 
@@ -139,6 +144,13 @@ export function EditProgramDialog({ open, onOpenChange, program }: EditProgramDi
       <DialogContent className="bg-card border-border max-w-lg">
         <DialogHeader><DialogTitle className="font-display">Modifier le programme</DialogTitle></DialogHeader>
         <form onSubmit={(e) => { e.preventDefault(); update.mutate(); }} className="space-y-3">
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-foreground">Portefeuille *</label>
+            <select value={portfolioId} onChange={e => setPortfolioId(e.target.value)} required className={inputCls}>
+              {!portfolioId && <option value="" disabled>Choisir le portefeuille…</option>}
+              {(portfolios ?? []).map(p => <option key={p.id} value={p.id}>{p.code ? `${p.code} — ` : ""}{p.name}</option>)}
+            </select>
+          </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5"><label className="text-xs font-medium text-foreground">Nom *</label><input value={name} onChange={e => setName(e.target.value)} required className={inputCls} /></div>
             <div className="space-y-1.5"><label className="text-xs font-medium text-foreground">Code *</label><input value={code} onChange={e => setCode(e.target.value)} required className={inputCls} /></div>
@@ -174,7 +186,7 @@ export function EditProgramDialog({ open, onOpenChange, program }: EditProgramDi
 interface EditProjectDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  project: { id: string; name: string; code?: string | null; description?: string | null; status: string; start_date?: string | null; end_date?: string | null; budget?: number | null; owner_id?: string | null };
+  project: { id: string; name: string; code?: string | null; description?: string | null; status: string; start_date?: string | null; end_date?: string | null; budget?: number | null; owner_id?: string | null; program_id?: string | null };
 }
 
 export function EditProjectDialog({ open, onOpenChange, project }: EditProjectDialogProps) {
@@ -186,6 +198,8 @@ export function EditProjectDialog({ open, onOpenChange, project }: EditProjectDi
   const [endDate, setEndDate] = useState(project.end_date ?? "");
   const [budget, setBudget] = useState(String(project.budget ?? ""));
   const [ownerId, setOwnerId] = useState(project.owner_id ?? "");
+  const [programId, setProgramId] = useState(project.program_id ?? "");
+  const { data: programs } = usePrograms();
   const qc = useQueryClient();
   const { data: users } = useAssignableUsers();
   const projectManagers = users?.filter(u => u.roles.includes("project_manager") || u.roles.includes("coordinator") || u.roles.includes("super_admin")) ?? [];
@@ -193,19 +207,20 @@ export function EditProjectDialog({ open, onOpenChange, project }: EditProjectDi
   useEffect(() => {
     setName(project.name); setCode(project.code ?? ""); setDescription(project.description ?? "");
     setStatus(project.status); setStartDate(project.start_date ?? ""); setEndDate(project.end_date ?? "");
-    setBudget(String(project.budget ?? "")); setOwnerId(project.owner_id ?? "");
+    setBudget(String(project.budget ?? "")); setOwnerId(project.owner_id ?? ""); setProgramId(project.program_id ?? "");
   }, [project]);
 
   const update = useMutation({
     mutationFn: async () => {
+      if (!programId) throw new Error("Un projet doit appartenir à un programme.");
       const { error } = await supabase.from("projects").update({
-        name, code: code || null, description: description || null,
+        program_id: programId, name, code: code || null, description: description || null,
         status: status as any, start_date: startDate || null, end_date: endDate || null,
         budget: budget ? parseFloat(budget) : null, owner_id: ownerId || null,
       }).eq("id", project.id);
       if (error) throw error;
     },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["project"] }); qc.invalidateQueries({ queryKey: ["projects"] }); onOpenChange(false); toast({ title: "Projet mis à jour" }); },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["project"] }); qc.invalidateQueries({ queryKey: ["projects"] }); qc.invalidateQueries({ queryKey: ["program"] }); onOpenChange(false); toast({ title: "Projet mis à jour" }); },
     onError: (e) => toast({ title: "Erreur", description: (e as Error).message, variant: "destructive" }),
   });
 
@@ -214,6 +229,13 @@ export function EditProjectDialog({ open, onOpenChange, project }: EditProjectDi
       <DialogContent className="bg-card border-border max-w-lg">
         <DialogHeader><DialogTitle className="font-display">Modifier le projet</DialogTitle></DialogHeader>
         <form onSubmit={(e) => { e.preventDefault(); update.mutate(); }} className="space-y-3">
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-foreground">Programme *</label>
+            <select value={programId} onChange={e => setProgramId(e.target.value)} required className={inputCls}>
+              {!programId && <option value="" disabled>Choisir le programme…</option>}
+              {(programs ?? []).map(p => <option key={p.id} value={p.id}>{(p as { portfolios?: { name: string } | null }).portfolios?.name ? `${(p as { portfolios?: { name: string } | null }).portfolios!.name} › ` : ""}{p.name}</option>)}
+            </select>
+          </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5"><label className="text-xs font-medium text-foreground">Nom *</label><input value={name} onChange={e => setName(e.target.value)} required className={inputCls} /></div>
             <div className="space-y-1.5"><label className="text-xs font-medium text-foreground">Code</label><input value={code} onChange={e => setCode(e.target.value)} className={inputCls} /></div>

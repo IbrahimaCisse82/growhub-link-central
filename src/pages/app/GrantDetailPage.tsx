@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { GrantCurrencyProvider, useGrantCurrency } from "@/components/grants/GrantCurrencyContext";
+import { fixedXofRate, formatMoney } from "@/lib/currency";
 import { useParams, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -99,7 +101,10 @@ export default function GrantDetailPage() {
   const totalSpent = budgetLines?.reduce((s, b) => s + (b.amount_spent ?? 0), 0) ?? 0;
   const utilization = totalPlanned > 0 ? Math.round((totalSpent / totalPlanned) * 100) : 0;
 
-  const EUR_TO_FCFA = (grant as any).taux_change ?? 655.957;
+  const grantCur = (grant.currency || "XOF").toUpperCase();
+  const money = (n: number | null | undefined) => formatMoney(n, grantCur);
+  // Taux « 1 unité de la devise de la subvention = X FCFA » (fixe pour XOF et EUR).
+  const EUR_TO_FCFA = (grant as any).taux_change ?? fixedXofRate(grantCur) ?? 1;
   const fmtFCFA = (n: number) => Math.round(n).toLocaleString("fr-FR");
   const calcRisqueLevel = (score: number): string => {
     if (score <= 25) return "Faible risque";
@@ -130,6 +135,7 @@ export default function GrantDetailPage() {
   ];
 
   return (
+    <GrantCurrencyProvider currency={grantCur}>
     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-5">
       <div className="flex items-center gap-3 mb-1">
         <button onClick={() => navigate("/app/grants")} className="text-muted-foreground hover:text-foreground text-sm transition-colors">← Retour</button>
@@ -164,9 +170,9 @@ export default function GrantDetailPage() {
 
       {/* KPIs */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5">
-        <StatCard label="Montant total" value={`${fmt(grant.amount_total)} €`} note={grant.currency ?? "EUR"} color="blue" />
-        <StatCard label="Décaissé" value={`${fmt(grant.amount_disbursed ?? 0)} €`} note={`${pct}% du total`} color="green" />
-        <StatCard label="Dépenses engagées" value={`${fmt(totalSpent)} €`} note={`${budgetLines?.length ?? 0} lignes`} color="amber" />
+        <StatCard label="Montant total" value={`${money(grant.amount_total)}`} note={grantCur} color="blue" />
+        <StatCard label="Décaissé" value={`${money(grant.amount_disbursed ?? 0)}`} note={`${pct}% du total`} color="green" />
+        <StatCard label="Dépenses engagées" value={`${money(totalSpent)}`} note={`${budgetLines?.length ?? 0} lignes`} color="amber" />
         <StatCard label="Consommation" value={`${utilization}%`} note={`${fmt(totalSpent)} / ${fmt(totalPlanned)}`} color={utilization > 80 ? "rose" : "purple"} />
       </div>
 
@@ -219,8 +225,8 @@ export default function GrantDetailPage() {
         {/* Budget Tab with Chart */}
         <TabsContent value="budget" className="space-y-4">
           <div className="bg-card border border-border rounded-xl p-3 flex items-center justify-between text-sm">
-            <span className="text-muted-foreground">Taux de conversion : <span className="font-mono font-semibold text-foreground">1 € = {fmtFCFA(EUR_TO_FCFA)} FCFA</span></span>
-            <span className="text-muted-foreground font-mono text-[11px]">{(grant as any).currency ?? "EUR"} · {(grant as any).periodicite ?? "Trimestrielle"}</span>
+            <span className="text-muted-foreground">Taux de conversion : <span className="font-mono font-semibold text-foreground">1 {grantCur} = {fmtFCFA(EUR_TO_FCFA)} FCFA</span></span>
+            <span className="text-muted-foreground font-mono text-[11px]">{grantCur} · {(grant as any).periodicite ?? "Trimestrielle"}</span>
           </div>
           <GrantBudgetChart budgetLines={budgetLines ?? []} transactions={transactions ?? []} />
           {projectBudgetLines && projectBudgetLines.length > 0 ? (
@@ -289,8 +295,8 @@ export default function GrantDetailPage() {
                           <td className="px-3.5 py-2.5 border-b border-border font-semibold text-foreground">{b.label}</td>
                           <td className="px-3.5 py-2.5 border-b border-border text-muted-foreground">{b.category}</td>
                           <td className="px-3.5 py-2.5 border-b border-border text-muted-foreground">{b.projects?.name ?? "—"}</td>
-                          <td className="px-3.5 py-2.5 border-b border-border font-mono text-foreground">{fmt(b.amount_planned ?? 0)} €</td>
-                          <td className="px-3.5 py-2.5 border-b border-border font-mono text-foreground">{fmt(b.amount_spent ?? 0)} €</td>
+                          <td className="px-3.5 py-2.5 border-b border-border font-mono text-foreground">{money(b.amount_planned ?? 0)}</td>
+                          <td className="px-3.5 py-2.5 border-b border-border font-mono text-foreground">{money(b.amount_spent ?? 0)}</td>
                           <td className="px-3.5 py-2.5 border-b border-border">
                             <span className={`font-mono text-xs px-1.5 py-0.5 rounded ${bPct > 80 ? "bg-destructive/10 text-destructive" : "bg-primary/10 text-primary"}`}>{bPct}%</span>
                           </td>
@@ -322,15 +328,15 @@ export default function GrantDetailPage() {
                   { label: "Type d'organisation", val: (grant as any).org_type ?? "—" },
                   { label: "Titre du projet", val: grant.name },
                   { label: "Pays", val: (grant as any).pays ?? "—" },
-                  { label: "Devise", val: grant.currency ?? "EUR" },
-                  { label: "Taux de change (→ EUR)", val: `1 EUR = ${fmtFCFA(EUR_TO_FCFA)} FCFA` },
+                  { label: "Devise", val: grantCur },
+                  { label: "Taux de change", val: `1 ${grantCur} = ${fmtFCFA(EUR_TO_FCFA)} FCFA` },
                   { label: "Politique de change", val: politiqueChangeLabel((grant as any).politique_change) },
                   { label: "Date début", val: grant.start_date ?? "—" },
                   { label: "Date fin", val: grant.end_date ?? "—" },
                   { label: "Durée", val: calcDuree() },
                   { label: "Périodicité", val: (grant as any).periodicite ?? "Trimestrielle" },
                   { label: "Frais de structure", val: (grant as any).frais_structure_pct ? `${(grant as any).frais_structure_pct}%` : "—" },
-                  { label: "Contribution propre", val: (grant as any).contribution_propre ? `${fmt((grant as any).contribution_propre)} €` : "—" },
+                  { label: "Contribution propre", val: (grant as any).contribution_propre ? `${money((grant as any).contribution_propre)}` : "—" },
                   { label: "Programme", val: grant.programs?.name ?? "—" },
                   { label: "Description", val: grant.description ?? "—" },
                 ].map(row => (
@@ -393,6 +399,7 @@ export default function GrantDetailPage() {
         </AlertDialogContent>
       </AlertDialog>
     </motion.div>
+    </GrantCurrencyProvider>
   );
 }
 
@@ -409,6 +416,7 @@ function EmptyBudgetState() {
 function BudgetAnnexeTable({ linesA, linesB, totalA, totalB, grandTotal, lineTotal, eurToFcfa }: {
   linesA: any[]; linesB: any[]; totalA: number; totalB: number; grandTotal: number; lineTotal: (l: any) => number; eurToFcfa: number;
 }) {
+  const { cur, money } = useGrantCurrency();
   const fmtF = (n: number) => Math.round(n).toLocaleString("fr-FR");
   return (
     <div className="bg-card border border-border rounded-xl overflow-hidden">
@@ -433,7 +441,7 @@ function BudgetAnnexeTable({ linesA, linesB, totalA, totalB, grandTotal, lineTot
                 <tr className="bg-secondary/50">
                   <td colSpan={6} className="px-3 py-1.5 text-right text-[11px] font-bold text-foreground">SOUS-TOTAL A</td>
                   <td className="px-3 py-1.5 text-right font-mono font-bold text-foreground">{fmtF(totalA * eurToFcfa)} F</td>
-                  <td className="px-3 py-1.5 text-right font-mono font-bold text-primary">{fmt(totalA)} €</td>
+                  <td className="px-3 py-1.5 text-right font-mono font-bold text-primary">{money(totalA)}</td>
                 </tr>
               </>
             )}
@@ -444,14 +452,14 @@ function BudgetAnnexeTable({ linesA, linesB, totalA, totalB, grandTotal, lineTot
                 <tr className="bg-secondary/50">
                   <td colSpan={6} className="px-3 py-1.5 text-right text-[11px] font-bold text-foreground">SOUS-TOTAL B</td>
                   <td className="px-3 py-1.5 text-right font-mono font-bold text-foreground">{fmtF(totalB * eurToFcfa)} F</td>
-                  <td className="px-3 py-1.5 text-right font-mono font-bold text-primary">{fmt(totalB)} €</td>
+                  <td className="px-3 py-1.5 text-right font-mono font-bold text-primary">{money(totalB)}</td>
                 </tr>
               </>
             )}
             <tr className="bg-foreground/5">
               <td colSpan={6} className="px-3 py-2.5 text-right text-xs font-bold text-foreground uppercase">TOTAL GÉNÉRAL</td>
               <td className="px-3 py-2.5 text-right font-mono text-sm font-bold text-foreground">{fmtF(grandTotal * eurToFcfa)} F</td>
-              <td className="px-3 py-2.5 text-right font-mono text-sm font-bold text-primary">{fmt(grandTotal)} €</td>
+              <td className="px-3 py-2.5 text-right font-mono text-sm font-bold text-primary">{money(grandTotal)}</td>
             </tr>
           </tbody>
         </table>
@@ -461,6 +469,7 @@ function BudgetAnnexeTable({ linesA, linesB, totalA, totalB, grandTotal, lineTot
 }
 
 function BudgetRow({ l, lineTotal, section, eurToFcfa }: { l: any; lineTotal: (l: any) => number; section: string; eurToFcfa: number }) {
+  const { cur, money } = useGrantCurrency();
   const colorCls = section === "A" ? "bg-primary/10 text-primary" : "bg-accent/10 text-accent-foreground";
   const totalEur = lineTotal(l);
   const totalFcfa = totalEur * eurToFcfa;
@@ -475,7 +484,7 @@ function BudgetRow({ l, lineTotal, section, eurToFcfa }: { l: any; lineTotal: (l
       <td className="px-3 py-2 text-right font-mono text-foreground">{fmtF(montantFcfa)}</td>
       <td className="px-3 py-2 text-right font-mono text-muted-foreground">{l.allocation_pct ?? 100}%</td>
       <td className="px-3 py-2 text-right font-mono text-foreground">{fmtF(totalFcfa)} F</td>
-      <td className="px-3 py-2 text-right"><span className="font-mono bg-primary/10 text-primary px-2 py-0.5 rounded font-semibold">{fmt(totalEur)} €</span></td>
+      <td className="px-3 py-2 text-right"><span className="font-mono bg-primary/10 text-primary px-2 py-0.5 rounded font-semibold">{money(totalEur)}</span></td>
     </tr>
   );
 }

@@ -1,4 +1,6 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import { risksToInsert } from "@/lib/wizardRisks";
+import { convertFromXof, fixedXofRate } from "@/lib/currency";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -85,6 +87,7 @@ interface ProjectMetadata {
   contingency_pct?: number; currency?: string;
   mecanismes_apprentissage?: string;
   os_mappings?: string[]; // index aligned with WPs
+  wp_titles?: string[]; // titres des WP, conservés tels quels (le cadre logique ne garde que « titre: objectif »)
   wp_details?: Record<string, { title: string; os_mapping: string; objective: string; activities: string; results: string; indicators: string; milestones: string }>;
 }
 
@@ -186,16 +189,21 @@ const PAERID_BUDGET_SEEDS: BudgetSeed[] = [
   { wp: "SE", idx: 3, description: "Évaluation finale & capitalisation", category: "Évaluation Externe", unit: "mission", qty: 1, unitCost: 25_000_000, y1: 0, y2: 0, y3: 0, y4: 0, y5: 25_000_000 },
 ];
 
-function buildDefaultBudgetFromWps(_wps: WpDraft[]): BudgetActivity[] {
-  // Template PAERID complet : utilise les sous-postes officiels indépendamment du nombre de WPs définis
+/**
+ * Template PAERID complet (24 sous-postes), converti dans la devise du projet.
+ * Les coûts du modèle sont en FCFA : `xofPerUnit` = valeur d'une unité de la devise du
+ * projet en FCFA (1 pour XOF, 655,957 pour EUR, taux saisi pour USD…).
+ */
+function buildDefaultBudgetFromWps(_wps: WpDraft[], xofPerUnit: number): BudgetActivity[] {
+  const c = (n: number) => convertFromXof(n, xofPerUnit);
   return PAERID_BUDGET_SEEDS.map(s => ({
     code: s.wp.startsWith("WP") ? `A${s.wp.replace("WP","")}.${s.idx}` : `${s.wp}.${s.idx}`,
     description: s.description,
     category: s.category,
     unit: s.unit,
     qty: s.qty,
-    unitCost: s.unitCost,
-    year1: s.y1, year2: s.y2, year3: s.y3, year4: s.y4, year5: s.y5,
+    unitCost: c(s.unitCost),
+    year1: c(s.y1), year2: c(s.y2), year3: c(s.y3), year4: c(s.y4), year5: c(s.y5),
     markerGender: s.mg || "○",
     markerClimate: s.mc || "○",
     notes: "",
@@ -237,7 +245,9 @@ export default function ProjectWizardPage() {
   const [porteur, setPorteur] = useState("");
   const [alignementOdd, setAlignementOdd] = useState("");
   const [versionDoc, setVersionDoc] = useState("");
-  const [currency, setCurrency] = useState("USD");
+  const [currency, setCurrency] = useState("XOF");
+  // Taux saisi pour convertir le modèle de budget (en FCFA) quand la devise n'a pas de parité fixe.
+  const [templateRate, setTemplateRate] = useState("");
 
   // Step 1: Contexte & Justification
   const [introduction, setIntroduction] = useState("");
@@ -307,7 +317,7 @@ export default function ProjectWizardPage() {
   const yearTotal = (year: 1|2|3|4|5) => budgetActivities.reduce((s, a) => s + a[`year${year}`], 0);
 
   // --- Load existing draft ---
-  const { data: existingProject } = useQuery({
+  const { data: existingProject, isFetched: existingProjectFetched } = useQuery({
     queryKey: ["project-draft", projectId],
     queryFn: async () => {
       if (!projectId) return null;
@@ -318,7 +328,7 @@ export default function ProjectWizardPage() {
     enabled: !!projectId,
   });
 
-  const { data: existingLogframe } = useQuery({
+  const { data: existingLogframe, isFetched: existingLogframeFetched } = useQuery({
     queryKey: ["project-logframe", projectId],
     queryFn: async () => {
       if (!projectId) return null;
@@ -328,7 +338,7 @@ export default function ProjectWizardPage() {
     enabled: !!projectId,
   });
 
-  const { data: existingToc } = useQuery({
+  const { data: existingToc, isFetched: existingTocFetched } = useQuery({
     queryKey: ["project-toc", projectId],
     queryFn: async () => {
       if (!projectId) return null;
@@ -338,7 +348,7 @@ export default function ProjectWizardPage() {
     enabled: !!projectId,
   });
 
-  const { data: existingKpis } = useQuery({
+  const { data: existingKpis, isFetched: existingKpisFetched } = useQuery({
     queryKey: ["project-kpis", projectId],
     queryFn: async () => {
       if (!projectId) return null;
@@ -348,7 +358,7 @@ export default function ProjectWizardPage() {
     enabled: !!projectId,
   });
 
-  const { data: existingMilestones } = useQuery({
+  const { data: existingMilestones, isFetched: existingMilestonesFetched } = useQuery({
     queryKey: ["project-milestones-draft", projectId],
     queryFn: async () => {
       if (!projectId) return null;
@@ -358,7 +368,7 @@ export default function ProjectWizardPage() {
     enabled: !!projectId,
   });
 
-  const { data: existingBudgetLines } = useQuery({
+  const { data: existingBudgetLines, isFetched: existingBudgetLinesFetched } = useQuery({
     queryKey: ["project-budget-lines", projectId],
     queryFn: async () => {
       if (!projectId) return null;
@@ -368,9 +378,22 @@ export default function ProjectWizardPage() {
     enabled: !!projectId,
   });
 
+  // Chaque bloc n'est chargé depuis la base qu'une seule fois par projet : un rechargement
+  // (retour sur l'onglet, sauvegarde d'une autre étape) ne doit jamais écraser la saisie en cours.
+  const hydrated = useRef<Set<string>>(new Set());
+  const firstLoad = (kind: string) => {
+    const k = `${projectId}:${kind}`;
+    if (hydrated.current.has(k)) return false;
+    hydrated.current.add(k);
+    return true;
+  };
+  const markLoaded = (pid: string) => {
+    for (const kind of ["project", "logframe", "toc", "kpis", "milestones", "budget", "resume"]) hydrated.current.add(`${pid}:${kind}`);
+  };
+
   // Hydrate from existing project
   useEffect(() => {
-    if (existingProject) {
+    if (existingProject && firstLoad("project")) {
       setName(existingProject.name || "");
       setCode(existingProject.code || "");
       setDescription(existingProject.description || "");
@@ -404,16 +427,17 @@ export default function ProjectWizardPage() {
       setPorteur(meta.porteur || "");
       setAlignementOdd(meta.alignement_odd || "");
       setVersionDoc(meta.version_document || "");
-      setCurrency(meta.currency || "USD");
+      setCurrency(meta.currency || "XOF");
       setContingencyPct(meta.contingency_pct ?? 7);
       if (meta.risques?.length) setRisks(meta.risques);
       if (meta.abreviations?.length) setAbreviations(meta.abreviations);
       setMecanismesApprentissage(meta.mecanismes_apprentissage || "");
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [existingProject]);
 
   useEffect(() => {
-    if (existingLogframe) {
+    if (existingLogframe && existingProject && firstLoad("logframe")) {
       setOverallObjective(existingLogframe.overall_objective || "");
       setAssumptions(existingLogframe.assumptions || "");
       setPreConditions(existingLogframe.pre_conditions || "");
@@ -421,12 +445,14 @@ export default function ProjectWizardPage() {
       // Hydrate osMapping from project metadata
       const meta: ProjectMetadata = ((existingProject as any)?.metadata as ProjectMetadata) || {};
       const osMappings = meta.os_mappings || [];
-      setWps(parsed.map((wp, i) => ({ ...wp, osMapping: osMappings[i] || "" })));
+      const titles = meta.wp_titles || [];
+      setWps(parsed.map((wp, i) => ({ ...wp, title: titles[i] || wp.title, osMapping: osMappings[i] || "" })));
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [existingLogframe, existingProject]);
 
   useEffect(() => {
-    if (existingToc) {
+    if (existingToc && firstLoad("toc")) {
       setTocInputs((existingToc.inputs as string[] | null)?.length ? (existingToc.inputs as string[]) : [""]);
       setTocActivities((existingToc.activities as string[] | null)?.length ? (existingToc.activities as string[]) : [""]);
       setTocOutputs((existingToc.outputs as string[] | null)?.length ? (existingToc.outputs as string[]) : [""]);
@@ -435,10 +461,11 @@ export default function ProjectWizardPage() {
       setTocAssumptions((existingToc.assumptions as string[] | null)?.length ? (existingToc.assumptions as string[]) : [""]);
       setTocRisks((existingToc.risks as string[] | null)?.length ? (existingToc.risks as string[]) : [""]);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [existingToc]);
 
   useEffect(() => {
-    if (existingKpis && existingKpis.length > 0) {
+    if (existingKpis && existingKpis.length > 0 && firstLoad("kpis")) {
       setKpis(existingKpis.map(k => {
         const match = k.name.match(/^I(\d+)\.\d+\s*/i);
         const wpIdx = match ? parseInt(match[1]) - 1 : 0;
@@ -447,20 +474,22 @@ export default function ProjectWizardPage() {
         return { name: k.name.replace(/^I\d+\.\d+\s*/i, "").trim(), category: k.category || "output", unit: k.unit || "", baseline: Number(k.baseline_value) || 0, target: Number(k.target_value) || 0, frequency: k.frequency || "quarterly", source: k.data_source || "", responsible: k.responsible || "", wpIndex: wpIdx, regionalTargets: { kedougou: Number(rt.kedougou) || 0, kolda: Number(rt.kolda) || 0, ziguinchor: Number(rt.ziguinchor) || 0 } };
       }));
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [existingKpis]);
 
   useEffect(() => {
-    if (existingMilestones && existingMilestones.length > 0) {
+    if (existingMilestones && existingMilestones.length > 0 && firstLoad("milestones")) {
       setMilestones(existingMilestones.map(m => {
         const match = m.title.match(/^M(\d+)\.\d+\s*/i);
         const wpIdx = match ? parseInt(match[1]) - 1 : 0;
         return { title: m.title.replace(/^M\d+\.\d+\s*/i, "").trim(), dueDate: m.due_date || "", wpIndex: wpIdx };
       }));
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [existingMilestones]);
 
   useEffect(() => {
-    if (existingBudgetLines && existingBudgetLines.length > 0) {
+    if (existingBudgetLines && existingBudgetLines.length > 0 && firstLoad("budget")) {
       setBudgetActivities(existingBudgetLines.map(b => ({
         code: b.code || "", description: b.label, category: (b as any).budget_category || "",
         unit: b.unit || "", qty: Number(b.quantity) || 0, unitCost: Number(b.unit_cost) || 0,
@@ -470,18 +499,26 @@ export default function ProjectWizardPage() {
         notes: (b as any).notes || "", wpCode: b.section || "WP1",
       })));
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [existingBudgetLines]);
 
   // Initialize budget when reaching budget step if empty
+  // Pré-remplissage automatique seulement quand la conversion depuis le FCFA est certaine
+  // (XOF ou EUR). Pour une autre devise, l'utilisateur saisit le taux puis charge le modèle.
   useEffect(() => {
-    if (step === 9 && budgetActivities.length === 0) {
-      setBudgetActivities(buildDefaultBudgetFromWps(wps));
+    const fixed = fixedXofRate(currency);
+    if (step === 9 && budgetActivities.length === 0 && fixed) {
+      setBudgetActivities(buildDefaultBudgetFromWps(wps, fixed));
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step]);
 
   // Resume step
   useEffect(() => {
+    // Reprise d'un brouillon : une seule fois à l'ouverture, une fois toutes les données chargées.
     if (!projectId || !existingProject) return;
+    if (!(existingLogframeFetched && existingTocFetched && existingKpisFetched && existingBudgetLinesFetched)) return;
+    if (!firstLoad("resume")) return;
     let resumeStep = 1;
     const p = existingProject as any;
     const meta: ProjectMetadata = (p.metadata as ProjectMetadata) || {};
@@ -495,7 +532,8 @@ export default function ProjectWizardPage() {
     if (meta.risques?.length) resumeStep = 9;
     if (existingBudgetLines && existingBudgetLines.length > 0) resumeStep = 10;
     setStep(resumeStep);
-  }, [projectId, existingProject, existingLogframe, existingToc, existingKpis, existingBudgetLines]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [projectId, existingProject, existingLogframeFetched, existingTocFetched, existingKpisFetched, existingBudgetLinesFetched]);
 
   const canNext = () => {
     if (step === 0) return name && programId;
@@ -507,8 +545,8 @@ export default function ProjectWizardPage() {
   };
 
   // WP helpers
-  const updateWp = (idx: number, partial: Partial<WpDraft>) => { const n = [...wps]; n[idx] = { ...n[idx], ...partial }; setWps(n); };
-  const addWp = () => setWps([...wps, emptyWp()]);
+  const updateWp = (idx: number, partial: Partial<WpDraft>) => setWps(prev => prev.map((wp, i) => i === idx ? { ...wp, ...partial } : wp));
+  const addWp = () => setWps(prev => [...prev, emptyWp()]);
   const removeWp = (idx: number) => {
     if (wps.length <= 1) return;
     setWps(wps.filter((_, i) => i !== idx));
@@ -528,6 +566,7 @@ export default function ProjectWizardPage() {
     risques: risks.filter(r => r.description), contingency_pct: contingencyPct, currency,
     mecanismes_apprentissage: mecanismesApprentissage,
     os_mappings: wps.map(wp => wp.osMapping || ""),
+    wp_titles: wps.map(wp => wp.title || ""),
   });
 
   // --- Save functions ---
@@ -557,6 +596,14 @@ export default function ProjectWizardPage() {
   const saveMetadata = async (pid: string) => {
     const meta = buildMetadata();
     await supabase.from("projects").update({ metadata: meta as any } as any).eq("id", pid).throwOnError();
+  };
+
+  /** Reporte les risques du document dans le registre des risques du projet (sans doublon). */
+  const saveRisks = async (pid: string) => {
+    await saveMetadata(pid);
+    const { data: existing } = await supabase.from("risks").select("title").eq("project_id", pid).throwOnError();
+    const rows = risksToInsert(pid, user?.id ?? null, risks, (existing ?? []).map(r => r.title));
+    if (rows.length > 0) await supabase.from("risks").insert(rows).throwOnError();
   };
 
   const saveLogframe = async (pid: string) => {
@@ -642,7 +689,10 @@ export default function ProjectWizardPage() {
     try {
       let pid = projectId;
       if (step === 0) {
+        const isNew = !projectId;
         pid = await saveStep0();
+        // Projet tout juste créé : la saisie en cours fait foi, pas de rechargement ni de saut d'étape.
+        if (isNew) markLoaded(pid);
         setProjectId(pid); setSearchParams({ id: pid });
         qc.invalidateQueries({ queryKey: ["project-draft", pid] });
       } else if (step === 1 && pid) { await saveMetadata(pid); }
@@ -652,9 +702,9 @@ export default function ProjectWizardPage() {
       else if (step === 5 && pid) { await saveMetadata(pid); }
       else if (step === 6 && pid) { await saveMetadata(pid); }
       else if (step === 7 && pid) { await saveMetadata(pid); }
-      else if (step === 8 && pid) { await saveMetadata(pid); }
+      else if (step === 8 && pid) { await saveRisks(pid); qc.invalidateQueries({ queryKey: ["risks"] }); }
       else if (step === 9 && pid) { await saveBudget(pid); qc.invalidateQueries({ queryKey: ["project-budget-lines", pid] }); }
-      toast.success("Données enregistrées ✓");
+      toast.success("Données enregistrées ✓", { duration: 2000 });
       setStep(step + 1);
     } catch (e) { toast.error((e as Error).message); }
     finally { setSaving(false); }
@@ -899,9 +949,9 @@ export default function ProjectWizardPage() {
                         {milestones.filter(m => m.wpIndex === wpIdx).map((m, i) => {
                           const globalIdx = milestones.indexOf(m);
                           return (
-                            <div key={globalIdx} className="flex gap-2 items-center">
+                            <div key={globalIdx} className="flex flex-wrap sm:flex-nowrap gap-2 items-center">
                               <span className="text-[11px] font-mono text-muted-foreground shrink-0 w-8">M{wpIdx + 1}.{i + 1}</span>
-                              <input value={m.title} onChange={e => { const n = [...milestones]; n[globalIdx] = { ...n[globalIdx], title: e.target.value }; setMilestones(n); }} className={inputCls} placeholder="Titre du jalon" />
+                              <input value={m.title} onChange={e => { const n = [...milestones]; n[globalIdx] = { ...n[globalIdx], title: e.target.value }; setMilestones(n); }} className={inputCls + " flex-1 min-w-[16rem]"} placeholder="Titre du jalon" />
                               <input type="date" value={m.dueDate} onChange={e => { const n = [...milestones]; n[globalIdx] = { ...n[globalIdx], dueDate: e.target.value }; setMilestones(n); }} className={inputCls + " w-40 shrink-0"} />
                               <button type="button" onClick={() => setMilestones(milestones.filter((_, j) => j !== globalIdx))} className="text-destructive text-xs px-2 hover:bg-destructive/10 rounded-lg">✕</button>
                             </div>
@@ -1049,17 +1099,30 @@ export default function ProjectWizardPage() {
                   <h2 className="text-lg font-display font-bold text-foreground">17. Budget prévisionnel</h2>
                   <p className={helpCls}>Récapitulatif par composante (Work Package) et par année — Montants en {currency}.</p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (budgetActivities.length > 0 && !confirm("Remplacer les lignes actuelles par le template PAERID complet (24 sous-postes) ?")) return;
-                    setBudgetActivities(buildDefaultBudgetFromWps(wps));
-                    toast.success("Template PAERID chargé : 24 sous-postes préremplis");
-                  }}
-                  className="text-xs font-semibold text-primary border border-primary/40 rounded-lg px-3 py-1.5 hover:bg-primary/10 transition-colors whitespace-nowrap"
-                >
-                  ⟳ Charger template PAERID
-                </button>
+                <div className="flex flex-col items-end gap-1.5">
+                  {fixedXofRate(currency) === null && (
+                    <label className="flex items-center gap-1.5 text-[11px] text-muted-foreground whitespace-nowrap">
+                      Modèle en FCFA — taux : 1 {currency} =
+                      <input type="number" min="0" step="0.01" value={templateRate} onChange={e => setTemplateRate(e.target.value)}
+                        className="w-24 h-7 rounded-md border border-input bg-surface-2 px-2 text-xs text-foreground" placeholder="ex. 600" aria-label={`Taux : 1 ${currency} en FCFA`} />
+                      FCFA
+                    </label>
+                  )}
+                  <button
+                    type="button"
+                    disabled={fixedXofRate(currency) === null && !(parseFloat(templateRate) > 0)}
+                    onClick={() => {
+                      const rate = fixedXofRate(currency) ?? parseFloat(templateRate);
+                      if (!(rate > 0)) return;
+                      if (budgetActivities.length > 0 && !confirm("Remplacer les lignes actuelles par le template PAERID complet (24 sous-postes) ?")) return;
+                      setBudgetActivities(buildDefaultBudgetFromWps(wps, rate));
+                      toast.success(`Template PAERID chargé en ${currency} : 24 sous-postes préremplis`);
+                    }}
+                    className="text-xs font-semibold text-primary border border-primary/40 rounded-lg px-3 py-1.5 hover:bg-primary/10 transition-colors whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    ⟳ Charger template PAERID
+                  </button>
+                </div>
               </div>
 
               {/* Summary cards */}

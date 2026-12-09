@@ -1,4 +1,5 @@
 import Pill from "@/components/shared/Pill";
+import { useGrantCurrency } from "@/components/grants/GrantCurrencyContext";
 
 const fmt = (n: number) => new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(n);
 
@@ -51,6 +52,7 @@ const statusColor = (s: string): "green" | "blue" | "amber" | "gray" => {
 };
 
 export default function GrantFicheRecapTab({ grant, reports, disbursements }: GrantFicheRecapTabProps) {
+  const { cur, money } = useGrantCurrency();
   const totalDeclared = reports.reduce((s, r) => s + (r.amount_declared ?? 0), 0);
   const totalValidated = reports.reduce((s, r) => s + (r.amount_validated ?? 0), 0);
   const totalReportReceived = reports.reduce((s, r) => s + (r.amount_received ?? 0), 0);
@@ -74,7 +76,7 @@ export default function GrantFicheRecapTab({ grant, reports, disbursements }: Gr
           </div>
           <div>
             <div className="text-[10px] text-muted-foreground font-mono uppercase">Budget total</div>
-            <div className="font-mono font-bold text-primary">{fmt(grant.amount_total)} €</div>
+            <div className="font-mono font-bold text-primary">{money(grant.amount_total)}</div>
           </div>
           <div>
             <div className="text-[10px] text-muted-foreground font-mono uppercase">Période</div>
@@ -107,23 +109,23 @@ export default function GrantFicheRecapTab({ grant, reports, disbursements }: Gr
                     <tr key={d.id} className="border-b border-border hover:bg-secondary/50 transition-colors">
                       <td className="px-3 py-2.5 font-mono font-semibold text-foreground">{String(d.tranche_number).padStart(2, "0")}</td>
                       <td className="px-3 py-2.5 text-foreground font-semibold">{d.label}</td>
-                      <td className="px-3 py-2.5 font-mono text-foreground">{fmt(d.amount_requested)} €</td>
-                      <td className="px-3 py-2.5 font-mono text-primary">{fmt(d.amount_approved ?? 0)} €</td>
+                      <td className="px-3 py-2.5 font-mono text-foreground">{money(d.amount_requested)}</td>
+                      <td className="px-3 py-2.5 font-mono text-primary">{money(d.amount_approved ?? 0)}</td>
                       <td className="px-3 py-2.5 font-mono text-muted-foreground text-[11px]">{d.approved_at ? new Date(d.approved_at).toLocaleDateString("fr-FR") : "—"}</td>
                       <td className="px-3 py-2.5 text-foreground">Versement n° {String(d.tranche_number).padStart(2, "0")}</td>
                       <td className="px-3 py-2.5 font-mono text-muted-foreground text-[11px]">{d.received_at ? new Date(d.received_at).toLocaleDateString("fr-FR") : "—"}</td>
-                      <td className="px-3 py-2.5 font-mono font-semibold text-green-500">{fmt(d.amount_received ?? 0)} €</td>
+                      <td className="px-3 py-2.5 font-mono font-semibold text-green-500">{money(d.amount_received ?? 0)}</td>
                       <td className="px-3 py-2.5"><Pill color={statusColor(d.status)}>{d.status === "pending" ? "En attente" : d.status === "approved" ? "Approuvé" : d.status === "received" ? "Reçu" : d.status}</Pill></td>
                     </tr>
                   ))}
                   <tr className="bg-foreground/5 font-bold">
                     <td colSpan={2} className="px-3 py-2.5 text-right text-[11px] text-foreground uppercase">Totaux</td>
-                    <td className="px-3 py-2.5 font-mono text-foreground">{fmt(totalRequested)} €</td>
-                    <td className="px-3 py-2.5 font-mono text-primary">{fmt(totalApproved)} €</td>
+                    <td className="px-3 py-2.5 font-mono text-foreground">{money(totalRequested)}</td>
+                    <td className="px-3 py-2.5 font-mono text-primary">{money(totalApproved)}</td>
                     <td className="px-3 py-2.5" />
                     <td className="px-3 py-2.5" />
                     <td className="px-3 py-2.5" />
-                    <td className="px-3 py-2.5 font-mono text-green-500">{fmt(totalDisbReceived)} €</td>
+                    <td className="px-3 py-2.5 font-mono text-green-500">{money(totalDisbReceived)}</td>
                     <td className="px-3 py-2.5" />
                   </tr>
                 </>
@@ -159,17 +161,17 @@ export default function GrantFicheRecapTab({ grant, reports, disbursements }: Gr
                       <td className="px-3 py-2.5 font-mono text-muted-foreground text-[11px]">{r.start_date ?? "—"}</td>
                       <td className="px-3 py-2.5 font-mono text-muted-foreground text-[11px]">{r.end_date ?? "—"}</td>
                       <td className="px-3 py-2.5 font-mono text-muted-foreground text-[11px]">{r.submitted_at ? new Date(r.submitted_at).toLocaleDateString("fr-FR") : "—"}</td>
-                      <td className="px-3 py-2.5 font-mono text-foreground">{fmt(r.amount_declared ?? 0)} €</td>
-                      <td className="px-3 py-2.5 font-mono text-primary">{fmt(r.amount_validated ?? 0)} €</td>
-                      <td className="px-3 py-2.5 font-mono text-green-500">{fmt(r.amount_received ?? 0)} €</td>
+                      <td className="px-3 py-2.5 font-mono text-foreground">{money(r.amount_declared ?? 0)}</td>
+                      <td className="px-3 py-2.5 font-mono text-primary">{money(r.amount_validated ?? 0)}</td>
+                      <td className="px-3 py-2.5 font-mono text-green-500">{money(r.amount_received ?? 0)}</td>
                       <td className="px-3 py-2.5"><Pill color={statusColor(r.status)}>{r.status === "draft" ? "Brouillon" : r.status === "submitted" ? "Soumis" : r.status === "validated" ? "Validé" : r.status}</Pill></td>
                     </tr>
                   ))}
                   <tr className="bg-foreground/5 font-bold">
                     <td colSpan={5} className="px-3 py-2.5 text-right text-[11px] text-foreground uppercase">Totaux</td>
-                    <td className="px-3 py-2.5 font-mono text-foreground">{fmt(totalDeclared)} €</td>
-                    <td className="px-3 py-2.5 font-mono text-primary">{fmt(totalValidated)} €</td>
-                    <td className="px-3 py-2.5 font-mono text-green-500">{fmt(totalReportReceived)} €</td>
+                    <td className="px-3 py-2.5 font-mono text-foreground">{money(totalDeclared)}</td>
+                    <td className="px-3 py-2.5 font-mono text-primary">{money(totalValidated)}</td>
+                    <td className="px-3 py-2.5 font-mono text-green-500">{money(totalReportReceived)}</td>
                     <td className="px-3 py-2.5" />
                   </tr>
                 </>

@@ -30,21 +30,8 @@ import { exportProjectPdf } from "@/lib/projectPdfExport";
 import { exportProjectWord } from "@/lib/projectWordExport";
 import { exportBudgetToExcel } from "@/lib/budgetExcelExport";
 import { toast } from "sonner";
-
-const statusMap: Record<string, { label: string; color: "green" | "blue" | "amber" | "gray" }> = {
-  active: { label: "Actif", color: "green" },
-  draft: { label: "Brouillon", color: "gray" },
-  paused: { label: "En pause", color: "amber" },
-  completed: { label: "Terminé", color: "blue" },
-  cancelled: { label: "Annulé", color: "gray" },
-};
-
-const validationMap: Record<string, { label: string; color: "green" | "blue" | "amber" | "gray" }> = {
-  draft: { label: "Brouillon", color: "gray" },
-  pending_review: { label: "En attente de validation", color: "amber" },
-  validated: { label: "Validé", color: "green" },
-  rejected: { label: "Rejeté", color: "gray" },
-};
+import { formatMoney } from "@/lib/currency";
+import { projectBudget, projectStatusLabel } from "@/lib/projectStatus";
 
 function useProjectDetail(id: string | undefined) {
   return useQuery({
@@ -191,9 +178,11 @@ export default function ProjetDetailPage() {
   );
   if (!project) return <div className="text-center py-12 text-muted-foreground">Projet introuvable</div>;
 
-  const st = statusMap[project.status] ?? statusMap.draft;
-  const vs = validationMap[project.validation_status ?? "draft"] ?? validationMap.draft;
+  const st = projectStatusLabel(project.status, project.validation_status);
+  const projectCurrency: string = ((project.metadata as any)?.currency || "XOF").toUpperCase();
+  const contingencyPct: number = (project.metadata as any)?.contingency_pct ?? 7;
   const totalBudget = budgetLines?.reduce((s, l) => s + (Number(l.total_cost) || 0), 0) ?? 0;
+  const budget = projectBudget(totalBudget, contingencyPct);
   const progress = Number(project.progress) || 0;
   const description = project.description ?? "";
   const isLongDesc = description.length > 300;
@@ -215,7 +204,6 @@ export default function ProjetDetailPage() {
               <div className="flex items-center gap-2 flex-wrap">
                 {project.code && <span className="font-mono text-[11px] text-muted-foreground bg-secondary px-2 py-0.5 rounded">{project.code}</span>}
                 <Pill color={st.color}>● {st.label}</Pill>
-                <Pill color={vs.color}>{vs.label}</Pill>
               </div>
               <h1 className="font-display text-xl sm:text-2xl font-extrabold text-foreground leading-tight">{project.name}</h1>
               {project.programs?.name && (
@@ -239,7 +227,7 @@ export default function ProjetDetailPage() {
               </GhButton>
               <GhButton size="sm" variant="ghost" onClick={async () => {
                 try {
-                  await exportBudgetToExcel({ projectId: project.id, projectName: project.code || project.name || "PAERID", currency: "USD" });
+                  await exportBudgetToExcel({ projectId: project.id, projectName: project.code || project.name || "PAERID", currency: projectCurrency });
                   toast.success("Budget Excel généré");
                 } catch (e) { toast.error("Erreur export Excel"); console.error(e); }
               }}>
@@ -289,7 +277,9 @@ export default function ProjetDetailPage() {
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <StatBox icon="📅" label="Début" value={project.start_date ? new Date(project.start_date).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }) : "—"} />
         <StatBox icon="🏁" label="Fin" value={project.end_date ? new Date(project.end_date).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }) : "—"} />
-        <StatBox icon="💰" label="Budget" value={totalBudget ? `${totalBudget.toLocaleString("fr-FR")} XOF` : (project.budget ? `${Number(project.budget).toLocaleString("fr-FR")} XOF` : "—")} />
+        <StatBox icon="💰" label={`Budget total (imprévus ${contingencyPct} % inclus)`}
+          value={totalBudget ? formatMoney(budget.total, projectCurrency) : (project.budget ? formatMoney(Number(project.budget), projectCurrency) : "—")}
+          sub={totalBudget ? `dont ${formatMoney(budget.horsImprevus, projectCurrency)} hors imprévus` : undefined} />
         <StatBox icon="📦" label="Work Packages" value={String(workPackages.length)} />
       </div>
 
@@ -398,7 +388,7 @@ export default function ProjetDetailPage() {
         {/* Budget tab */}
         <TabsContent value="budget" className="mt-4">
           {budgetLines && budgetLines.length > 0 ? (
-            <BudgetTab budgetLines={budgetLines} totalBudget={totalBudget} currency={(project.metadata as any)?.currency || "USD"} startYear={project.start_date ? parseInt(project.start_date.split("-")[0]) : 2026} contingencyPct={(project.metadata as any)?.contingency_pct ?? 7} projectId={project.id} isAdmin={isAdmin} />
+            <BudgetTab budgetLines={budgetLines} totalBudget={totalBudget} currency={projectCurrency} startYear={project.start_date ? parseInt(project.start_date.split("-")[0]) : 2026} contingencyPct={contingencyPct} projectId={project.id} isAdmin={isAdmin} />
           ) : <Empty text="Aucune ligne budgétaire" />}
         </TabsContent>
 
@@ -498,13 +488,14 @@ export default function ProjetDetailPage() {
   );
 }
 
-function StatBox({ icon, label, value }: { icon: string; label: string; value: string }) {
+function StatBox({ icon, label, value, sub }: { icon: string; label: string; value: string; sub?: string }) {
   return (
     <div className="bg-card border border-border rounded-xl p-4 flex items-start gap-3">
       <span className="text-lg">{icon}</span>
       <div className="min-w-0">
         <div className="font-mono text-[10px] text-muted-foreground uppercase tracking-wider">{label}</div>
         <div className="text-foreground font-semibold text-sm mt-0.5 truncate">{value}</div>
+        {sub && <div className="text-[10px] text-muted-foreground mt-0.5 truncate">{sub}</div>}
       </div>
     </div>
   );
@@ -744,7 +735,7 @@ function BudgetTab({ budgetLines, totalBudget, currency, startYear, contingencyP
               </>
             ))}
             <tr className="bg-secondary/80 border-b border-border">
-              <td colSpan={3} className="px-3 py-2.5 text-xs font-bold text-foreground uppercase">Sous-total coûts directs</td>
+              <td colSpan={3} className="px-3 py-2.5 text-xs font-bold text-foreground uppercase">Sous-total coûts directs (hors imprévus)</td>
               {[1,2,3,4,5].map(y => (
                 <td key={y} className="px-3 py-2.5 text-xs font-mono font-bold text-foreground text-right">{fmt(yearGrandTotal(y))}</td>
               ))}
@@ -760,7 +751,7 @@ function BudgetTab({ budgetLines, totalBudget, currency, startYear, contingencyP
               <td colSpan={3}></td>
             </tr>
             <tr className="bg-primary/10">
-              <td colSpan={3} className="px-3 py-3 text-sm font-bold text-foreground uppercase">Total général projet (5 ans)</td>
+              <td colSpan={3} className="px-3 py-3 text-sm font-bold text-foreground uppercase">Total général projet (5 ans, imprévus {contingencyPct} % inclus)</td>
               {[1,2,3,4,5].map(y => {
                 const yt = yearGrandTotal(y);
                 return <td key={y} className="px-3 py-3 text-xs font-mono font-bold text-foreground text-right">{fmt(Math.round(yt * (1 + contingencyPct / 100)))}</td>;

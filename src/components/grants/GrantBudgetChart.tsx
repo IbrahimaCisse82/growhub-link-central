@@ -1,4 +1,5 @@
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
+import { useGrantCurrency } from "@/components/grants/GrantCurrencyContext";
 
 const fmt = (n: number) => new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(n);
 
@@ -8,6 +9,7 @@ interface BudgetChartProps {
 }
 
 export default function GrantBudgetChart({ budgetLines, transactions }: BudgetChartProps) {
+  const { cur, money } = useGrantCurrency();
   // Group budget lines by category
   const budgetByCategory = budgetLines.reduce((acc: Record<string, number>, b: any) => {
     const cat = b.category || "Autre";
@@ -63,7 +65,7 @@ export default function GrantBudgetChart({ budgetLines, transactions }: BudgetCh
           <YAxis tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} tickFormatter={(v) => fmt(v)} />
           <Tooltip
             contentStyle={{ backgroundColor: "hsl(var(--card))", borderColor: "hsl(var(--border))", borderRadius: "8px", fontSize: "12px" }}
-            formatter={(value: number, name: string) => [fmt(value) + " €", name === "prevu" ? "Prévu" : "Dépensé"]}
+            formatter={(value: number, name: string) => [money(value), name === "prevu" ? "Prévu" : "Dépensé"]}
             labelFormatter={(label) => chartData.find(d => d.name === label)?.fullName ?? label}
           />
           <Legend formatter={(value) => value === "prevu" ? "Prévu" : "Dépensé"} />
