@@ -698,7 +698,7 @@ export default function ProjectWizardPage() {
         qc.invalidateQueries({ queryKey: ["project-draft", pid] });
       } else if (step === 1 && pid) { await saveMetadata(pid); }
       else if (step === 2 && pid) { await saveToc(pid); qc.invalidateQueries({ queryKey: ["project-toc", pid] }); }
-      else if (step === 3 && pid) { await saveLogframe(pid); qc.invalidateQueries({ queryKey: ["project-logframe", pid] }); }
+      else if (step === 3 && pid) { await saveLogframe(pid); await saveMetadata(pid); qc.invalidateQueries({ queryKey: ["project-logframe", pid] }); }
       else if (step === 4 && pid) { await saveKpisMilestones(pid); qc.invalidateQueries({ queryKey: ["project-kpis", pid] }); qc.invalidateQueries({ queryKey: ["project-milestones-draft", pid] }); }
       else if (step === 5 && pid) { await saveMetadata(pid); }
       else if (step === 6 && pid) { await saveMetadata(pid); }
