@@ -1,3 +1,4 @@
+import { serveWithCors } from "../_shared/cors.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 
 const corsHeaders = {
@@ -11,7 +12,7 @@ const ROLE_LABELS: Record<string, string> = {
   investor: "Investisseur", funder: "Bailleur",
 };
 
-Deno.serve(async (req) => {
+serveWithCors(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {

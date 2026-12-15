@@ -36,6 +36,9 @@ jobs:
       - name: Unit tests (Vitest)
         run: npm test
 
+      - name: Tests des fonctions serveur (Deno)
+        run: npx --yes deno@2.1.4 test --no-remote --allow-env supabase/functions/_shared/
+
       - name: Build
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL || 'https://example.supabase.co' }}

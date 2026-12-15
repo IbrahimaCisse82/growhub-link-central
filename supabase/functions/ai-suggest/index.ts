@@ -1,5 +1,6 @@
 // AI suggestions edge function — uses Lovable AI Gateway
 // Generates contextual suggestions: risk analysis, mentor matching, summaries.
+import { serveWithCors } from "../_shared/cors.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 
 const corsHeaders = {
@@ -42,7 +43,7 @@ ${JSON.stringify(ctx, null, 2)}
 Réponds en JSON: {"actions":[{"title":"...","priority":"high|medium|low","why":"..."}]}`,
 };
 
-Deno.serve(async (req) => {
+serveWithCors(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {

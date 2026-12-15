@@ -1,6 +1,7 @@
 // Weekly digest: aggregates each user's last 7 days of unread notifications
 // and logs a digest entry. Email delivery itself is deferred to the
 // email infrastructure setup (this function generates the digest payload).
+import { serveWithCors } from "../_shared/cors.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { authError, jsonResponse, requireIdentity, requireRole } from "../_shared/auth.ts";
 
@@ -9,7 +10,7 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-Deno.serve(async (req) => {
+serveWithCors(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {

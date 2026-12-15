@@ -3,6 +3,7 @@
 // - Fin de période d'essai (J-15, J-7)
 // - Anniversaires du jour
 // - Anniversaires de service du jour (1, 5, 10, 15, 20+ ans)
+import { serveWithCors } from "../_shared/cors.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { authError, jsonResponse, requireIdentity, requireRole } from "../_shared/auth.ts";
 
@@ -51,7 +52,7 @@ function isSameDayMonth(dateStr: string, today: Date): boolean {
   return d.getDate() === today.getDate() && d.getMonth() === today.getMonth();
 }
 
-Deno.serve(async (req) => {
+serveWithCors(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {

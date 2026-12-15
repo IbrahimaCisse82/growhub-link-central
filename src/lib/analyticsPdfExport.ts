@@ -1,3 +1,4 @@
+import { escapeHtml } from "@/lib/escapeHtml";
 /**
  * Rich Analytics PDF export — opens a new window with formatted report
  * and triggers print dialog (user can save as PDF).
@@ -62,7 +63,7 @@ export function exportAnalyticsToPDF(data: AnalyticsReportData) {
   const maxProj = Math.max(...data.projectsByStatus.map(p => p.value), 1);
   const projHtml = data.projectsByStatus.map(p => `
     <div class="bar-row">
-      <div class="name">${p.name}</div>
+      <div class="name">${escapeHtml(p.name)}</div>
       <div class="bar"><div class="bar-fill" style="width:${(p.value / maxProj) * 100}%"></div></div>
       <div class="val">${p.value}</div>
     </div>
@@ -71,7 +72,7 @@ export function exportAnalyticsToPDF(data: AnalyticsReportData) {
   const maxGrant = Math.max(...data.grantsByStatus.map(g => g.value), 1);
   const grantHtml = data.grantsByStatus.map(g => `
     <div class="bar-row">
-      <div class="name">${g.name}</div>
+      <div class="name">${escapeHtml(g.name)}</div>
       <div class="bar"><div class="bar-fill" style="width:${(g.value / maxGrant) * 100}%"></div></div>
       <div class="val">${g.value}</div>
     </div>
@@ -83,7 +84,7 @@ export function exportAnalyticsToPDF(data: AnalyticsReportData) {
       <tbody>
         ${data.cohortRetention.map(c => `
           <tr>
-            <td>${c.name}</td>
+            <td>${escapeHtml(c.name)}</td>
             <td>${c.total}</td>
             <td>${c.active}</td>
             <td>${c.graduated}</td>
@@ -96,7 +97,7 @@ export function exportAnalyticsToPDF(data: AnalyticsReportData) {
 
   const funnelHtml = data.appFunnel.map(f => `
     <div class="funnel-step">
-      <span>${f.name}</span>
+      <span>${escapeHtml(f.name)}</span>
       <strong style="font-family:ui-monospace,monospace">${f.value}</strong>
     </div>
   `).join("");
@@ -109,8 +110,8 @@ export function exportAnalyticsToPDF(data: AnalyticsReportData) {
         ${data.topStartups.slice(0, 10).map((s, i) => `
           <tr>
             <td>${i + 1}</td>
-            <td><strong>${s.name}</strong></td>
-            <td>${s.sector ?? "—"}</td>
+            <td><strong>${escapeHtml(s.name)}</strong></td>
+            <td>${escapeHtml(s.sector ?? "—")}</td>
             <td>${s.score}/100</td>
           </tr>
         `).join("")}

@@ -1,3 +1,4 @@
+import { serveWithCors } from "../_shared/cors.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { authError, escapeHtml, jsonResponse, requireIdentity, requireRole } from "../_shared/auth.ts";
 
@@ -9,7 +10,7 @@ const corsHeaders = {
 const fmt = (n: number, cur: string) =>
   new Intl.NumberFormat("fr-FR", { style: "currency", currency: cur, minimumFractionDigits: 0 }).format(n);
 
-Deno.serve(async (req) => {
+serveWithCors(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
