@@ -10053,6 +10053,10 @@ export type Database = {
         Args: { _project_id: string; _user_id: string }
         Returns: boolean
       }
+      can_read_message_attachment: {
+        Args: { _object_name: string }
+        Returns: boolean
+      }
       can_view_accounting: { Args: { _user_id: string }; Returns: boolean }
       compute_startup_health_score: {
         Args: { p_startup_id: string }
@@ -10124,6 +10128,7 @@ export type Database = {
         Returns: boolean
       }
       is_admin_or_coordinator: { Args: { _user_id: string }; Returns: boolean }
+      is_channel_member: { Args: { _channel_id: string }; Returns: boolean }
       is_conversation_member: {
         Args: { _conversation_id: string; _user_id: string }
         Returns: boolean
