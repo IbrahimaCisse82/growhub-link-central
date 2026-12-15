@@ -1,3 +1,4 @@
+import { escapeHtml } from "@/lib/escapeHtml";
 import { useState, useRef } from "react";
 import GhButton from "@/components/shared/GhButton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -28,7 +29,7 @@ export default function CourseCertificateDialog({
     const printWindow = window.open("", "_blank");
     if (!printWindow || !certRef.current) return;
     printWindow.document.write(`
-      <html><head><title>Certificat - ${courseTitle}</title>
+      <html><head><title>Certificat - ${escapeHtml(courseTitle)}</title>
       <style>
         @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Inter:wght@400;500;600&display=swap');
         * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -36,10 +37,11 @@ export default function CourseCertificateDialog({
         @media print { body { background: white; } .cert { box-shadow: none !important; } }
       </style></head><body>
       ${certRef.current.outerHTML}
-      <script>setTimeout(() => { window.print(); window.close(); }, 500);</script>
       </body></html>
     `);
     printWindow.document.close();
+    // Impression pilotée depuis la page : pas de script en ligne (bloqué par la CSP).
+    setTimeout(() => { printWindow.print(); printWindow.close(); }, 500);
   };
 
   return (

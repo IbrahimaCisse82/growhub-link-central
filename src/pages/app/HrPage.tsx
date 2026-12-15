@@ -1,3 +1,4 @@
+import { escapeStrings } from "@/lib/escapeHtml";
 import { useEffect, useState, useMemo } from "react";
 import SectionHeader from "@/components/shared/SectionHeader";
 import GhButton from "@/components/shared/GhButton";
@@ -96,7 +97,10 @@ const DEFAULT_ENTREPRISE: Entreprise = {
 // Bulletin PDF Generator
 // ═══════════════════════════════════════════════════════════════════════════
 
-function genererBulletinHTML(emp: HrEmployee, p: PayrollResult, mois: number, annee: number, ent: Entreprise): string {
+function genererBulletinHTML(rawEmp: HrEmployee, p: PayrollResult, mois: number, annee: number, rawEnt: Entreprise): string {
+  // Les textes saisis (noms, adresses, pied de page…) sont échappés avant d'entrer dans le HTML.
+  const emp = escapeStrings(rawEmp);
+  const ent = escapeStrings(rawEnt);
   const periode = `${MOIS[mois]} ${annee}`;
   const f = (n: number) => new Intl.NumberFormat("fr-FR").format(Math.round(n || 0));
   const date_emission = new Date().toLocaleDateString("fr-FR");

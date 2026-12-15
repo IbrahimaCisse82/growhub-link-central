@@ -1,3 +1,4 @@
+import { escapeHtml } from "@/lib/escapeHtml";
 /**
  * Export utilities for CSV and JSON
  */
@@ -43,13 +44,13 @@ export function exportToPDF(title: string, data: Record<string, any>[], columns?
     @media print{body{padding:20px}}
   </style>`;
 
-  const headerRow = cols.map(c => `<th>${c.label}</th>`).join("");
+  const headerRow = cols.map(c => `<th>${escapeHtml(c.label)}</th>`).join("");
   const bodyRows = data.map(row =>
-    `<tr>${cols.map(c => `<td>${row[c.key] ?? "—"}</td>`).join("")}</tr>`
+    `<tr>${cols.map(c => `<td>${escapeHtml(row[c.key] ?? "—")}</td>`).join("")}</tr>`
   ).join("");
 
-  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${title}</title>${style}</head><body>
-    <h1>${title}</h1>
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeHtml(title)}</title>${style}</head><body>
+    <h1>${escapeHtml(title)}</h1>
     <div class="meta">Exporté le ${new Date().toLocaleDateString("fr-FR")} à ${new Date().toLocaleTimeString("fr-FR")}</div>
     <table><thead><tr>${headerRow}</tr></thead><tbody>${bodyRows}</tbody></table>
   </body></html>`;
