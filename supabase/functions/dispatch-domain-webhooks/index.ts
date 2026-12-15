@@ -1,5 +1,6 @@
 // Dispatcher avec retry exponentiel + désactivation après 5 échecs
 // Backoff: 1min → 5min → 30min → 2h → 24h
+import { serveWithCors } from "../_shared/cors.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { authError, jsonResponse, requireIdentity, requireRole } from "../_shared/auth.ts";
 
@@ -19,7 +20,7 @@ async function hmacSha256(secret: string, message: string): Promise<string> {
   return Array.from(new Uint8Array(sig)).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-Deno.serve(async (req) => {
+serveWithCors(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {

@@ -1,4 +1,5 @@
 // Rappels quotidiens des jalons : J-7, J-3, J-1, jour J et retards (notification au responsable du projet et aux coordinateurs)
+import { serveWithCors } from "../_shared/cors.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { authError, jsonResponse, requireIdentity, requireRole } from "../_shared/auth.ts";
 
@@ -22,7 +23,7 @@ function daysUntil(d: string): number {
   return Math.round((t.getTime() - n.getTime()) / 86400000);
 }
 
-Deno.serve(async (req) => {
+serveWithCors(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   try {
     const identity = await requireIdentity(req);

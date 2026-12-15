@@ -1,6 +1,7 @@
 // Send Web Push notification to a user's registered subscriptions.
 // Requires VAPID_PUBLIC_KEY + VAPID_PRIVATE_KEY secrets and a VAPID_SUBJECT (mailto:...).
 // Body: { user_id: string, title: string, body: string, url?: string, tag?: string }
+import { serveWithCors } from "../_shared/cors.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import webpush from "npm:web-push@3.6.7";
 import { authError, jsonResponse, requireIdentity, requireRole } from "../_shared/auth.ts";
@@ -18,7 +19,7 @@ if (VAPID_PUBLIC && VAPID_PRIVATE) {
   webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC, VAPID_PRIVATE);
 }
 
-Deno.serve(async (req) => {
+serveWithCors(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   if (!VAPID_PUBLIC || !VAPID_PRIVATE) {
