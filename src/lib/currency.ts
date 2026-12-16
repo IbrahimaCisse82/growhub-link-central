@@ -50,3 +50,12 @@ export function formatMoneyByCurrency(totals: Record<string, number>): string {
   if (entries.length === 0) return "0";
   return entries.sort(([a], [b]) => a.localeCompare(b)).map(([c, v]) => formatMoney(v, c)).join(" · ");
 }
+
+/**
+ * Montant d'une convention converti en francs CFA : taux saisi sur la convention, sinon
+ * parité fixe (XOF, EUR). null si la devise n'a ni taux saisi ni parité fixe.
+ */
+export function toXof(amount: number, currency: string | null | undefined, rate?: number | null): number | null {
+  const r = rate && rate > 0 ? rate : fixedXofRate(currency || "XOF");
+  return r ? Math.round((Number(amount) || 0) * r) : null;
+}

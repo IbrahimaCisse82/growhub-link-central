@@ -1,3 +1,5 @@
+import { statusLabel } from "@/lib/statusLabels";
+import { toXof } from "@/lib/currency";
 import { motion } from "framer-motion";
 import { useMemo, useState } from "react";
 import SectionHeader from "@/components/shared/SectionHeader";
@@ -95,17 +97,18 @@ export default function AnalyticsPage() {
   const grantsFiltered = useMemo(() => (grants ?? []).filter(g => inPeriod(g.created_at)), [grants, period]);
   const sessionsFiltered = useMemo(() => (sessions ?? []).filter(s => inPeriod(s.created_at)), [sessions, period]);
 
-  const totalFunding = grantsFiltered.reduce((a, g) => a + g.amount_total, 0);
+  // Montants des conventions convertis en XOF (taux de la convention ou parité fixe) : jamais d'addition entre devises.
+  const totalFunding = grantsFiltered.reduce((a, g) => a + (toXof(g.amount_total, g.currency, g.taux_change) ?? 0), 0);
   const totalSessions = sessionsFiltered.length;
   const completedSessions = sessionsFiltered.filter(s => s.status === "completed").length;
   const avgProgress = projectsFiltered.length > 0 ? Math.round(projectsFiltered.reduce((a, p) => a + (p.progress ?? 0), 0) / projectsFiltered.length) : 0;
 
   const projectsByStatus = ["active", "draft", "completed", "paused", "cancelled"].map(s => ({
-    name: s, value: projectsFiltered.filter(p => p.status === s).length,
+    name: statusLabel(s), value: projectsFiltered.filter(p => p.status === s).length,
   })).filter(d => d.value > 0);
 
   const grantsByStatus = ["active", "disbursing", "draft", "closing", "closed"].map(s => ({
-    name: s, value: grantsFiltered.filter(g => g.status === s).length,
+    name: statusLabel(s), value: grantsFiltered.filter(g => g.status === s).length,
   })).filter(d => d.value > 0);
 
   const grantBars = grantsFiltered.slice(0, 8).map(g => ({
@@ -141,7 +144,7 @@ export default function AnalyticsPage() {
     return cohorts.filter(c => c.status === "active" || c.status === "completed").map(c => {
       const cohortStartups = startups.filter(s => s.cohort_id === c.id);
       const total = cohortStartups.length;
-      const graduated = cohortStartups.filter(s => s.stage === "growth" || s.stage === "scale").length;
+      const graduated = cohortStartups.filter(s => s.stage === "croissance" || s.stage === "scale" || s.stage === "growth").length;
       const active = cohortStartups.filter(s => !s.is_alumni).length;
       return {
         name: c.name.length > 15 ? c.name.slice(0, 15) + "…" : c.name,

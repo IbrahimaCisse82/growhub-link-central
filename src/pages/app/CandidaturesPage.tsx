@@ -1,3 +1,5 @@
+import { statusLabel } from "@/lib/statusLabels";
+import PublicApplicationsInbox from "@/components/applications/PublicApplicationsInbox";
 import { motion } from "framer-motion";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import SectionHeader from "@/components/shared/SectionHeader";
@@ -533,6 +535,8 @@ export default function CandidaturesPage() {
         </div>
       ) : (
         /* ── Table View ── */
+        <>
+        <PublicApplicationsInbox />
         <GhCard title={filter ? `Candidatures — ${pipelineLabels.find(p => p.key === filter)?.label}` : "Toutes les candidatures"} badge={String(filtered?.length ?? 0)} noPadding>
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-[12px]">
@@ -567,7 +571,7 @@ export default function CandidaturesPage() {
                           ) : <span className="text-muted-foreground text-[10px]">—</span>}
                         </td>
                         <td className="px-3.5 py-2.5 border-b border-border font-mono text-primary">{c.score != null ? `${c.score}/100` : "—"}</td>
-                        <td className="px-3.5 py-2.5 border-b border-border"><Pill color={stepColor[c.status] ?? "gray"}>{c.status}</Pill></td>
+                        <td className="px-3.5 py-2.5 border-b border-border"><Pill color={stepColor[c.status] ?? "gray"}>{statusLabel(c.status)}</Pill></td>
                         <td className="px-3.5 py-2.5 border-b border-border font-mono text-foreground">{new Date(c.submitted_at).toLocaleDateString("fr-FR")}</td>
                         <td className="px-3.5 py-2.5 border-b border-border">
                           <div className="flex gap-1">
@@ -590,6 +594,7 @@ export default function CandidaturesPage() {
             </table>
           </div>
         </GhCard>
+        </>
       )}
     </motion.div>
   );

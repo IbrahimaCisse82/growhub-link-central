@@ -307,15 +307,19 @@ export function useCrmStats() {
     queryFn: async () => {
       const [parties, invoices, subs] = await Promise.all([
         supabase.from("crm_contreparties").select("party_type, is_active"),
-        supabase.from("crm_invoices").select("direction, status, total, amount_paid, currency"),
+        supabase.from("crm_invoices").select("direction, status, total, amount_paid, currency, due_date"),
         supabase.from("crm_subscriptions").select("status, amount, currency"),
       ]);
       const inv = invoices.data ?? [];
       const sumOutstanding = inv
         .filter((i) => i.direction === "emise" && ["envoyee", "payee_partiel", "en_retard"].includes(i.status))
         .reduce((s, i) => s + (Number(i.total) - Number(i.amount_paid || 0)), 0);
+      // En retard = statut « en retard » OU échéance dépassée sans paiement complet : ne dépend pas
+      // de la tâche quotidienne qui met le statut à jour.
+      const today = new Date().toISOString().slice(0, 10);
       const sumOverdue = inv
-        .filter((i) => i.status === "en_retard")
+        .filter((i) => i.direction === "emise" && (i.status === "en_retard"
+          || (["envoyee", "payee_partiel"].includes(i.status) && !!i.due_date && i.due_date < today)))
         .reduce((s, i) => s + (Number(i.total) - Number(i.amount_paid || 0)), 0);
       const sumPayables = inv
         .filter((i) => i.direction === "recue" && i.status !== "payee" && i.status !== "annulee")

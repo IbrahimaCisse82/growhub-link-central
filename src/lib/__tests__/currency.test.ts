@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { convertFromXof, fixedXofRate, formatMoney, formatMoneyByCurrency, sumByCurrency, XOF_PER_EUR } from "@/lib/currency";
+import { toXof, convertFromXof, fixedXofRate, formatMoney, formatMoneyByCurrency, sumByCurrency, XOF_PER_EUR } from "@/lib/currency";
 
 const nbsp = (s: string) => s.replace(/[\u202f\u00a0]/g, " ");
 
@@ -31,5 +31,17 @@ describe("currency", () => {
     expect(totals).toEqual({ USD: 4_577_960, XOF: 1_000 });
     expect(nbsp(formatMoneyByCurrency(totals))).toBe("4 577 960 USD · 1 000 XOF");
     expect(formatMoneyByCurrency({})).toBe("0");
+  });
+});
+
+describe("toXof", () => {
+  it("convertit au taux de la convention, sinon à la parité fixe", () => {
+    expect(toXof(1000, "USD", 600)).toBe(600000);
+    expect(toXof(1000, "EUR")).toBe(655957);
+    expect(toXof(1000, "XOF")).toBe(1000);
+    expect(toXof(1000, null)).toBe(1000);
+  });
+  it("refuse de deviner un taux inconnu", () => {
+    expect(toXof(1000, "USD")).toBeNull();
   });
 });

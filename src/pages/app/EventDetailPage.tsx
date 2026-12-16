@@ -1,3 +1,4 @@
+import { statusLabel } from "@/lib/statusLabels";
 import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -89,7 +90,7 @@ export default function EventDetailPage() {
         <StatCard label="Inscrits" value={String(totalRegistered)} note={event.max_attendees ? `/${event.max_attendees}` : ""} color="blue" />
         <StatCard label="Check-in" value={String(totalCheckedIn)} note="" color="green" />
         <StatCard label="Taux de présence" value={`${attendanceRate}%`} note="" color="purple" />
-        <StatCard label="Type" value={event.event_type} note="" color="amber" />
+        <StatCard label="Type" value={statusLabel(event.event_type)} note="" color="amber" />
       </div>
 
       <div className="flex border-b border-border mb-4">

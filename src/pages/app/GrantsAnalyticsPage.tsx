@@ -1,3 +1,4 @@
+import { toXof } from "@/lib/currency";
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
@@ -118,9 +119,15 @@ export default function GrantsAnalyticsPage() {
   // KPIs
   const [compareGrants, setCompareGrants] = useState<string[]>([]);
 
-  const totalBudget = grants.reduce((s, g) => s + (g.amount_total ?? 0), 0);
-  const totalDisbursed = grants.reduce((s, g) => s + (g.amount_disbursed ?? 0), 0);
-  const totalSpent = transactions.reduce((s, t) => s + (t.amount ?? 0), 0);
+  // « Décaissé » = tranches reçues du bailleur ; « Dépensé » = dépenses saisies. (La colonne
+  // grants.amount_disbursed est alimentée par les dépenses : elle ne mesure pas les décaissements.)
+  const received = (grantId: string) => disbursements.filter(d => d.grant_id === grantId).reduce((s, d) => s + (d.amount_received ?? 0), 0);
+  const spentOf = (grantId: string) => transactions.filter(t => t.grant_id === grantId).reduce((s, t) => s + (t.amount ?? 0), 0);
+  // Totaux tous projets en équivalent XOF (taux de chaque convention) : jamais d'addition entre devises.
+  const xof = (g: (typeof grants)[number], n: number) => toXof(n, g.currency, g.taux_change) ?? 0;
+  const totalBudget = grants.reduce((s, g) => s + xof(g, g.amount_total ?? 0), 0);
+  const totalDisbursed = grants.reduce((s, g) => s + xof(g, received(g.id)), 0);
+  const totalSpent = grants.reduce((s, g) => s + xof(g, spentOf(g.id)), 0);
   const activeGrants = grants.filter(g => g.status === "active" || g.status === "disbursing").length;
   const avgConsumption = totalBudget > 0 ? Math.round((totalDisbursed / totalBudget) * 100) : 0;
   const pendingDisbursements = disbursements.filter(d => d.status === "pending").length;
@@ -135,8 +142,8 @@ export default function GrantsAnalyticsPage() {
       if (!g) return null;
       const spent = transactions.filter(t => t.grant_id === id).reduce((s, t) => s + (t.amount ?? 0), 0);
       const gActs = activities.filter(a => a.grant_id === id);
-      const pct = g.amount_total > 0 ? Math.round(((g.amount_disbursed ?? 0) / g.amount_total) * 100) : 0;
-      return { code: g.code, name: g.name, budget: g.amount_total, disbursed: g.amount_disbursed ?? 0, spent, pct, activities: gActs.length, completedActs: gActs.filter(a => a.status === "completed").length };
+      const pct = g.amount_total > 0 ? Math.round((received(g.id) / g.amount_total) * 100) : 0;
+      return { code: g.code, name: g.name, currency: g.currency, budget: g.amount_total, disbursed: received(g.id), spent, pct, activities: gActs.length, completedActs: gActs.filter(a => a.status === "completed").length };
     }).filter(Boolean) as any[];
   }, [compareGrants, grants, transactions, activities]);
 
@@ -146,10 +153,10 @@ export default function GrantsAnalyticsPage() {
       name: g.code,
       fullName: g.name,
       budget: g.amount_total ?? 0,
-      décaissé: g.amount_disbursed ?? 0,
+      décaissé: received(g.id),
       dépensé: transactions.filter(t => t.grant_id === g.id).reduce((s, t) => s + (t.amount ?? 0), 0),
     })),
-    [grants, transactions]
+    [grants, transactions, disbursements]
   );
 
   // Chart 2: Répartition par statut (pie)
@@ -249,9 +256,9 @@ export default function GrantsAnalyticsPage() {
       {/* KPIs */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
         <StatCard label="Grants actifs" value={`${activeGrants}`} note={`${grants.length} total`} color="blue" />
-        <StatCard label="Budget total" value={`${fmt(totalBudget)}`} note="tous projets" color="green" />
-        <StatCard label="Décaissé" value={`${fmt(totalDisbursed)}`} note={`${avgConsumption}% du budget`} color="purple" />
-        <StatCard label="Dépenses réelles" value={`${fmt(totalSpent)}`} note={`${transactions.length} transactions`} color="amber" />
+        <StatCard label="Budget total" value={`${fmt(totalBudget)} XOF`} note="équivalent XOF, tous projets" color="green" />
+        <StatCard label="Décaissé" value={`${fmt(totalDisbursed)} XOF`} note={`${avgConsumption}% du budget`} color="purple" />
+        <StatCard label="Dépenses réelles" value={`${fmt(totalSpent)} XOF`} note={`${transactions.length} transactions`} color="amber" />
         <StatCard label="Activités" value={`${activities.length}`} note={`${activities.filter(a => a.status === "completed").length} terminées`} color="green" />
         <StatCard label="Décaissements" value={`${disbursements.length}`} note={`${pendingDisbursements} en attente`} color="rose" />
       </div>
@@ -373,7 +380,7 @@ export default function GrantsAnalyticsPage() {
             <tbody>
               {grants.map(g => {
                 const spent = transactions.filter(t => t.grant_id === g.id).reduce((s, t) => s + (t.amount ?? 0), 0);
-                const pct = g.amount_total > 0 ? Math.round(((g.amount_disbursed ?? 0) / g.amount_total) * 100) : 0;
+                const pct = g.amount_total > 0 ? Math.round((received(g.id) / g.amount_total) * 100) : 0;
                 const grantActivities = activities.filter(a => a.grant_id === g.id);
                 const grantIndicators = indicators.filter(i => i.grant_id === g.id);
                 const st = statusLabels[g.status] ?? g.status;
@@ -388,9 +395,9 @@ export default function GrantsAnalyticsPage() {
                         "bg-muted text-muted-foreground"
                       }`}>{st}</span>
                     </td>
-                    <td className="px-3 py-2.5 border-b border-border font-mono text-foreground">{fmt(g.amount_total)}</td>
-                    <td className="px-3 py-2.5 border-b border-border font-mono text-foreground">{fmt(g.amount_disbursed ?? 0)}</td>
-                    <td className="px-3 py-2.5 border-b border-border font-mono text-foreground">{fmt(spent)}</td>
+                    <td className="px-3 py-2.5 border-b border-border font-mono text-foreground">{fmt(g.amount_total)} {g.currency}</td>
+                    <td className="px-3 py-2.5 border-b border-border font-mono text-foreground">{fmt(received(g.id))} {g.currency}</td>
+                    <td className="px-3 py-2.5 border-b border-border font-mono text-foreground">{fmt(spent)} {g.currency}</td>
                     <td className="px-3 py-2.5 border-b border-border">
                       <span className={`font-mono text-xs px-1.5 py-0.5 rounded ${pct > 80 ? "bg-destructive/10 text-destructive" : "bg-primary/10 text-primary"}`}>{pct}%</span>
                     </td>
@@ -459,9 +466,9 @@ export default function GrantsAnalyticsPage() {
                   <tr key={r.code} className="hover:bg-secondary/50">
                     <td className="px-3 py-2 border-b border-border font-mono text-primary font-semibold">{r.code}</td>
                     <td className="px-3 py-2 border-b border-border text-foreground truncate max-w-[180px]">{r.name}</td>
-                    <td className="px-3 py-2 border-b border-border font-mono">{fmt(r.budget)}</td>
-                    <td className="px-3 py-2 border-b border-border font-mono">{fmt(r.disbursed)}</td>
-                    <td className="px-3 py-2 border-b border-border font-mono">{fmt(r.spent)}</td>
+                    <td className="px-3 py-2 border-b border-border font-mono">{fmt(r.budget)} {r.currency}</td>
+                    <td className="px-3 py-2 border-b border-border font-mono">{fmt(r.disbursed)} {r.currency}</td>
+                    <td className="px-3 py-2 border-b border-border font-mono">{fmt(r.spent)} {r.currency}</td>
                     <td className="px-3 py-2 border-b border-border"><span className={`font-mono text-xs px-1.5 py-0.5 rounded ${r.pct > 80 ? "bg-destructive/10 text-destructive" : "bg-primary/10 text-primary"}`}>{r.pct}%</span></td>
                     <td className="px-3 py-2 border-b border-border font-mono text-center">{r.completedActs}/{r.activities}</td>
                   </tr>

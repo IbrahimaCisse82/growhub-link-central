@@ -1,3 +1,4 @@
+import { toXof } from "@/lib/currency";
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -34,8 +35,10 @@ export default function FunderDashboard() {
     });
   }, [grants, profile?.organization, accessibleIds]);
 
-  const totalCommitted = myGrants.reduce((s, g) => s + Number(g.amount_total ?? 0), 0);
-  const totalDisbursed = myGrants.reduce((s, g) => s + Number(g.amount_disbursed ?? 0), 0);
+  // Totaux en équivalent FCFA au taux de chaque convention (jamais d'addition entre devises).
+  // amount_disbursed est alimenté par les dépenses saisies : c'est la consommation, pas les tranches reçues.
+  const totalCommitted = myGrants.reduce((s, g) => s + (toXof(Number(g.amount_total ?? 0), g.currency, g.taux_change) ?? 0), 0);
+  const totalDisbursed = myGrants.reduce((s, g) => s + (toXof(Number(g.amount_disbursed ?? 0), g.currency, g.taux_change) ?? 0), 0);
   const disbursementRate = totalCommitted > 0 ? Math.round((totalDisbursed / totalCommitted) * 100) : 0;
   const fundedProjectIds = new Set<string>();
   myGrants.forEach((g) => { if (g.project_id) fundedProjectIds.add(g.project_id); });
@@ -52,14 +55,14 @@ export default function FunderDashboard() {
         <StatCard
           label="Engagement total"
           value={new Intl.NumberFormat("fr-FR", { notation: "compact" }).format(totalCommitted)}
-          note="FCFA cumulés"
+          note="équivalent FCFA"
           icon={<DollarSign size={20} />}
           color="blue"
         />
         <StatCard
-          label="Décaissé"
+          label="Consommé"
           value={new Intl.NumberFormat("fr-FR", { notation: "compact" }).format(totalDisbursed)}
-          note={`${disbursementRate}% engagé`}
+          note={`${disbursementRate}% de l'engagement (FCFA)`}
           icon={<TrendingUp size={20} />}
           color="green"
         />

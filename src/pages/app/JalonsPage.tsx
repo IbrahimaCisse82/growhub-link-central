@@ -1,3 +1,4 @@
+import { statusLabel } from "@/lib/statusLabels";
 import { useState } from "react";
 import { motion } from "framer-motion";
 import RecordActions, { STATUS_OPTIONS } from "@/components/shared/RecordActions";
@@ -43,7 +44,7 @@ function TimelineView({ milestones }: { milestones: any[] }) {
                   </div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <Pill color={statusColor[m.status ?? "pending"] ?? "gray"}>{m.status ?? "pending"}</Pill>
+                  <Pill color={statusColor[m.status ?? "pending"] ?? "gray"}>{statusLabel(m.status ?? "pending")}</Pill>
                   {m.due_date && (
                     <span className={`text-[10px] font-mono ${isOverdue ? "text-destructive font-semibold" : "text-muted-foreground"}`}>
                       {new Date(m.due_date).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" })}
@@ -106,7 +107,7 @@ export default function JalonsPage() {
                     {m.description && <div className="text-[10px] text-muted-foreground truncate max-w-[250px]">{m.description}</div>}
                   </td>
                   <td className="px-4 py-3 text-xs text-muted-foreground">{m.projects?.name ?? "—"}</td>
-                  <td className="px-4 py-3"><Pill color={statusColor[m.status ?? "pending"] ?? "gray"}>{m.status ?? "pending"}</Pill></td>
+                  <td className="px-4 py-3"><Pill color={statusColor[m.status ?? "pending"] ?? "gray"}>{statusLabel(m.status ?? "pending")}</Pill></td>
                   <td className="px-4 py-3 text-[10px] font-mono text-muted-foreground">{m.due_date ? new Date(m.due_date).toLocaleDateString("fr-FR") : "—"}</td>
                   <td className="px-4 py-3 text-[10px] font-mono text-muted-foreground">{m.completed_at ? new Date(m.completed_at).toLocaleDateString("fr-FR") : "—"}</td>
                   <td className="px-4 py-3"><RecordActions table="milestones" id={m.id} record={m} entityLabel="Jalon" queryKeys={["milestones"]} fields={[{key:"title",label:"Titre",required:true},{key:"due_date",label:"Échéance",type:"date"},{key:"status",label:"Statut",type:"select",options:[{value:"pending",label:"En attente"},{value:"in_progress",label:"En cours"},{value:"completed",label:"Terminé"},{value:"delayed",label:"En retard"}]},{key:"description",label:"Description",type:"textarea"}]} /></td>

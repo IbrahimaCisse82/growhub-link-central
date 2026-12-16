@@ -1,3 +1,4 @@
+import { statusLabel } from "@/lib/statusLabels";
 import { escapeStrings } from "@/lib/escapeHtml";
 import { useEffect, useState, useMemo } from "react";
 import SectionHeader from "@/components/shared/SectionHeader";
@@ -1351,7 +1352,7 @@ export default function HrPage() {
                       <div className="flex items-center gap-2 min-w-[160px]">
                         {r.status === "closed" ? <Lock size={12} className="text-primary" /> : <CalendarClock size={12} className="text-muted-foreground" />}
                         <span className="font-medium">{MOIS[r.mois]} {r.annee}</span>
-                        <Badge variant={statusVariant as any} className="h-4 text-[9px] px-1.5">{r.status}</Badge>
+                        <Badge variant={statusVariant as any} className="h-4 text-[9px] px-1.5">{statusLabel(r.status)}</Badge>
                       </div>
                       <span className="text-muted-foreground">{r.nb_employes ?? 0} emp.</span>
                       <span className="text-muted-foreground">{slipCount} bulletin{slipCount > 1 ? "s" : ""}</span>

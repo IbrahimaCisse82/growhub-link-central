@@ -1,3 +1,4 @@
+import { projectStatusLabel } from "@/lib/projectStatus";
 import { motion } from "framer-motion";
 import RecordActions, { STATUS_OPTIONS } from "@/components/shared/RecordActions";
 import SectionHeader from "@/components/shared/SectionHeader";
@@ -53,7 +54,7 @@ export default function GanttPage() {
                 <div className="w-[200px] flex-shrink-0 px-4 py-3">
                   <div className="flex items-center justify-between gap-1"><div className="text-xs font-bold text-foreground truncate">{p.name}</div><RecordActions canDelete={false} table="projects" id={p.id} record={p} entityLabel="Planning du projet" queryKeys={["projects"]} fields={[{key:"start_date",label:"Début",type:"date"},{key:"end_date",label:"Fin",type:"date"},{key:"status",label:"Statut",type:"select",options:STATUS_OPTIONS}]} /></div>
                   <div className="flex items-center gap-1.5 mt-1">
-                    <Pill color={statusColor[p.status] ?? "gray"}>{p.status}</Pill>
+                    <Pill color={statusColor[p.status] ?? "gray"}>{projectStatusLabel(p.status, p.validation_status).label}</Pill>
                     <span className="font-mono text-[9px] text-muted-foreground">{p.progress ?? 0}%</span>
                   </div>
                 </div>
