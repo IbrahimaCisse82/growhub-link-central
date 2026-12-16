@@ -393,7 +393,7 @@ function LedgerSection() {
   const { data = [] } = useQuery({ queryKey: ["acc-ledger", fy, code], enabled: !!fy && code.length >= 2, queryFn: async () => {
     const { data, error } = await supabase.from("accounting_entry_lines")
       .select("id, account_code, label, debit, credit, accounting_entries!inner(entry_date, label, piece_ref, piece_seq, status, fiscal_year_id, accounting_journals(code))")
-      .like("account_code", `${code}%`).eq("accounting_entries.fiscal_year_id", fy!).eq("accounting_entries.status", "validee").limit(1000);
+      .like("account_code", `${code}%`).eq("accounting_entries.fiscal_year_id", fy!).eq("accounting_entries.status", "validee").order("id");
     if (error) throw error;
     return (data ?? []).sort((a, b) => a.accounting_entries.entry_date.localeCompare(b.accounting_entries.entry_date));
   } });
