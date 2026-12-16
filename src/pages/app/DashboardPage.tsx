@@ -1,3 +1,6 @@
+import { statusLabel } from "@/lib/statusLabels";
+import { toXof } from "@/lib/currency";
+import { projectStatusLabel } from "@/lib/projectStatus";
 import { useMemo } from "react";
 import { motion } from "framer-motion";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -127,7 +130,7 @@ function GeneralDashboard({ mode }: { mode?: "admin" | "mentor" | "entrepreneur"
   const { data: milestones } = useMilestones();
 
   const activeGrants = grants?.filter((g) => g.status === "active" || g.status === "disbursing") ?? [];
-  const totalFunding = activeGrants.reduce((a, g) => a + g.amount_total, 0);
+  const totalFunding = activeGrants.reduce((a, g) => a + (toXof(g.amount_total, g.currency, g.taux_change) ?? 0), 0); // équivalent XOF
   const activeCohorts = cohorts?.filter((c) => c.status === "active").length ?? 0;
   const upcomingEvents = events?.filter(e => new Date(e.start_at) >= new Date()).slice(0, 4) ?? [];
 
@@ -276,7 +279,7 @@ function GeneralDashboard({ mode }: { mode?: "admin" | "mentor" | "entrepreneur"
                       <tr key={p.id} className="hover:bg-secondary transition-colors cursor-pointer" onClick={() => navigate(`/app/projets/${p.id}`)}>
                         <td className="px-3.5 py-2.5 border-b border-border font-semibold text-foreground">{p.name}</td>
                         <td className="px-3.5 py-2.5 border-b border-border text-muted-foreground text-[11px]">{p.programs?.name ?? "—"}</td>
-                        <td className="px-3.5 py-2.5 border-b border-border"><Pill color={statusColor[p.status] ?? "gray"}>{p.status}</Pill></td>
+                        <td className="px-3.5 py-2.5 border-b border-border"><Pill color={statusColor[p.status] ?? "gray"}>{projectStatusLabel(p.status, p.validation_status).label}</Pill></td>
                         <td className="px-3.5 py-2.5 border-b border-border">
                           <div className="flex items-center gap-2">
                             <div className="flex-1 h-1 bg-muted rounded-full overflow-hidden">
@@ -340,7 +343,7 @@ function GeneralDashboard({ mode }: { mode?: "admin" | "mentor" | "entrepreneur"
                         <td className="px-3.5 py-2.5 border-b border-border font-semibold text-foreground">{p.name}</td>
                         <td className="px-3.5 py-2.5 border-b border-border text-foreground">{p.startups?.name ?? "—"}</td>
                         <td className="px-3.5 py-2.5 border-b border-border text-muted-foreground text-[11px]">{p.programs?.name ?? "—"}</td>
-                        <td className="px-3.5 py-2.5 border-b border-border"><Pill color={statusColor[p.status] ?? "gray"}>{p.status}</Pill></td>
+                        <td className="px-3.5 py-2.5 border-b border-border"><Pill color={statusColor[p.status] ?? "gray"}>{projectStatusLabel(p.status, p.validation_status).label}</Pill></td>
                         <td className="px-3.5 py-2.5 border-b border-border">
                           <div className="flex items-center gap-2">
                             <div className="flex-1 h-1 bg-muted rounded-full overflow-hidden">
@@ -553,7 +556,7 @@ function GeneralDashboard({ mode }: { mode?: "admin" | "mentor" | "entrepreneur"
                       <div className="text-[12px] font-semibold text-foreground truncate">{p.name}</div>
                       <div className="text-[10px] text-muted-foreground">{p.code} {p.funder ? `· ${p.funder}` : ""}</div>
                     </div>
-                    <Pill color={statusColor[p.status] ?? "gray"}>{p.status}</Pill>
+                    <Pill color={statusColor[p.status] ?? "gray"}>{statusLabel(p.status)}</Pill>
                   </div>
                 ))}
               </div>

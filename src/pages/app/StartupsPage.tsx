@@ -1,3 +1,4 @@
+import { stageLabel } from "@/lib/statusLabels";
 import { motion } from "framer-motion";
 import RecordActions from "@/components/shared/RecordActions";
 import { useNavigate } from "react-router-dom";
@@ -66,7 +67,7 @@ export default function StartupsPage() {
                   <td className="px-3.5 py-2.5 border-b border-border"><div className="font-semibold text-foreground">{s.name}</div><div className="text-[11px] text-muted-foreground">{s.city ?? s.country}</div></td>
                   <td className="px-3.5 py-2.5 border-b border-border"><Pill color={getPillColor(s.sector, sectorColor)}>{s.sector ?? "—"}</Pill></td>
                   <td className="px-3.5 py-2.5 border-b border-border font-mono text-foreground">{s.cohorts?.name ?? "—"}</td>
-                  <td className="px-3.5 py-2.5 border-b border-border"><Pill color={getPillColor(s.stage, stageColor)}>{s.stage ?? "—"}</Pill></td>
+                  <td className="px-3.5 py-2.5 border-b border-border"><Pill color={getPillColor(s.stage, stageColor)}>{stageLabel(s.stage)}</Pill></td>
                   <td className="px-3.5 py-2.5 border-b border-border font-mono text-primary">{s.score != null ? `${s.score}/100` : "—"}</td>
                   <td className="px-3.5 py-2.5 border-b border-border text-foreground">{s.country ?? "—"}</td>
                   <td className="px-3.5 py-2.5 border-b border-border" onClick={(e) => e.stopPropagation()}>

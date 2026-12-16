@@ -1,3 +1,4 @@
+import { STARTUP_STAGES } from "@/lib/sectors";
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -55,9 +56,9 @@ export default function CohortAdvancedAnalytics() {
 
   const stageDistribution = useMemo(() => {
     if (!data) return [];
-    const stages = ["idea", "mvp", "early", "growth", "scale"];
-    return stages.map(s => ({
-      stage: s,
+    // Stades réellement saisis dans l'application (src/lib/sectors.ts)
+    return STARTUP_STAGES.map(({ value: s, label }) => ({
+      stage: label,
       count: data.startups.filter(st => st.stage === s).length,
     }));
   }, [data]);
@@ -71,7 +72,7 @@ export default function CohortAdvancedAnalytics() {
         const total = startups.length;
         const active = startups.filter(s => !s.is_alumni).length;
         const alumni = startups.filter(s => s.is_alumni).length;
-        const advanced = startups.filter(s => s.stage === "growth" || s.stage === "scale").length;
+        const advanced = startups.filter(s => s.stage === "croissance" || s.stage === "scale").length;
         return {
           name: c.name.length > 14 ? c.name.slice(0, 14) + "…" : c.name,
           total,

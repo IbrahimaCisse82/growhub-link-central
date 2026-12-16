@@ -71,10 +71,10 @@ export default function MePage() {
         title="Suivi-Évaluation (M&E)"
         subtitle="Mesures baseline / midline / endline + plan de suivi (PMP)"
         actions={
-          <Select value={projectId} onValueChange={setProjectId}>
+          <Select value={projectId || "all"} onValueChange={(v) => setProjectId(v === "all" ? "" : v)}>
             <SelectTrigger className="w-[260px]"><SelectValue placeholder="Filtrer par projet" /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="">Tous les projets</SelectItem>
+              <SelectItem value="all">Tous les projets</SelectItem>
               {projects.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
             </SelectContent>
           </Select>

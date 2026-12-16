@@ -1,3 +1,4 @@
+import { projectStatusLabel } from "@/lib/projectStatus";
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -93,7 +94,7 @@ export default function ProjectManagerDashboard() {
                     <tr key={p.id} className="hover:bg-secondary cursor-pointer" onClick={() => navigate(`/app/projets/${p.id}`)}>
                       <td className="px-3.5 py-2.5 border-b border-border font-semibold text-foreground">{p.name}</td>
                       <td className="px-3.5 py-2.5 border-b border-border text-muted-foreground text-[11px]">{p.programs?.name ?? "—"}</td>
-                      <td className="px-3.5 py-2.5 border-b border-border"><Pill color={statusColor[p.status] ?? "gray"}>{p.status}</Pill></td>
+                      <td className="px-3.5 py-2.5 border-b border-border"><Pill color={statusColor[p.status] ?? "gray"}>{projectStatusLabel(p.status, p.validation_status).label}</Pill></td>
                       <td className="px-3.5 py-2.5 border-b border-border">
                         <div className="flex items-center gap-2">
                           <div className="flex-1 h-1 bg-muted rounded-full overflow-hidden">

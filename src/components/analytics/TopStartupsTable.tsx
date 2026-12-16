@@ -1,3 +1,4 @@
+import { stageLabel } from "@/lib/statusLabels";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import GhCard from "@/components/shared/GhCard";
@@ -54,7 +55,7 @@ export default function TopStartupsTable() {
                   <td className="py-2 px-2 font-mono text-muted-foreground">{i + 1}</td>
                   <td className="py-2 px-2 font-semibold text-foreground">{s.name}</td>
                   <td className="py-2 px-2 text-muted-foreground">{s.sector ?? "—"}</td>
-                  <td className="py-2 px-2"><Pill color={s.stage === "growth" || s.stage === "scale" ? "green" : "blue"}>{s.stage ?? "—"}</Pill></td>
+                  <td className="py-2 px-2"><Pill color={s.stage === "croissance" || s.stage === "scale" ? "green" : "blue"}>{stageLabel(s.stage)}</Pill></td>
                   <td className="py-2 px-2 text-right">
                     <Pill color={healthColor(s.healthScore)}>{s.healthScore}/100</Pill>
                   </td>
