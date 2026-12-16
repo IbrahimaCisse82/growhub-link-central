@@ -63,17 +63,17 @@ ON CONFLICT (id) DO NOTHING;
 INSERT INTO public.crm_invoices (id, invoice_number, direction, contrepartie_id, issue_date, due_date, currency, subtotal, tax_rate, tax_amount, total, status, reference, project_id, payment_terms) VALUES
  ('b000000c-0000-4000-8000-000000000001','FAC-REC-2026-001','emise','b000000b-0000-4000-8000-000000000001','2026-11-05','2026-12-05','XOF',500000,18,90000,590000,'envoyee','Diagnostic qualité laiterie','669ff542-7111-4ee4-9f11-e7b85a781c64','30 jours')
 ON CONFLICT (id) DO NOTHING;
-INSERT INTO public.crm_invoice_lines (id, invoice_id, description, quantity, unit_price, tax_rate, line_total, sort_order) VALUES
- ('b000000d-0000-4000-8000-000000000001','b000000c-0000-4000-8000-000000000001','Diagnostic qualité et plan HACCP',1,350000,18,350000,1),
- ('b000000d-0000-4000-8000-000000000002','b000000c-0000-4000-8000-000000000001','Formation du personnel (1 jour)',1,150000,18,150000,2)
+INSERT INTO public.crm_invoice_lines (id, invoice_id, description, quantity, unit_price, tax_rate, sort_order) VALUES
+ ('b000000d-0000-4000-8000-000000000001','b000000c-0000-4000-8000-000000000001','Diagnostic qualité et plan HACCP',1,350000,18,1),
+ ('b000000d-0000-4000-8000-000000000002','b000000c-0000-4000-8000-000000000001','Formation du personnel (1 jour)',1,150000,18,2)
 ON CONFLICT (id) DO NOTHING;
 
 -- Achats : bon de commande au fournisseur
 INSERT INTO public.purchase_orders (id, po_number, supplier_id, project_id, issue_date, expected_delivery_date, delivery_address, currency, tax_rate, subtotal, tax_amount, total, status, payment_terms, notes) VALUES
  ('b000000e-0000-4000-8000-000000000001','BC-REC-2026-001','b000000b-0000-4000-8000-000000000002','669ff542-7111-4ee4-9f11-e7b85a781c64','2026-12-02','2027-01-10','Site de séchage, Ziguinchor','XOF',18,6000000,1080000,7080000,'envoye','50 % à la commande, 50 % à la livraison','Troisième séchoir solaire')
 ON CONFLICT (id) DO NOTHING;
-INSERT INTO public.purchase_order_lines (id, purchase_order_id, description, quantity, unit, unit_price, tax_rate, line_total, sort_order) VALUES
- ('b000000f-0000-4000-8000-000000000001','b000000e-0000-4000-8000-000000000001','Séchoir solaire 500 kg, installé',1,'unité',6000000,18,6000000,1)
+INSERT INTO public.purchase_order_lines (id, purchase_order_id, description, quantity, unit, unit_price, tax_rate, sort_order) VALUES
+ ('b000000f-0000-4000-8000-000000000001','b000000e-0000-4000-8000-000000000001','Séchoir solaire 500 kg, installé',1,'unité',6000000,18,1)
 ON CONFLICT (id) DO NOTHING;
 
 -- Trésorerie : encaissement de la tranche 1 (en XOF, contrepartie subvention)
