@@ -4,6 +4,7 @@ import { useRealtimeNotifications } from "@/hooks/useRealtimeNotifications";
 import AppSidebar from "./AppSidebar";
 import AppTopbar from "./AppTopbar";
 import PersonaSwitchBar from "./PersonaSwitchBar";
+import PersonaGuard from "@/components/auth/PersonaGuard";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import OnboardingWizard from "@/components/onboarding/OnboardingWizard";
@@ -63,7 +64,7 @@ export default function AppLayout() {
         <AppTopbar onToggleSidebar={() => setSidebarOpen(true)} showMenuButton={isMobile && !noSidebar} showHomeButton={!onHome} />
         <PersonaSwitchBar />
         <main className="flex-1 p-4 md:p-7 overflow-y-auto scrollbar-thin">
-          <Outlet />
+          <PersonaGuard><Outlet /></PersonaGuard>
         </main>
       </div>
     </div>

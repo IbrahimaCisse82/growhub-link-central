@@ -240,3 +240,19 @@ export const LIGHT_PERSONAS = ["funder", "consultant", "entrepreneur", "user"] a
 export function isLightPersona(persona: string | null | undefined, isAdmin: boolean): boolean {
   return !isAdmin && !!persona && (LIGHT_PERSONAS as readonly string[]).includes(persona);
 }
+
+/** Pages toujours accessibles à un utilisateur connecté, quel que soit son profil. */
+const ALWAYS_ALLOWED = ["/app/accueil", "/app/profil", "/app/parametres/securite"];
+
+/**
+ * Le profil a-t-il le droit d'ouvrir cette page ? (correspondance par préfixe : un profil qui
+ * a « /app/projets » peut ouvrir « /app/projets/123 »). Les administrateurs ouvrent tout ;
+ * les écrans d'administration gardent en plus leur propre garde (AdminRoute, 2FA).
+ */
+export function isPathAllowedForPersona(pathname: string, persona: string, isAdmin: boolean): boolean {
+  if (isAdmin) return true;
+  const allowed = PERSONA_ALLOWED_PATHS[persona];
+  if (allowed === null) return true;
+  const list = [...ALWAYS_ALLOWED, ...(allowed ?? [])];
+  return list.some((p) => pathname === p || pathname.startsWith(p + "/"));
+}
