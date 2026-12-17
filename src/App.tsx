@@ -25,6 +25,7 @@ import ForgotPasswordPage from "@/pages/auth/ForgotPasswordPage";
 import ResetPasswordPage from "@/pages/auth/ResetPasswordPage";
 
 // App pages (lazy loaded for performance)
+const ModulesHomePage = lazyWithReload(() => import("@/pages/app/ModulesHomePage"));
 const DashboardPage = lazyWithReload(() => import("@/pages/app/DashboardPage"));
 const PortfoliosPage = lazyWithReload(() => import("@/pages/app/PortfoliosPage"));
 const PortfolioDetailPage = lazyWithReload(() => import("@/pages/app/PortfolioDetailPage"));
@@ -128,7 +129,7 @@ const App = () => (
             <CookieConsentBanner />
             <Suspense fallback={<PageLoader />}>
               <Routes>
-              <Route path="/" element={<Navigate to="/app/dashboard" replace />} />
+              <Route path="/" element={<Navigate to="/app/accueil" replace />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/signup" element={<Navigate to="/login" replace />} />
               <Route path="/postuler" element={<PublicApplicationPage />} />
@@ -138,6 +139,7 @@ const App = () => (
               <Route path="/forgot-password" element={<ForgotPasswordPage />} />
               <Route path="/reset-password" element={<ResetPasswordPage />} />
               <Route path="/app" element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
+                <Route path="accueil" element={<ModulesHomePage />} />
                 <Route path="dashboard" element={<DashboardPage />} />
                 <Route path="activites" element={<ActivitesPage />} />
                 <Route path="portefeuilles" element={<PortfoliosPage />} />

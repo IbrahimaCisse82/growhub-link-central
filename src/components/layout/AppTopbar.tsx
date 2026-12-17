@@ -11,6 +11,7 @@ import { useTranslation, LOCALE_LABELS, LOCALE_FLAGS, type Locale } from "@/lib/
 import OfflineIndicator from "@/components/shared/OfflineIndicator";
 
 const pageTitles: Record<string, string> = {
+  "/app/accueil": "Accueil",
   "/app/dashboard": "Dashboard",
   "/app/activites": "Activités",
   "/app/portefeuilles": "Portefeuilles",
