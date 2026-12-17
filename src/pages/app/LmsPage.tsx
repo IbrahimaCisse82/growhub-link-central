@@ -363,7 +363,7 @@ export default function LmsPage() {
             <div className="h-[80px] flex items-center justify-center text-[32px] bg-gradient-to-br from-accent/20 to-primary/10">{levelEmoji[c.level ?? "beginner"] ?? "📚"}</div>
             <div className="p-3.5">
               <div className="text-[13px] font-bold text-foreground">{c.title}</div>
-              <div className="text-[11px] text-muted-foreground mt-1">{c.modules_count ?? 0} modules · {c.duration_hours ?? 0}h · {c.level ?? "—"}</div>
+              <div className="text-[11px] text-muted-foreground mt-1">{c.modules_count ?? 0} modules · {c.duration_hours ?? 0}h · {({ beginner: "débutant", intermediate: "intermédiaire", advanced: "avancé" } as Record<string, string>)[c.level ?? ""] ?? c.level ?? "—"}</div>
               {c.description && <p className="text-[10px] text-muted-foreground mt-1.5 line-clamp-2">{c.description}</p>}
             </div>
             <div className="px-3.5 py-2.5 bg-surface-2 border-t border-border flex justify-between items-center">

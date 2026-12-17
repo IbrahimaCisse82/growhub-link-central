@@ -225,6 +225,17 @@ export default function DataCollectionPage() {
   const isEntrepreneur = roles.includes("entrepreneur") && !isAdmin;
   const [selectedFormId, setSelectedFormId] = useState<string | null>(null);
   const { data: responses } = useResponses(selectedFormId ?? undefined);
+  // Réponses reçues ce mois-ci, tous formulaires confondus (le chiffre ne dépend pas du formulaire sélectionné).
+  const { data: monthlyCount = 0 } = useQuery({
+    queryKey: ["data-collection-responses", "month-count"],
+    queryFn: async () => {
+      const start = new Date(); start.setDate(1); start.setHours(0, 0, 0, 0);
+      const { count, error } = await supabase.from("data_collection_responses")
+        .select("id", { count: "exact", head: true }).gte("submitted_at", start.toISOString());
+      if (error) throw error;
+      return count ?? 0;
+    },
+  });
 
   // Get entrepreneur's startup for form filling
   const { data: myStartup } = useQuery({
@@ -254,15 +265,15 @@ export default function DataCollectionPage() {
 
       <Tabs defaultValue="collection" className="mb-5">
         <TabsList className="bg-surface-2 border border-border">
-          <TabsTrigger value="collection">Data collection</TabsTrigger>
-          <TabsTrigger value="metrics">Calculated metrics</TabsTrigger>
+          <TabsTrigger value="collection">Collecte</TabsTrigger>
+          <TabsTrigger value="metrics">Indicateurs calculés</TabsTrigger>
         </TabsList>
 
         <TabsContent value="collection">
           <div className="grid grid-cols-2 md:grid-cols-3 gap-3.5 mb-5 mt-4">
             <StatCard label="Formulaires actifs" value={String(activeForms)} note="" color="green" />
             <StatCard label="Total formulaires" value={String(totalResponses)} note="" color="blue" />
-            <StatCard label="Réponses ce mois" value={String(responses?.length ?? 0)} note="" color="purple" />
+            <StatCard label="Réponses ce mois" value={String(monthlyCount)} note="tous formulaires" color="purple" />
           </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
