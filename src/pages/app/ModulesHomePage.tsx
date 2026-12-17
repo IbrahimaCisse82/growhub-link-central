@@ -76,17 +76,21 @@ export default function ModulesHomePage() {
   const [query, setQuery] = useState("");
 
   const firstName = profile?.full_name?.split(" ")[0];
+  // L'accueil lui-même et le groupe « Compte » ne sont pas des modules à proposer en tuile.
+  const tileGroups = useMemo(() => groups
+    .filter((g) => g.label !== "Compte")
+    .map((g) => ({ ...g, items: g.items.filter((it) => it.path !== "/app/accueil") }))
+    .filter((g) => g.items.length > 0), [groups]);
   const shown = useMemo(() => {
     const q = norm(query.trim());
-    return groups
-      .filter((g) => g.label !== "Compte")
+    return tileGroups
       .map((g) => ({
         ...g,
         items: g.items.filter((it) => !q || norm(it.label).includes(q) || norm(DESCRIPTIONS[it.path] ?? "").includes(q) || norm(g.label).includes(q)),
       }))
       .filter((g) => g.items.length > 0);
-  }, [groups, query]);
-  const total = groups.filter((g) => g.label !== "Compte").reduce((n, g) => n + g.items.length, 0);
+  }, [tileGroups, query]);
+  const total = tileGroups.reduce((n, g) => n + g.items.length, 0);
 
   const badgeOf = (item: NavItem) => {
     if (!item.badgeKey || !counts) return null;
