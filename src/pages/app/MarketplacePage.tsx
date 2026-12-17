@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { stageLabel } from "@/lib/statusLabels";
 import { useState, useMemo } from "react";
 import SectionHeader from "@/components/shared/SectionHeader";
 import GhCard from "@/components/shared/GhCard";
@@ -79,7 +80,7 @@ export default function MarketplacePage() {
           onChange={e => setStageFilter(e.target.value)}
         >
           <option value="">Tous les stades</option>
-          {stages.map(s => <option key={s} value={s}>{s}</option>)}
+          {stages.map(s => <option key={s} value={s}>{stageLabel(s)}</option>)}
         </select>
         <div className="ml-auto flex border border-border rounded-lg overflow-hidden">
           {(["grid", "list"] as const).map(v => (
@@ -125,7 +126,7 @@ export default function MarketplacePage() {
               )}
               <div className="flex flex-wrap gap-1.5">
                 <Pill color={pill(s.sector, sectorColor)}>{s.sector ?? "—"}</Pill>
-                <Pill color={pill(s.stage, stageColor)}>{s.stage ?? "—"}</Pill>
+                <Pill color={pill(s.stage, stageColor)}>{s.stage ? stageLabel(s.stage) : "—"}</Pill>
                 {s.cohorts?.name && <Pill color="gray">{s.cohorts.name}</Pill>}
               </div>
               {s.website && (
