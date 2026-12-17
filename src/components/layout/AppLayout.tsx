@@ -3,6 +3,7 @@ import { Outlet, useLocation } from "react-router-dom";
 import { useRealtimeNotifications } from "@/hooks/useRealtimeNotifications";
 import AppSidebar from "./AppSidebar";
 import AppTopbar from "./AppTopbar";
+import PersonaSwitchBar from "./PersonaSwitchBar";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import OnboardingWizard from "@/components/onboarding/OnboardingWizard";
@@ -60,6 +61,7 @@ export default function AppLayout() {
       )}
       <div className={`${isMobile ? "" : offset} min-h-screen flex flex-col transition-[margin] duration-200`}>
         <AppTopbar onToggleSidebar={() => setSidebarOpen(true)} showMenuButton={isMobile && !noSidebar} showHomeButton={!onHome} />
+        <PersonaSwitchBar />
         <main className="flex-1 p-4 md:p-7 overflow-y-auto scrollbar-thin">
           <Outlet />
         </main>
