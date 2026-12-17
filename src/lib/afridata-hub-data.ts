@@ -102,14 +102,3 @@ export const partiesPrenantes: PartiesPrenantes[] = [
   { name: "African Development Bank Group", type: "Bailleur", description: "Principal financeur multilatéral des projets de développement en Afrique.", country: "Continental", role: "Bailleur de fonds", sectors: ["Infrastructure", "Énergie", "Agriculture"], projects: ["PIDA", "Lobito Corridor"] },
   { name: "Banque Mondiale – IDA", type: "Bailleur", description: "Fournit des financements concessionnels aux pays africains à faible revenu.", country: "International", role: "Bailleur de fonds", sectors: ["Éducation", "Santé", "Infrastructure"], projects: ["BRT Abidjan", "Grand Inga"] },
 ];
-
-// Dashboard stats
-export const dashboardStats = {
-  accords: 1247,
-  programmes: 389,
-  projets: 2156,
-  financeurs: 70,
-  partiesPrenantes: 70,
-  pays: 54,
-  montantTotal: "4.7 T USD",
-};
