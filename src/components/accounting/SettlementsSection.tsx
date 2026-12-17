@@ -47,7 +47,7 @@ const KINDS = [["banque", "Banque"], ["caisse", "Caisse"], ["mobile_money", "Mob
 const today = () => new Date().toISOString().slice(0, 10);
 
 export default function SettlementsSection() {
-  const { isAdmin } = useAuth();
+  const { canManageFinance: isAdmin } = useAuth();
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [accOpen, setAccOpen] = useState(false);

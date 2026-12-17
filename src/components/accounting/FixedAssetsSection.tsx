@@ -25,7 +25,7 @@ const dotFor = (code: string) => (code.startsWith("21") ? "6812" : "6813");
 const empty = { code: "", label: "", asset_account: "2441", amort_account: "2844", dotation_account: "6813", acquisition_date: new Date().toISOString().slice(0, 10), service_date: new Date().toISOString().slice(0, 10), cost: "", residual_value: "0", duration_years: "5", method: "lineaire" };
 
 export default function FixedAssetsSection() {
-  const { isAdmin } = useAuth();
+  const { canManageFinance: isAdmin } = useAuth();
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [f, setF] = useState(empty);

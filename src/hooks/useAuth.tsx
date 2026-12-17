@@ -66,6 +66,8 @@ interface AuthContextType {
   viewAs: SwitchablePersona | null;
   setViewAs: (p: SwitchablePersona | null) => void;
   realPersona: Persona;
+  /** Saisie en comptabilité, paie, facturation (CRM) et achats : administration ou staff. */
+  canManageFinance: boolean;
 }
 
 const AuthContext = createContext<AuthContextType>({
@@ -84,6 +86,7 @@ const AuthContext = createContext<AuthContextType>({
   viewAs: null,
   setViewAs: () => {},
   realPersona: "user",
+  canManageFinance: false,
 });
 
 const CONSULTANT_ROLES: AppRole[] = ["mentor", "consultant_expert", "consultant_coach"];
@@ -234,6 +237,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         viewAs,
         setViewAs,
         realPersona,
+        canManageFinance: isAdmin || effectiveRoles.includes("staff"),
       }}
     >
       {children}

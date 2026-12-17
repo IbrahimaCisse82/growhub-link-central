@@ -956,8 +956,8 @@ function ConventionsTab({ conventions, setConventions }: { conventions: Conventi
 
 export default function HrPage() {
   const { t } = useTranslation();
-  const { isAdmin, roles, user } = useAuth();
-  const canManageHr = roles.includes("super_admin") || roles.includes("coordinator");
+  const { user, canManageFinance } = useAuth();
+  const canManageHr = canManageFinance;
   const { data: orgSettings } = useOrgSettings();
   const { data: assignableUsers = [] } = useAssignableUsers();
   const adminEmployees = useHrEmployees();

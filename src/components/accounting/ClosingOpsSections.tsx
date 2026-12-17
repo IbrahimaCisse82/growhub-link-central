@@ -42,7 +42,7 @@ function useTreasuryAccounts() { return useList("treasury_accounts", "name", tru
 
 /* ---------------- Clôture ---------------- */
 export function ClosingSection() {
-  const { isAdmin } = useAuth();
+  const { canManageFinance: isAdmin } = useAuth();
   const { data: fys = [] } = useFys();
   const [fy, setFy] = useState("");
   const cur = fys.find((f) => f.id === fy) ?? fys.find((f) => f.status !== "closed") ?? fys[0];
@@ -122,7 +122,7 @@ export function ClosingSection() {
 
 /* ---------------- Emprunts ---------------- */
 export function LoansSection() {
-  const { isAdmin } = useAuth();
+  const { canManageFinance: isAdmin } = useAuth();
   const inv = useInvalidate();
   const { data: loans = [] } = useList("acc_loans", "start_date");
   const { data: sched = [] } = useList("acc_loan_schedule", "due_no", true);
@@ -181,7 +181,7 @@ const PROV_DEFAULTS: Record<string, [string, string, string]> = {
   client: ["Clients douteux", "4911", "6594"], stock: ["Stocks", "3911", "6593"], risque: ["Risques", "1911", "6911"], autre: ["Autre", "1981", "6911"],
 };
 export function AccrualsSection() {
-  const { isAdmin } = useAuth();
+  const { canManageFinance: isAdmin } = useAuth();
   const inv = useInvalidate();
   const { data: acc = [] } = useList("acc_accruals", "entry_date");
   const { data: prov = [] } = useList("acc_provisions", "entry_date");
@@ -227,7 +227,7 @@ export function AccrualsSection() {
 
 /* ---------------- Stocks ---------------- */
 export function StocksSection() {
-  const { isAdmin } = useAuth();
+  const { canManageFinance: isAdmin } = useAuth();
   const inv = useInvalidate();
   const { data: items = [] } = useList("stock_items", "code", true);
   const { data: moves = [] } = useList("stock_moves", "move_date", true);
@@ -275,7 +275,7 @@ export function StocksSection() {
 
 /* ---------------- TVA ---------------- */
 export function VatSection() {
-  const { isAdmin } = useAuth();
+  const { canManageFinance: isAdmin } = useAuth();
   const inv = useInvalidate();
   const { data: rows = [] } = useList("vat_returns", "period");
   const [period, setPeriod] = useState(today().slice(0, 7));
@@ -294,7 +294,7 @@ export function VatSection() {
 
 /* ---------------- Actionnaires ---------------- */
 export function ShareholdersSection() {
-  const { isAdmin } = useAuth();
+  const { canManageFinance: isAdmin } = useAuth();
   const inv = useInvalidate();
   const { data: rows = [] } = useList("shareholders", "shares");
   const [f, setF] = useState({ name: "", kind: "personne_physique", shares: 0, nominal: 10000, paid_amount: 0, is_related_party: false });
@@ -324,7 +324,7 @@ export function ShareholdersSection() {
 
 /* ---------------- Rapprochement bancaire ---------------- */
 export function ReconciliationSection() {
-  const { isAdmin } = useAuth();
+  const { canManageFinance: isAdmin } = useAuth();
   const inv = useInvalidate();
   const { data: tas = [] } = useTreasuryAccounts();
   const [ta, setTa] = useState("");
