@@ -16,7 +16,7 @@ export default function LoginPage() {
   const [totpCode, setTotpCode] = useState("");
 
   if (loading) return null;
-  if (session && !mfaStep) return <Navigate to="/app/dashboard" replace />;
+  if (session && !mfaStep) return <Navigate to="/app/accueil" replace />;
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();

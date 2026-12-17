@@ -12,6 +12,7 @@ const ROUTES: Record<string, string> = {
   l: "/app/lms",
   a: "/app/analytics",
   m: "/app/messagerie",
+  h: "/app/accueil",
 };
 
 /**

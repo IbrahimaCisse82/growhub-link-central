@@ -25,7 +25,7 @@ export default function ResetPasswordPage() {
     if (error) {
       setError(error.message);
     } else {
-      navigate("/app/dashboard", { replace: true });
+      navigate("/app/accueil", { replace: true });
     }
     setSubmitting(false);
   };
