@@ -12,9 +12,10 @@ import {
   Search, MapPin, Calendar, DollarSign, ChevronRight, Building, Briefcase, Target
 } from "lucide-react";
 import {
-  accords, programmes, projets, financeurs, appelsOffres, partiesPrenantes, dashboardStats,
+  accords, programmes, projets, financeurs, appelsOffres, partiesPrenantes,
   ALL_SECTORS, type Accord, type Programme, type Projet, type Financeur, type AppelOffre, type PartiesPrenantes as PP
 } from "@/lib/afridata-hub-data";
+import { effectiveTenderStatus, matchProject, type MatchResult } from "@/lib/afridataMatching";
 
 /* ─── Status badge colors ─── */
 const statusColor: Record<string, string> = {
@@ -95,17 +96,19 @@ function StatBox({ label, value, icon: Icon }: { label: string; value: string | 
 
 /* ─── Dashboard tab ─── */
 function DashboardTab() {
-  const s = dashboardStats;
+  // Comptes réels du jeu de données affiché (et non des totaux continentaux non sourcés).
+  const countries = new Set([...programmes, ...projets, ...appelsOffres].map(x => x.country));
+  const openTenders = appelsOffres.filter(a => effectiveTenderStatus(a) === "Ouvert").length;
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
-        <StatBox label="Accords" value={s.accords} icon={Handshake} />
-        <StatBox label="Programmes" value={s.programmes} icon={FolderKanban} />
-        <StatBox label="Projets" value={s.projets} icon={Building2} />
-        <StatBox label="Financeurs" value={s.financeurs} icon={Landmark} />
-        <StatBox label="Parties prenantes" value={s.partiesPrenantes} icon={Users2} />
-        <StatBox label="Pays" value={s.pays} icon={Globe} />
-        <StatBox label="Montant total" value={s.montantTotal} icon={DollarSign} />
+        <StatBox label="Accords" value={accords.length} icon={Handshake} />
+        <StatBox label="Programmes" value={programmes.length} icon={FolderKanban} />
+        <StatBox label="Projets" value={projets.length} icon={Building2} />
+        <StatBox label="Financeurs" value={financeurs.length} icon={Landmark} />
+        <StatBox label="Parties prenantes" value={partiesPrenantes.length} icon={Users2} />
+        <StatBox label="Pays couverts" value={countries.size} icon={Globe} />
+        <StatBox label="Appels ouverts" value={openTenders} icon={DollarSign} />
       </div>
 
       <div className="grid md:grid-cols-2 gap-4">
@@ -299,12 +302,14 @@ function AppelsTab() {
   const [statusFilter, setStatusFilter] = useState("");
   const types = ["Travaux", "Fourniture", "Services", "Consultation", "PPP"];
   const statuses = ["Ouvert", "En évaluation", "Attribué", "Clos", "Annulé"];
-  const filtered = useMemo(() => appelsOffres.filter(a =>
+  // Statut réel : un appel « Ouvert » dont la date limite est passée est affiché « Clos ».
+  const withStatus = useMemo(() => appelsOffres.map(a => ({ ...a, status: effectiveTenderStatus(a) as typeof a.status })), []);
+  const filtered = useMemo(() => withStatus.filter(a =>
     (!search || a.title.toLowerCase().includes(search.toLowerCase()) || a.country.toLowerCase().includes(search.toLowerCase())) &&
     (!sector || a.sector === sector) &&
     (!typeFilter || a.type === typeFilter) &&
     (!statusFilter || a.status === statusFilter)
-  ), [search, sector, typeFilter, statusFilter]);
+  ), [withStatus, search, sector, typeFilter, statusFilter]);
   return (
     <div>
       <div className="flex flex-col sm:flex-row gap-2 mb-4">
@@ -402,20 +407,22 @@ function PartiesTab() {
 function AnalyseTab() {
   const [projectDesc, setProjectDesc] = useState("");
   const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const [results, setResults] = useState<null | { summary: string }>(null);
+  const [results, setResults] = useState<MatchResult | null>(null);
 
+  // Rapprochement réel avec les données de référence (secteurs et pays détectés dans la description).
   const handleAnalyze = () => {
     if (!projectDesc.trim()) return;
     setIsAnalyzing(true);
-    setResults(null);
-    // Simulate analysis
-    setTimeout(() => {
-      setResults({
-        summary: `Analyse complète pour le projet décrit. Nous avons identifié des correspondances potentielles avec ${Math.floor(Math.random() * 5) + 3} accords, ${Math.floor(Math.random() * 4) + 2} programmes, ${Math.floor(Math.random() * 6) + 4} financeurs et ${Math.floor(Math.random() * 3) + 2} appels d'offres compatibles. Consultez les onglets correspondants pour explorer les opportunités.`,
-      });
-      setIsAnalyzing(false);
-    }, 2000);
+    setResults(matchProject(projectDesc));
+    setIsAnalyzing(false);
   };
+  const groups: { label: string; items: (r: MatchResult) => string[] }[] = [
+    { label: "Financeurs", items: r => r.financeurs },
+    { label: "Programmes", items: r => r.programmes },
+    { label: "Projets comparables", items: r => r.projets },
+    { label: "Accords", items: r => r.accords },
+    { label: "Appels d'offres ouverts", items: r => r.appels },
+  ];
 
   return (
     <div className="grid md:grid-cols-2 gap-6">
@@ -432,7 +439,7 @@ function AnalyseTab() {
           </div>
           <GhButton onClick={handleAnalyze} disabled={isAnalyzing || !projectDesc.trim()} className="w-full">
             <Sparkles className="h-4 w-4 mr-2" />
-            {isAnalyzing ? "Analyse en cours..." : "Lancer l'analyse IA"}
+            {isAnalyzing ? "Analyse en cours..." : "Rechercher les correspondances"}
           </GhButton>
         </div>
       </GhCard>
@@ -443,13 +450,28 @@ function AnalyseTab() {
               <Sparkles className="h-5 w-5" />
               <span className="font-semibold text-sm">Résultats de l'analyse</span>
             </div>
-            <p className="text-sm text-muted-foreground leading-relaxed">{results.summary}</p>
+            <p className="text-xs text-muted-foreground">
+              Secteurs détectés : {results.sectors.length ? results.sectors.join(", ") : "aucun"} · Pays : {results.countries.length ? results.countries.join(", ") : "tous"}
+            </p>
+            {results.sectors.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Aucun secteur reconnu dans la description : précisez l'activité (agriculture, énergie, santé…) et le pays.</p>
+            ) : groups.map(g => {
+              const items = g.items(results);
+              return (
+                <div key={g.label}>
+                  <div className="text-xs font-semibold text-foreground">{g.label} ({items.length})</div>
+                  {items.length > 0
+                    ? <ul className="text-xs text-muted-foreground list-disc pl-4">{items.slice(0, 5).map(t => <li key={t}>{t}</li>)}</ul>
+                    : <div className="text-xs text-muted-foreground">Aucune correspondance dans les données.</div>}
+                </div>
+              );
+            })}
           </div>
         ) : (
           <div className="text-center text-muted-foreground">
             <Sparkles className="h-10 w-10 mx-auto mb-3 opacity-30" />
             <p className="text-sm">Les résultats de l'analyse apparaîtront ici</p>
-            <p className="text-xs mt-1">Soumettez un projet pour lancer le matching sur les 6 catégories</p>
+            <p className="text-xs mt-1">Décrivez le secteur et le pays du projet pour retrouver financeurs, programmes, projets et appels d'offres liés</p>
           </div>
         )}
       </div>
@@ -466,6 +488,10 @@ export default function AfriDataHubPage() {
         subtitle="Données économiques africaines — Accords, programmes, projets et financements du continent"
       />
 
+      <p className="text-xs text-muted-foreground mt-1 mb-2">
+        Données de référence indicatives, saisies manuellement à partir de sources publiques et non mises à jour automatiquement :
+        vérifiez montants, dates et appels d'offres auprès de l'organisme concerné avant toute démarche.
+      </p>
       <Tabs defaultValue="dashboard" className="mt-2">
         <TabsList className="flex flex-wrap h-auto gap-1 bg-secondary/50 p-1 rounded-xl mb-4">
           <TabsTrigger value="dashboard" className="text-xs gap-1.5"><Globe className="h-3.5 w-3.5" />Tableau de bord</TabsTrigger>
@@ -475,7 +501,7 @@ export default function AfriDataHubPage() {
           <TabsTrigger value="financeurs" className="text-xs gap-1.5"><Landmark className="h-3.5 w-3.5" />Financeurs</TabsTrigger>
           <TabsTrigger value="appels" className="text-xs gap-1.5"><FileText className="h-3.5 w-3.5" />Appels d'offres</TabsTrigger>
           <TabsTrigger value="parties" className="text-xs gap-1.5"><Users2 className="h-3.5 w-3.5" />Parties prenantes</TabsTrigger>
-          <TabsTrigger value="analyse" className="text-xs gap-1.5"><Sparkles className="h-3.5 w-3.5" />Analyse IA</TabsTrigger>
+          <TabsTrigger value="analyse" className="text-xs gap-1.5"><Sparkles className="h-3.5 w-3.5" />Correspondances</TabsTrigger>
         </TabsList>
 
         <TabsContent value="dashboard"><DashboardTab /></TabsContent>

@@ -1,12 +1,13 @@
 /**
  * Interrupteurs de modules (feature flags).
  *
- * Les modules hors périmètre de la v1.0 sont désactivés par défaut : ils disparaissent
- * du menu et de la recherche, et leurs routes redirigent vers le tableau de bord.
- * Aucun code ni aucune donnée n'est supprimé.
+ * Tous les modules sont activés par défaut (décision du 17/12/2026 : plateforme complète).
+ * Un module désactivé disparaît du menu et de la recherche, et ses routes redirigent vers le
+ * tableau de bord. Aucun code ni aucune donnée n'est supprimé.
  *
- * Pour réactiver un module, définir VITE_ENABLED_MODULES (liste séparée par des virgules),
- * par exemple `VITE_ENABLED_MODULES=lms,surveys`, ou `VITE_ENABLED_MODULES=all`.
+ * - VITE_DISABLED_MODULES=lms,surveys : désactive les modules listés ;
+ * - VITE_ENABLED_MODULES=lms,surveys : n'active QUE les modules listés (liste restrictive) ;
+ *   `all` ou une valeur vide = tous.
  */
 
 export type ModuleKey =
@@ -35,21 +36,22 @@ export const MODULE_PATHS: Record<ModuleKey, string[]> = {
   apiKeys: ["/app/admin/api-keys"],
 };
 
-/** Modules livrés activés en v1.0 (aucun module optionnel pour l'instant). */
-const DEFAULT_ENABLED: ModuleKey[] = [];
+const ALL_KEYS = (): ModuleKey[] => Object.keys(MODULE_PATHS) as ModuleKey[];
 
-export function parseEnabledModules(raw: string | undefined): Set<ModuleKey> | "all" {
-  const value = (raw ?? "").trim();
-  if (value.toLowerCase() === "all") return "all";
-  const keys = Object.keys(MODULE_PATHS) as ModuleKey[];
-  const requested = value
-    .split(",")
-    .map((item) => item.trim())
-    .filter((item): item is ModuleKey => (keys as string[]).includes(item));
-  return new Set<ModuleKey>([...DEFAULT_ENABLED, ...requested]);
+function parseList(raw: string | undefined): ModuleKey[] {
+  const keys = ALL_KEYS() as string[];
+  return (raw ?? "").split(",").map((item) => item.trim()).filter((item): item is ModuleKey => keys.includes(item));
 }
 
-const enabled = parseEnabledModules(import.meta.env.VITE_ENABLED_MODULES);
+export function parseEnabledModules(rawEnabled: string | undefined, rawDisabled?: string): Set<ModuleKey> | "all" {
+  const value = (rawEnabled ?? "").trim();
+  const disabled = new Set(parseList(rawDisabled));
+  const base = value === "" || value.toLowerCase() === "all" ? ALL_KEYS() : parseList(value);
+  const result = base.filter((k) => !disabled.has(k));
+  return result.length === ALL_KEYS().length ? "all" : new Set(result);
+}
+
+const enabled = parseEnabledModules(import.meta.env.VITE_ENABLED_MODULES, import.meta.env.VITE_DISABLED_MODULES);
 
 export function isModuleEnabled(key: ModuleKey, set: Set<ModuleKey> | "all" = enabled): boolean {
   return set === "all" || set.has(key);
