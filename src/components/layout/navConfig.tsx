@@ -232,3 +232,11 @@ export function useVisibleNavGroups(): NavGroup[] {
     }))
     .filter((g) => g.items.length > 0);
 }
+
+/** Profils « légers » (bailleur, mentor/consultant, entreprise, simple utilisateur) :
+ *  peu de modules, navigation uniquement par les tuiles de l'accueil. */
+export const LIGHT_PERSONAS = ["funder", "consultant", "entrepreneur", "user"] as const;
+
+export function isLightPersona(persona: string | null | undefined, isAdmin: boolean): boolean {
+  return !isAdmin && !!persona && (LIGHT_PERSONAS as readonly string[]).includes(persona);
+}

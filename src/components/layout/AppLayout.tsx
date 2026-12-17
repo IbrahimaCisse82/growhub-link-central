@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Outlet } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
 import { useRealtimeNotifications } from "@/hooks/useRealtimeNotifications";
 import AppSidebar from "./AppSidebar";
 import AppTopbar from "./AppTopbar";
@@ -7,11 +7,28 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import OnboardingWizard from "@/components/onboarding/OnboardingWizard";
 import { useAuth } from "@/hooks/useAuth";
+import { isLightPersona } from "./navConfig";
+
+const PIN_KEY = "gh_sidebar_pinned";
+const readPinned = () => { try { return localStorage.getItem(PIN_KEY) === "1"; } catch { return false; } };
 
 export default function AppLayout() {
   const isMobile = useIsMobile();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const { user, profile } = useAuth();
+  const { user, profile, persona, isAdmin } = useAuth();
+  const location = useLocation();
+  const [pinned, setPinned] = useState(readPinned);
+  const togglePinned = () => {
+    setPinned((p) => {
+      try { localStorage.setItem(PIN_KEY, p ? "0" : "1"); } catch { /* stockage indisponible */ }
+      return !p;
+    });
+  };
+  // Pas de barre latérale sur l'accueil (doublon avec les tuiles) ni pour les profils légers.
+  const onHome = location.pathname === "/app/accueil";
+  const noSidebar = onHome || isLightPersona(persona, isAdmin);
+  // Ailleurs : colonne d'icônes repliée par défaut, dépliée si l'utilisateur l'a épinglée.
+  const offset = noSidebar ? "" : pinned ? "ml-[240px]" : "ml-[64px]";
   useRealtimeNotifications();
 
   const storageKey = user ? `gh_onboarded_${user.id}` : null;
@@ -32,17 +49,17 @@ export default function AppLayout() {
   return (
     <div className="min-h-screen relative z-[1]">
       {showOnboarding && <OnboardingWizard onComplete={completeOnboarding} />}
-      {isMobile ? (
+      {noSidebar ? null : isMobile ? (
         <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
           <SheetContent side="left" className="p-0 w-[240px] bg-card border-border">
             <AppSidebar mobile onNavigate={() => setSidebarOpen(false)} />
           </SheetContent>
         </Sheet>
       ) : (
-        <AppSidebar />
+        <AppSidebar collapsed={!pinned} pinned={pinned} onTogglePin={togglePinned} />
       )}
-      <div className={`${isMobile ? "" : "ml-[240px]"} min-h-screen flex flex-col`}>
-        <AppTopbar onToggleSidebar={() => setSidebarOpen(true)} showMenuButton={isMobile} />
+      <div className={`${isMobile ? "" : offset} min-h-screen flex flex-col transition-[margin] duration-200`}>
+        <AppTopbar onToggleSidebar={() => setSidebarOpen(true)} showMenuButton={isMobile && !noSidebar} showHomeButton={!onHome} />
         <main className="flex-1 p-4 md:p-7 overflow-y-auto scrollbar-thin">
           <Outlet />
         </main>

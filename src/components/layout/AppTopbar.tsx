@@ -8,6 +8,9 @@ import { useTheme } from "@/hooks/useTheme";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { useTranslation, LOCALE_LABELS, LOCALE_FLAGS, type Locale } from "@/lib/i18n";
+import { LayoutGrid, LogOut, Settings as SettingsIcon, User as UserIcon } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
+import { isLightPersona } from "./navConfig";
 import OfflineIndicator from "@/components/shared/OfflineIndicator";
 
 const pageTitles: Record<string, string> = {
@@ -41,9 +44,10 @@ const pageTitles: Record<string, string> = {
 interface AppTopbarProps {
   onToggleSidebar?: () => void;
   showMenuButton?: boolean;
+  showHomeButton?: boolean;
 }
 
-export default function AppTopbar({ onToggleSidebar, showMenuButton }: AppTopbarProps) {
+export default function AppTopbar({ onToggleSidebar, showMenuButton, showHomeButton }: AppTopbarProps) {
   const location = useLocation();
   const navigate = useNavigate();
   const [searchOpen, setSearchOpen] = useState(false);
@@ -54,6 +58,9 @@ export default function AppTopbar({ onToggleSidebar, showMenuButton }: AppTopbar
   const markAll = useMarkAllRead();
   const { theme, toggleTheme } = useTheme();
   const { locale, setLocale, t } = useTranslation();
+  const { profile, persona, isAdmin, signOut } = useAuth();
+  const light = isLightPersona(persona, isAdmin);
+  const initials = profile?.full_name ? profile.full_name.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase() : "?";
 
   return (
     <>
@@ -62,6 +69,16 @@ export default function AppTopbar({ onToggleSidebar, showMenuButton }: AppTopbar
           {showMenuButton && (
             <button onClick={onToggleSidebar} className="p-2 rounded-lg hover:bg-secondary text-foreground transition-colors md:hidden">
               ☰
+            </button>
+          )}
+          {showHomeButton && (
+            <button
+              onClick={() => navigate("/app/accueil")}
+              title="Accueil — tous les modules (touche h)"
+              aria-label="Accueil"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-border bg-secondary text-[12px] text-foreground hover:border-primary/50 transition-colors"
+            >
+              <LayoutGrid size={14} /> <span className="hidden sm:inline">Accueil</span>
             </button>
           )}
           <div className="flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground">
@@ -135,8 +152,8 @@ export default function AppTopbar({ onToggleSidebar, showMenuButton }: AppTopbar
             </PopoverContent>
           </Popover>
 
-          {/* Quick create */}
-          <DropdownMenu>
+          {/* Quick create (pas pour les profils légers : bailleur, mentor, entreprise) */}
+          {!light && <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button className="inline-flex items-center gap-1.5 px-3.5 py-[7px] rounded-lg font-body text-xs font-semibold bg-primary text-primary-foreground hover:brightness-110 transition-all">
                 + <span className="hidden sm:inline">Nouveau</span>
@@ -155,6 +172,28 @@ export default function AppTopbar({ onToggleSidebar, showMenuButton }: AppTopbar
                   <span className="mr-2">{a.icon}</span> {a.label}
                 </DropdownMenuItem>
               ))}
+            </DropdownMenuContent>
+          </DropdownMenu>}
+
+          {/* Menu utilisateur : toujours accessible, même sans barre latérale */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button aria-label="Mon compte" title={profile?.full_name || "Mon compte"}
+                className="w-[34px] h-[34px] rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center text-[11px] font-bold text-foreground">
+                {initials}
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="bg-card border-border min-w-[180px]" align="end">
+              <div className="px-2 py-1.5 text-[12px] font-semibold text-foreground truncate">{profile?.full_name || "Utilisateur"}</div>
+              <DropdownMenuItem onClick={() => navigate("/app/profil")} className="cursor-pointer text-foreground hover:bg-secondary">
+                <UserIcon size={14} className="mr-2" /> Mon profil
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => navigate(light ? "/app/parametres/securite" : "/app/parametres")} className="cursor-pointer text-foreground hover:bg-secondary">
+                <SettingsIcon size={14} className="mr-2" /> Paramètres
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={signOut} className="cursor-pointer text-foreground hover:bg-secondary">
+                <LogOut size={14} className="mr-2" /> {t("nav.logout")}
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
