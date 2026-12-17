@@ -104,7 +104,7 @@ function useAutomaticAnnexRows(doc: PlaquetteDoc) {
 }
 
 function AnnexEditor({ doc, savedRows }: { doc: PlaquetteDoc; savedRows: AnnexRow[] }) {
-  const { isAdmin } = useAuth();
+  const { canManageFinance: isAdmin } = useAuth();
   const qc = useQueryClient();
   const automatic = useAutomaticAnnexRows(doc);
   const [draft, setDraft] = useState<DraftAnnex>({ item_type: "information", label: "", description: "", amount: null, start_date: null, end_date: null });

@@ -148,7 +148,7 @@ function PlanSection() {
 /* ---------------- Journaux ---------------- */
 function JournalsSection() {
   const { data = [] } = useJournals();
-  const { isAdmin } = useAuth();
+  const { canManageFinance: isAdmin } = useAuth();
   const qc = useQueryClient();
   const [f, setF] = useState({ code: "", label: "", journal_type: "od", counterpart_account: "" });
   const add = useMutation({
@@ -288,7 +288,7 @@ function EntryDialog({ open, onClose, fyId, initial }: { open: boolean; onClose:
 
 function EntriesSection() {
   const [fy, setFy] = useDefaultFy();
-  const { isAdmin, user } = useAuth();
+  const { canManageFinance: isAdmin, user } = useAuth();
   const [open, setOpen] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
   const qc = useQueryClient();
@@ -511,7 +511,7 @@ function StatementsSection() {
 /* ---------------- Exercices ---------------- */
 function FiscalYearsSection() {
   const { data = [] } = useFiscalYears();
-  const { isAdmin, user } = useAuth();
+  const { canManageFinance: isAdmin, user } = useAuth();
   const qc = useQueryClient();
   const y = new Date().getFullYear() + 1;
   const [f, setF] = useState({ label: `Exercice ${y}`, start_date: `${y}-01-01`, end_date: `${y}-12-31` });

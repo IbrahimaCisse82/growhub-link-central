@@ -23,7 +23,7 @@ function nextCode(used: string[]): string {
 }
 
 export default function LetteringSection() {
-  const { isAdmin } = useAuth();
+  const { canManageFinance: isAdmin } = useAuth();
   const qc = useQueryClient();
   const [code, setCode] = useState("411");
   const [show, setShow] = useState<"open" | "all">("open");
