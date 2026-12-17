@@ -4,6 +4,7 @@ import { Session, User } from "@supabase/supabase-js";
 
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
+import { availablePersonas, isAdminPersona, ROLES_FOR, resolveViewAs, VIEW_AS_KEY, type SwitchablePersona } from "@/lib/personaSwitch";
 
 type AppRole = Database["public"]["Enums"]["app_role"];
 
@@ -60,6 +61,11 @@ interface AuthContextType {
   hasScopedRole: (role: AppRole, scopeType?: RoleAssignment["scope_type"], scopeId?: string) => boolean;
   signOut: () => Promise<void>;
   refetchProfile: () => Promise<void>;
+  /** Bascule de profil (site de test) : profils du compte, profil simulé, profil réel. */
+  switchablePersonas: SwitchablePersona[];
+  viewAs: SwitchablePersona | null;
+  setViewAs: (p: SwitchablePersona | null) => void;
+  realPersona: Persona;
 }
 
 const AuthContext = createContext<AuthContextType>({
@@ -74,6 +80,10 @@ const AuthContext = createContext<AuthContextType>({
   hasScopedRole: () => false,
   signOut: async () => {},
   refetchProfile: async () => {},
+  switchablePersonas: [],
+  viewAs: null,
+  setViewAs: () => {},
+  realPersona: "user",
 });
 
 const CONSULTANT_ROLES: AppRole[] = ["mentor", "consultant_expert", "consultant_coach"];
@@ -165,16 +175,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (session?.user) await fetchProfileAndRoles(session.user.id);
   };
 
-  const isAdmin = roles.includes("super_admin") || roles.includes("coordinator");
+  const realIsAdmin = roles.includes("super_admin") || roles.includes("coordinator");
+  const realPersona = useMemo(() => derivePersona(roles), [roles]);
 
-  const persona = useMemo(() => derivePersona(roles), [roles]);
+  // Profil simulé (site de test seulement, profils possédés seulement). Il ne fait que
+  // restreindre l'affichage : isAdmin ne peut jamais devenir vrai si le compte ne l'est pas.
+  const [viewAsRaw, setViewAsRaw] = useState<string | null>(() => {
+    try { return sessionStorage.getItem(VIEW_AS_KEY); } catch { return null; }
+  });
+  const viewAs = resolveViewAs(viewAsRaw, roles);
+  const switchablePersonas = useMemo(() => availablePersonas(roles), [roles]);
+  const setViewAs = (p: SwitchablePersona | null) => {
+    try {
+      if (p) sessionStorage.setItem(VIEW_AS_KEY, p); else sessionStorage.removeItem(VIEW_AS_KEY);
+    } catch { /* stockage indisponible : la bascule reste en mémoire */ }
+    setViewAsRaw(p);
+  };
+  const persona: Persona = viewAs ?? realPersona;
+  const isAdmin = viewAs ? realIsAdmin && isAdminPersona(viewAs) : realIsAdmin;
+  // Rôles exposés : ceux du profil simulé (sous-ensemble des rôles réels), sinon les rôles réels.
+  const effectiveRoles = useMemo(
+    () => (viewAs ? roles.filter((r) => ROLES_FOR[viewAs].includes(r)) : roles),
+    [roles, viewAs],
+  );
 
   const hasScopedRole = (
     role: AppRole,
     scopeType?: RoleAssignment["scope_type"],
     scopeId?: string
   ): boolean => {
-    if (roles.includes(role)) return true;
+    if (effectiveRoles.includes(role)) return true;
+    if (viewAs) return false;
     return assignments.some((a) => {
       if (a.role !== role) return false;
       if (a.expires_at && new Date(a.expires_at) <= new Date()) return false;
@@ -191,7 +222,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         session,
         user: session?.user ?? null,
         profile,
-        roles,
+        roles: effectiveRoles,
         assignments,
         persona,
         loading,
@@ -199,6 +230,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         hasScopedRole,
         signOut,
         refetchProfile,
+        switchablePersonas,
+        viewAs,
+        setViewAs,
+        realPersona,
       }}
     >
       {children}

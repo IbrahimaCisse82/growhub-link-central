@@ -3,7 +3,7 @@ import { toXof } from "@/lib/currency";
 import { projectStatusLabel } from "@/lib/projectStatus";
 import { useMemo } from "react";
 import { motion } from "framer-motion";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import StatCard from "@/components/shared/StatCard";
 import { Triangle, DollarSign, FolderKanban, CircleDot, Headphones, Users, CheckSquare, BookOpen, Target, TrendingUp, TrendingDown, ArrowRight } from "lucide-react";
 import { PipelineBarChart, StatusPieChart, TrendLineChart } from "@/components/dashboard/DashboardCharts";
@@ -28,8 +28,8 @@ import { useStartupKpis } from "@/hooks/useStartupKpis";
 import { exportToCSV } from "@/lib/exportUtils";
 import { useMilestones } from "@/hooks/useMilestones";
 import { isPathEnabled } from "@/lib/featureFlags";
-import { availableDashboardViews, DASHBOARD_VIEW_LABELS, DASHBOARD_VIEW_SWITCH_ENABLED, resolveDashboardView } from "@/lib/dashboardViews";
-import { tr } from "@/lib/phrases";
+import { DASHBOARD_VIEW_SWITCH_ENABLED } from "@/lib/dashboardViews";
+import { dashboardViewFor } from "@/lib/personaSwitch";
 import DashboardAlerts from "@/components/dashboard/DashboardAlerts";
 import OnboardingBadge from "@/components/onboarding/OnboardingBadge";
 import { useHrEmployees } from "@/hooks/useHrEmployees";
@@ -62,36 +62,15 @@ import FunderDashboard from "@/components/dashboard/FunderDashboard";
 import StaffDashboard from "@/components/dashboard/StaffDashboard";
 
 export default function DashboardPage() {
-  const { isAdmin, persona, roles } = useAuth();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const views = availableDashboardViews(roles, isAdmin);
+  const { isAdmin, persona, viewAs } = useAuth();
 
-  // Compte multi-profils (site de test) : bascule entre les tableaux de bord de chaque profil.
-  if (DASHBOARD_VIEW_SWITCH_ENABLED && views.length > 1) {
-    const view = resolveDashboardView(searchParams.get("vue"), views) ?? views[0];
-    return (
-      <>
-        <div role="tablist" aria-label={tr("Vue du tableau de bord")} className="mb-4 flex flex-wrap gap-1.5 rounded-lg border border-border bg-surface-2/40 p-1">
-          {views.map((v) => (
-            <button
-              key={v}
-              role="tab"
-              aria-selected={v === view}
-              onClick={() => setSearchParams(v === views[0] ? {} : { vue: v }, { replace: true })}
-              className={`rounded-md px-3 py-1.5 text-[12px] font-medium transition-colors ${
-                v === view ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-secondary hover:text-foreground"
-              }`}
-            >
-              {tr(DASHBOARD_VIEW_LABELS[v])}
-            </button>
-          ))}
-        </div>
-        {view === "project_manager" ? <ProjectManagerDashboard />
-          : view === "funder" ? <FunderDashboard />
-          : view === "staff" ? <StaffDashboard />
-          : <GeneralDashboard key={view} mode={view === "mentor" || view === "entrepreneur" ? view : "admin"} />}
-      </>
-    );
+  // Site de test : le tableau de bord suit le profil choisi dans la barre de bascule du haut.
+  if (DASHBOARD_VIEW_SWITCH_ENABLED && viewAs) {
+    const view = dashboardViewFor(viewAs);
+    return view === "project_manager" ? <ProjectManagerDashboard />
+      : view === "funder" ? <FunderDashboard />
+      : view === "staff" ? <StaffDashboard />
+      : <GeneralDashboard key={view} mode={view === "mentor" || view === "entrepreneur" ? view : "admin"} />;
   }
 
   // Routing par persona : nouveaux layouts dédiés.
