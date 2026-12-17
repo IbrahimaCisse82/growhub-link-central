@@ -1,4 +1,5 @@
 import { toXof } from "@/lib/currency";
+import { statusLabel } from "@/lib/statusLabels";
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -81,7 +82,7 @@ export default function FunderDashboard() {
             <table className="w-full border-collapse text-[12.5px]">
               <thead>
                 <tr className="bg-secondary">
-                  {["Grant", "Engagement", "Décaissé", "%", "Statut"].map((h) => (
+                  {["Grant", "Engagement", "Consommé", "%", "Statut"].map((h) => (
                     <th key={h} className="px-3.5 py-2.5 font-mono text-[10px] font-semibold text-muted-foreground uppercase tracking-wider border-b border-border text-left whitespace-nowrap">{h}</th>
                   ))}
                 </tr>
@@ -96,13 +97,13 @@ export default function FunderDashboard() {
                       <tr key={g.id} className="hover:bg-secondary cursor-pointer" onClick={() => navigate(`/app/grants/${g.id}`)}>
                         <td className="px-3.5 py-2.5 border-b border-border font-semibold text-foreground">{g.name}</td>
                         <td className="px-3.5 py-2.5 border-b border-border font-mono text-[11px]">
-                          {new Intl.NumberFormat("fr-FR", { notation: "compact" }).format(Number(g.amount_total ?? 0))}
+                          {new Intl.NumberFormat("fr-FR", { notation: "compact" }).format(Number(g.amount_total ?? 0))} <span className="text-muted-foreground">{g.currency ?? "XOF"}</span>
                         </td>
                         <td className="px-3.5 py-2.5 border-b border-border font-mono text-[11px]">
-                          {new Intl.NumberFormat("fr-FR", { notation: "compact" }).format(Number(g.amount_disbursed ?? 0))}
+                          {new Intl.NumberFormat("fr-FR", { notation: "compact" }).format(Number(g.amount_disbursed ?? 0))} <span className="text-muted-foreground">{g.currency ?? "XOF"}</span>
                         </td>
                         <td className="px-3.5 py-2.5 border-b border-border font-mono text-[11px]">{pct}%</td>
-                        <td className="px-3.5 py-2.5 border-b border-border"><Pill color={statusColor[g.status] ?? "gray"}>{g.status}</Pill></td>
+                        <td className="px-3.5 py-2.5 border-b border-border"><Pill color={statusColor[g.status] ?? "gray"}>{statusLabel(g.status)}</Pill></td>
                       </tr>
                     );
                   })
