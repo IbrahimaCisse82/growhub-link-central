@@ -59,7 +59,7 @@ export default function BudgetsPage() {
 
   return (
     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
-      <SectionHeader title="Budget — PAERID" subtitle="Budget prévisionnel complet — 4 feuilles liées"
+      <SectionHeader title={selectedProject ? `Budget — ${selectedProject.name}` : "Budgets des projets"} subtitle="Budget prévisionnel complet — 4 feuilles liées"
         actions={
           <div className="flex items-center gap-2">
             <GhButton variant="secondary" onClick={handleExportCSV} disabled={!selectedProjectId}>⤓ CSV</GhButton>

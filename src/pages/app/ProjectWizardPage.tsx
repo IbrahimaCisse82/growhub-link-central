@@ -195,9 +195,13 @@ const PAERID_BUDGET_SEEDS: BudgetSeed[] = [
  * Les coûts du modèle sont en FCFA : `xofPerUnit` = valeur d'une unité de la devise du
  * projet en FCFA (1 pour XOF, 655,957 pour EUR, taux saisi pour USD…).
  */
-function buildDefaultBudgetFromWps(_wps: WpDraft[], xofPerUnit: number): BudgetActivity[] {
+function buildDefaultBudgetFromWps(wps: WpDraft[], xofPerUnit: number): BudgetActivity[] {
   const c = (n: number) => convertFromXof(n, xofPerUnit);
-  return PAERID_BUDGET_SEEDS.map(s => ({
+  // Seulement les lignes des work packages qui existent dans ce projet (+ gestion et S&E) :
+  // sinon des lignes de WP absents seraient comptées sur la fiche projet mais pas ici.
+  const wpCount = Math.max(1, wps.length);
+  const kept = PAERID_BUDGET_SEEDS.filter(s => !s.wp.startsWith("WP") || Number(s.wp.replace("WP", "")) <= wpCount);
+  return kept.map(s => ({
     code: s.wp.startsWith("WP") ? `A${s.wp.replace("WP","")}.${s.idx}` : `${s.wp}.${s.idx}`,
     description: s.description,
     category: s.category,
@@ -310,7 +314,8 @@ export default function ProjectWizardPage() {
     return [...wpCodes, "GC", "SE"];
   };
   const wpSubtotal = (wpCode: string) => budgetActivities.filter(a => a.wpCode === wpCode).reduce((s, a) => s + activityTotal(a), 0);
-  const totalDirectCosts = getWpCodes().reduce((s, wc) => s + wpSubtotal(wc), 0);
+  // Toutes les lignes saisies comptent (même total que la fiche projet, qui additionne toutes les lignes).
+  const totalDirectCosts = budgetActivities.reduce((s, a) => s + activityTotal(a), 0);
   const contingencyAmount = Math.round(totalDirectCosts * (contingencyPct / 100));
   const totalBudget = totalDirectCosts + contingencyAmount;
 
@@ -503,13 +508,11 @@ export default function ProjectWizardPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [existingBudgetLines]);
 
-  // Initialize budget when reaching budget step if empty
-  // Pré-remplissage automatique seulement quand la conversion depuis le FCFA est certaine
-  // (XOF ou EUR). Pour une autre devise, l'utilisateur saisit le taux puis charge le modèle.
+  // Étape budget vide : une ligne vierge par work package. Le modèle PAERID (montants d'un autre
+  // projet) n'est plus chargé d'office : il reste disponible via « Charger template PAERID ».
   useEffect(() => {
-    const fixed = fixedXofRate(currency);
-    if (step === 9 && budgetActivities.length === 0 && fixed) {
-      setBudgetActivities(buildDefaultBudgetFromWps(wps, fixed));
+    if (step === 9 && budgetActivities.length === 0) {
+      setBudgetActivities(getWpCodes().map(wc => emptyBudgetActivity(wc, 1)));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step]);

@@ -9,6 +9,7 @@ import StatCard from "@/components/shared/StatCard";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCohort, useCohortStartups, useCohortApplications } from "@/hooks/useCohortDetail";
 import { exportToCSV } from "@/lib/exportUtils";
+import AddStartupToCohort from "@/components/cohorts/AddStartupToCohort";
 
 const statusMap: Record<string, { label: string; color: "green" | "blue" | "amber" | "gray" }> = {
   active: { label: "Active", color: "green" },
@@ -118,7 +119,10 @@ export default function CohortDetailPage() {
       <div className="mb-6">
         <div className="flex items-center justify-between mb-3">
           <h3 className="font-display text-sm font-bold text-foreground">Entreprises de la cohorte</h3>
-          <GhButton variant="ghost" onClick={() => navigate("/app/entreprises")}>Voir tout →</GhButton>
+          <div className="flex items-center gap-2">
+            {id && <AddStartupToCohort cohortId={id} />}
+            <GhButton variant="ghost" onClick={() => navigate("/app/entreprises")}>Voir tout →</GhButton>
+          </div>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {loadingStartups ? (

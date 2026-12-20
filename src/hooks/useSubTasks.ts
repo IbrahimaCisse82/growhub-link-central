@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
 export interface SubTask {
   id: string;
@@ -58,6 +59,7 @@ export function useAddSubTask() {
       qc.invalidateQueries({ queryKey: ["sub-tasks"] });
       qc.invalidateQueries({ queryKey: ["sub-tasks-batch"] });
     },
+    onError: (e: Error) => toast.error(`Sous-tâche non enregistrée : ${e.message}`),
   });
 }
 
@@ -72,6 +74,7 @@ export function useToggleSubTask() {
       qc.invalidateQueries({ queryKey: ["sub-tasks"] });
       qc.invalidateQueries({ queryKey: ["sub-tasks-batch"] });
     },
+    onError: (e: Error) => toast.error(`Sous-tâche non enregistrée : ${e.message}`),
   });
 }
 
@@ -86,5 +89,6 @@ export function useDeleteSubTask() {
       qc.invalidateQueries({ queryKey: ["sub-tasks"] });
       qc.invalidateQueries({ queryKey: ["sub-tasks-batch"] });
     },
+    onError: (e: Error) => toast.error(`Sous-tâche non enregistrée : ${e.message}`),
   });
 }

@@ -1214,7 +1214,7 @@ export default function HrPage() {
             {canManageHr && <GhButton size="sm" variant="secondary" onClick={handleCloseMonth} disabled={isPeriodClosed}>
               {isPeriodClosed ? <Lock size={14} className="mr-1" /> : <Download size={14} className="mr-1" />} Clôturer le mois
             </GhButton>}
-            {canManageHr && <GhButton size="sm" onClick={() => setShowNew(true)} disabled={isPeriodClosed}>
+            {canManageHr && <GhButton size="sm" onClick={() => setShowNew(true)}>
               <Plus size={14} className="mr-1" /> Nouvel employé
             </GhButton>}
           </div>

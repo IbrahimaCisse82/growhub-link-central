@@ -51,7 +51,7 @@ export function useCreateTransaction(grantId: string) {
       const { error } = await supabase.from("grant_transactions").insert(payload);
       if (error) throw error;
     },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["grant_transactions", grantId] }); toast({ title: "Transaction créée" }); },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["grant_transactions", grantId] }); qc.invalidateQueries({ queryKey: ["grant_detail", grantId] }); qc.invalidateQueries({ queryKey: ["grants"] }); toast({ title: "Transaction créée" }); },
     onError: (e: Error) => toast({ title: "Erreur", description: e.message, variant: "destructive" }),
   });
 }
@@ -63,7 +63,7 @@ export function useUpdateTransaction(grantId: string) {
       const { error } = await supabase.from("grant_transactions").update(payload).eq("id", id);
       if (error) throw error;
     },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["grant_transactions", grantId] }); toast({ title: "Transaction modifiée" }); },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["grant_transactions", grantId] }); qc.invalidateQueries({ queryKey: ["grant_detail", grantId] }); qc.invalidateQueries({ queryKey: ["grants"] }); toast({ title: "Transaction modifiée" }); },
     onError: (e: Error) => toast({ title: "Erreur", description: e.message, variant: "destructive" }),
   });
 }
@@ -75,7 +75,7 @@ export function useDeleteTransaction(grantId: string) {
       const { error } = await supabase.from("grant_transactions").delete().eq("id", txId);
       if (error) throw error;
     },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["grant_transactions", grantId] }); toast({ title: "Transaction supprimée" }); },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["grant_transactions", grantId] }); qc.invalidateQueries({ queryKey: ["grant_detail", grantId] }); qc.invalidateQueries({ queryKey: ["grants"] }); toast({ title: "Transaction supprimée" }); },
     onError: (e: Error) => toast({ title: "Erreur", description: e.message, variant: "destructive" }),
   });
 }
@@ -155,7 +155,7 @@ export function useSaveDisbursement(grantId: string) {
         if (error) throw error;
       }
     },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["grant_disbursements", grantId] }); },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["grant_disbursements", grantId] }); qc.invalidateQueries({ queryKey: ["grant_detail", grantId] }); qc.invalidateQueries({ queryKey: ["grants"] }); },
     onError: (e: Error) => toast({ title: "Erreur", description: e.message, variant: "destructive" }),
   });
 }
@@ -169,7 +169,7 @@ export function useApproveDisbursement(grantId: string) {
       }).eq("id", id);
       if (error) throw error;
     },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["grant_disbursements", grantId] }); toast({ title: "Décaissement approuvé" }); },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["grant_disbursements", grantId] }); qc.invalidateQueries({ queryKey: ["grant_detail", grantId] }); qc.invalidateQueries({ queryKey: ["grants"] }); toast({ title: "Décaissement approuvé" }); },
     onError: (e: Error) => toast({ title: "Erreur", description: e.message, variant: "destructive" }),
   });
 }
@@ -183,7 +183,7 @@ export function useReceiveDisbursement(grantId: string) {
       }).eq("id", id);
       if (error) throw error;
     },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["grant_disbursements", grantId] }); toast({ title: "Réception confirmée" }); },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["grant_disbursements", grantId] }); qc.invalidateQueries({ queryKey: ["grant_detail", grantId] }); qc.invalidateQueries({ queryKey: ["grants"] }); toast({ title: "Réception confirmée" }); },
     onError: (e: Error) => toast({ title: "Erreur", description: e.message, variant: "destructive" }),
   });
 }
@@ -195,7 +195,7 @@ export function useDeleteDisbursement(grantId: string) {
       const { error } = await supabase.from("grant_disbursements").delete().eq("id", id);
       if (error) throw error;
     },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["grant_disbursements", grantId] }); toast({ title: "Décaissement supprimé" }); },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["grant_disbursements", grantId] }); qc.invalidateQueries({ queryKey: ["grant_detail", grantId] }); qc.invalidateQueries({ queryKey: ["grants"] }); toast({ title: "Décaissement supprimé" }); },
     onError: (e: Error) => toast({ title: "Erreur", description: e.message, variant: "destructive" }),
   });
 }
