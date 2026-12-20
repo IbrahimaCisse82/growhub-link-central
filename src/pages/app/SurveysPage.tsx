@@ -8,6 +8,7 @@ import EmptyState from "@/components/shared/EmptyState";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSurveys, useSurveyResponses, useAddSurvey, useDeleteSurvey } from "@/hooks/useSurveys";
 import { usePrograms } from "@/hooks/usePrograms";
+import SurveyAnswerForm from "@/components/surveys/SurveyAnswerForm";
 import { useAuth } from "@/hooks/useAuth";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -68,7 +69,15 @@ export default function SurveysPage() {
           <div className="lg:col-span-2">
             {selectedSurvey ? (
               <div className="bg-card border border-border rounded-xl p-5">
-                <div className="font-mono text-[10px] text-muted-foreground uppercase tracking-wider mb-3">Réponses ({responses?.length ?? 0})</div>
+                {(() => {
+                  const sv = surveys?.find(x => x.id === selectedSurvey);
+                  const answered = responses?.some(r => r.respondent_id === user?.id);
+                  if (!user || !sv?.is_active) return null;
+                  return answered
+                    ? <p className="mb-4 text-[12px] text-primary">✓ Vous avez répondu à cette enquête.</p>
+                    : <SurveyAnswerForm surveyId={sv.id} userId={user.id} />;
+                })()}
+                <div className="font-mono text-[10px] text-muted-foreground uppercase tracking-wider mb-3">{isAdmin ? "Réponses" : "Vos réponses"} ({responses?.length ?? 0})</div>
                 {avgRating && (
                   <div className="flex items-center gap-3 mb-4 p-3 bg-secondary rounded-lg">
                     <span className="text-2xl">⭐</span>

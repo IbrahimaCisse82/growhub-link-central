@@ -96,7 +96,13 @@ export default function GrantDetailPage() {
   if (!grant) return <div className="text-center py-12 text-muted-foreground">Grant introuvable</div>;
 
   const st = statusMap[grant.status] ?? statusMap.draft;
-  const pct = grant.amount_total > 0 ? Math.round(((grant.amount_disbursed ?? 0) / grant.amount_total) * 100) : 0;
+  // Décaissé = tranches effectivement reçues du bailleur ; dépensé = dépenses validées
+  // (amount_disbursed est alimenté par les transactions, ce n'est pas un décaissement).
+  const received = (disbursements ?? []).filter(d => d.status === "received")
+    .reduce((s, d) => s + Number(d.amount_received ?? d.amount_approved ?? d.amount_requested ?? 0), 0);
+  const spent = Number(grant.amount_disbursed ?? 0);
+  const pct = grant.amount_total > 0 ? Math.round((received / grant.amount_total) * 100) : 0;
+  const spentPct = grant.amount_total > 0 ? Math.round((spent / grant.amount_total) * 100) : 0;
   const totalPlanned = budgetLines?.reduce((s, b) => s + (b.amount_planned ?? 0), 0) ?? 0;
   const totalSpent = budgetLines?.reduce((s, b) => s + (b.amount_spent ?? 0), 0) ?? 0;
   const utilization = totalPlanned > 0 ? Math.round((totalSpent / totalPlanned) * 100) : 0;
@@ -171,9 +177,9 @@ export default function GrantDetailPage() {
       {/* KPIs */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5">
         <StatCard label="Montant total" value={`${money(grant.amount_total)}`} note={grantCur} color="blue" />
-        <StatCard label="Décaissé" value={`${money(grant.amount_disbursed ?? 0)}`} note={`${pct}% du total`} color="green" />
-        <StatCard label="Dépenses engagées" value={`${money(totalSpent)}`} note={`${budgetLines?.length ?? 0} lignes`} color="amber" />
-        <StatCard label="Consommation" value={`${utilization}%`} note={`${fmt(totalSpent)} / ${fmt(totalPlanned)}`} color={utilization > 80 ? "rose" : "purple"} />
+        <StatCard label="Décaissé (reçu)" value={`${money(received)}`} note={`${pct}% du total`} color="green" />
+        <StatCard label="Dépensé" value={`${money(spent)}`} note={received > 0 ? `${Math.round((spent / received) * 100)}% des fonds reçus` : "aucun fonds reçu"} color="amber" />
+        <StatCard label="Consommation" value={`${spentPct}%`} note={totalPlanned > 0 ? `lignes budgétaires : ${utilization}% (${fmt(totalSpent)} / ${fmt(totalPlanned)})` : "dépensé / montant total"} color={spentPct > 80 ? "rose" : "purple"} />
       </div>
 
       {/* Progress bar */}

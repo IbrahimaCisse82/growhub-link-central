@@ -14,6 +14,10 @@ const LABELS: Record<string, string> = {
   // Événements
   demo_day: "Demo day", workshop: "Atelier", networking: "Networking", hackathon: "Hackathon",
   committee: "Comité", webinar: "Webinaire", other: "Autre",
+  // Risques
+  open: "Ouvert", mitigated: "Atténué", resolved: "Résolu",
+  // Cap table (classes de parts)
+  common: "Ordinaires", preferred: "Préférentielles",
 };
 
 const STAGES: Record<string, string> = Object.fromEntries(STARTUP_STAGES.map((s) => [s.value, s.label]));

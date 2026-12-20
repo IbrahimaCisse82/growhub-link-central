@@ -119,18 +119,18 @@ function CourseEditorDialog({ open, onOpenChange, course }: { open: boolean; onO
         {!course ? null : (
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-2 border border-border rounded-lg px-3 py-2 bg-surface-2">
-              <div className="text-[12px] font-semibold text-foreground truncate">Course: {title || "Sans titre"}</div>
+              <div className="text-[12px] font-semibold text-foreground truncate">Cours : {title || "Sans titre"}</div>
               <button onClick={() => setIsPublished(v => !v)} className={`text-[11px] px-2 py-1 rounded-lg ${isPublished ? "bg-gh-green/15 text-gh-green" : "bg-muted text-muted-foreground"}`}>
-                {isPublished ? "Publish course" : "Draft content"}
+                {isPublished ? "Cours publié" : "Brouillon"}
               </button>
             </div>
 
             <div className="flex border-b border-border">
               {([
-                ["content", "Content"],
-                ["settings", "Settings"],
-                ["cohorts", "Cohorts"],
-                ["preview", "Preview"],
+                ["content", "Contenu"],
+                ["settings", "Paramètres"],
+                ["cohorts", "Cohortes"],
+                ["preview", "Aperçu"],
               ] as const).map(([key, label]) => (
                 <button
                   key={key}
@@ -154,7 +154,7 @@ function CourseEditorDialog({ open, onOpenChange, course }: { open: boolean; onO
                   <textarea value={description} onChange={e => setDescription(e.target.value)} className="w-full h-24 bg-card border border-border rounded-lg px-2.5 py-2 text-[12px] text-foreground resize-none" />
                 </div>
                 <div className="flex items-center gap-3">
-                  <label className="text-[11px] text-muted-foreground">Publie</label>
+                  <label className="text-[11px] text-muted-foreground">Publié</label>
                   <button onClick={() => setIsPublished(v => !v)} className={`w-10 h-5 rounded-full transition-colors relative ${isPublished ? "bg-primary" : "bg-border"}`}>
                     <div className={`w-4 h-4 rounded-full bg-white absolute top-0.5 transition-transform ${isPublished ? "translate-x-5" : "translate-x-0.5"}`} />
                   </button>
@@ -162,15 +162,15 @@ function CourseEditorDialog({ open, onOpenChange, course }: { open: boolean; onO
                 <div className="space-y-2">
                   <label className="text-[10px] font-mono text-muted-foreground uppercase">Niveau</label>
                   <select className="w-full bg-card border border-border rounded-lg px-2.5 py-2 text-[12px] text-foreground">
-                    <option value="beginner">Debutant</option>
-                    <option value="intermediate">Intermediaire</option>
-                    <option value="advanced">Avance</option>
+                    <option value="beginner">Débutant</option>
+                    <option value="intermediate">Intermédiaire</option>
+                    <option value="advanced">Avancé</option>
                   </select>
                 </div>
               </div>
             ) : editorTab === "cohorts" ? (
               <div className="border border-border rounded-lg p-4 bg-surface-2 space-y-3">
-                <div className="text-[11px] font-medium text-foreground mb-2">Cohortes associees</div>
+                <div className="text-[11px] font-medium text-foreground mb-2">Cohortes associées</div>
                 <div className="space-y-2">
                   {["Cohorte 2025-A", "Cohorte 2025-B"].map(c => (
                     <label key={c} className="flex items-center gap-2 text-[12px] text-foreground cursor-pointer hover:bg-secondary/50 px-2 py-1.5 rounded-lg">
@@ -203,7 +203,7 @@ function CourseEditorDialog({ open, onOpenChange, course }: { open: boolean; onO
                 <div className="border border-border rounded-lg p-3 bg-surface-2 space-y-3">
                   <input value={title} onChange={(e) => setTitle(e.target.value)} className="w-full bg-card border border-border rounded-lg px-2.5 py-2 text-[12px] text-foreground" placeholder="Titre du cours" />
                   <textarea value={description} onChange={(e) => setDescription(e.target.value)} className="w-full h-20 bg-card border border-border rounded-lg px-2.5 py-2 text-[12px] text-foreground resize-none" placeholder="Description" />
-                  <div className="text-[10px] font-mono text-muted-foreground uppercase">Units</div>
+                  <div className="text-[10px] font-mono text-muted-foreground uppercase">Unités</div>
                   <div className="space-y-1.5 max-h-[380px] overflow-y-auto pr-1">
                     {draftModules.map((m, idx) => (
                       <button
@@ -229,7 +229,7 @@ function CourseEditorDialog({ open, onOpenChange, course }: { open: boolean; onO
 
                 <div className="border border-border rounded-lg p-3 bg-surface-2 space-y-3">
                   {!selectedModule ? (
-                    <div className="text-[12px] text-muted-foreground text-center py-16">Sélectionne une unité à éditer</div>
+                    <div className="text-[12px] text-muted-foreground text-center py-16">Sélectionnez une unité à modifier</div>
                   ) : (
                     <>
                       <div className="text-[12px] font-semibold text-foreground">Edit section</div>
@@ -237,13 +237,13 @@ function CourseEditorDialog({ open, onOpenChange, course }: { open: boolean; onO
                         value={selectedModule.title ?? ""}
                         onChange={(e) => setDraftModules(prev => prev.map((it, i) => i === selectedModuleIdx ? { ...it, title: e.target.value } : it))}
                         className="w-full bg-card border border-border rounded-lg px-2.5 py-2 text-[12px] text-foreground"
-                        placeholder="Section title"
+                        placeholder="Titre de l'unité"
                       />
                       <textarea
                         value={selectedModule.content ?? ""}
                         onChange={(e) => setDraftModules(prev => prev.map((it, i) => i === selectedModuleIdx ? { ...it, content: e.target.value } : it))}
                         className="w-full h-44 bg-card border border-border rounded-lg px-2.5 py-2 text-[12px] text-foreground resize-none"
-                        placeholder="Notes / Resources"
+                        placeholder="Notes / ressources"
                       />
                       <div className="flex gap-1">
                         <GhButton variant="ghost" size="sm" onClick={() => setDraftModules(prev => {
@@ -252,14 +252,14 @@ function CourseEditorDialog({ open, onOpenChange, course }: { open: boolean; onO
                           [copy[selectedModuleIdx - 1], copy[selectedModuleIdx]] = [copy[selectedModuleIdx], copy[selectedModuleIdx - 1]];
                           setSelectedModuleIdx(selectedModuleIdx - 1);
                           return copy;
-                        })}>↑ Move</GhButton>
+                        })}>↑ Monter</GhButton>
                         <GhButton variant="ghost" size="sm" onClick={() => setDraftModules(prev => {
                           if (selectedModuleIdx === prev.length - 1) return prev;
                           const copy = [...prev];
                           [copy[selectedModuleIdx], copy[selectedModuleIdx + 1]] = [copy[selectedModuleIdx + 1], copy[selectedModuleIdx]];
                           setSelectedModuleIdx(selectedModuleIdx + 1);
                           return copy;
-                        })}>↓ Move</GhButton>
+                        })}>↓ Descendre</GhButton>
                         <GhButton variant="ghost" size="sm" onClick={() => {
                           removeModule.mutate(String(selectedModule.id));
                           setDraftModules(prev => {
@@ -267,7 +267,7 @@ function CourseEditorDialog({ open, onOpenChange, course }: { open: boolean; onO
                             setSelectedModuleIdx(Math.max(0, Math.min(selectedModuleIdx, next.length - 1)));
                             return next;
                           });
-                        }}>Delete</GhButton>
+                        }}>Supprimer</GhButton>
                       </div>
                     </>
                   )}

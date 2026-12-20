@@ -10,7 +10,7 @@ import { fr } from "date-fns/locale";
 import { useTranslation, LOCALE_LABELS, LOCALE_FLAGS, type Locale } from "@/lib/i18n";
 import { LayoutGrid, LogOut, Settings as SettingsIcon, User as UserIcon } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
-import { isLightPersona } from "./navConfig";
+import { isLightPersona, useNavGroups } from "./navConfig";
 import OfflineIndicator from "@/components/shared/OfflineIndicator";
 
 const pageTitles: Record<string, string> = {
@@ -51,7 +51,17 @@ export default function AppTopbar({ onToggleSidebar, showMenuButton, showHomeBut
   const location = useLocation();
   const navigate = useNavigate();
   const [searchOpen, setSearchOpen] = useState(false);
-  const title = pageTitles[location.pathname] || "Dashboard";
+  const navGroups = useNavGroups();
+  // Titre : table explicite, sinon le module du menu dont le chemin est le plus long préfixe
+  // de l'adresse (ex. /app/jalons → « Jalons », /app/comptabilite/ecritures → « Écritures »).
+  const title = (() => {
+    if (pageTitles[location.pathname]) return pageTitles[location.pathname];
+    const entries = navGroups.flatMap(g => g.items.flatMap(it => [{ path: it.path, label: it.label }, ...(it.children ?? [])]));
+    const match = entries
+      .filter(e => location.pathname === e.path || location.pathname.startsWith(e.path + "/"))
+      .sort((a, b) => b.path.length - a.path.length)[0];
+    return match?.label ?? "GrowHub";
+  })();
   const { data: notifications } = useNotifications();
   const { data: unreadCount } = useUnreadCount();
   const markRead = useMarkNotificationRead();

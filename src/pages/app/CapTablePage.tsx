@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { statusLabel } from "@/lib/statusLabels";
 import { motion } from "framer-motion";
 import { Plus, Trash2, PieChart as PieIcon, TrendingUp } from "lucide-react";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from "recharts";
@@ -150,7 +151,7 @@ export default function CapTablePage() {
                   <tr key={e.id} className="border-b border-border/40 hover:bg-surface-2">
                     <td className="py-2 pr-4 text-foreground">{e.holder_name}</td>
                     <td className="py-2 pr-4"><Pill color="blue">{HOLDER_LABELS[e.holder_type]}</Pill></td>
-                    <td className="py-2 pr-4 text-muted-foreground">{e.share_class}</td>
+                    <td className="py-2 pr-4 text-muted-foreground">{statusLabel(e.share_class)}</td>
                     <td className="py-2 pr-4 text-right font-mono">{new Intl.NumberFormat("fr-FR").format(Number(e.shares))}</td>
                     <td className="py-2 pr-4 text-right font-mono font-bold text-gh-blue">{Number(e.ownership_pct ?? 0).toFixed(2)}%</td>
                     <td className="py-2 text-xs text-muted-foreground">{e.vesting_months ? `${e.vesting_months}m / cliff ${e.cliff_months}m` : "—"}</td>

@@ -81,7 +81,7 @@ export default function CreateGrantDialog({ children }: { children: React.ReactN
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent className="bg-card border-border max-w-2xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader><DialogTitle className="font-display">Nouveau projet — Convention de subvention</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle className="font-display">Nouvelle subvention — convention de financement</DialogTitle></DialogHeader>
         <form onSubmit={(e) => { e.preventDefault(); create.mutate(); }} className="space-y-4">
           <div className="space-y-2">
             <label className="text-sm font-medium text-foreground">Projet associé</label>
@@ -97,7 +97,7 @@ export default function CreateGrantDialog({ children }: { children: React.ReactN
             <div className="space-y-2"><label className="text-sm font-medium text-foreground">Code *</label><input value={code} onChange={e => setCode(e.target.value)} required className={inputCls} placeholder="GRT-001" /></div>
           </div>
           <div className="space-y-2">
-            <label className="text-sm font-medium text-foreground">Titre du projet *</label>
+            <label className="text-sm font-medium text-foreground">Intitulé de la subvention *</label>
             <input value={name} onChange={e => setName(e.target.value)} required className={inputCls} />
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -150,7 +150,7 @@ export default function CreateGrantDialog({ children }: { children: React.ReactN
             <div className="space-y-2"><label className="text-sm font-medium text-foreground">Date fin</label><input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} className={inputCls} /></div>
           </div>
           <button type="submit" disabled={create.isPending} className="w-full h-10 rounded-lg bg-primary text-primary-foreground font-semibold text-sm hover:brightness-110 transition-all disabled:opacity-50">
-            {create.isPending ? "Création…" : "Créer le projet"}
+            {create.isPending ? "Création…" : "Créer la subvention"}
           </button>
         </form>
       </DialogContent>

@@ -196,7 +196,7 @@ export const PERSONA_ALLOWED_PATHS: Record<string, string[] | null> = {
     "/app/accueil", "/app/dashboard", "/app/activites",
     "/app/entreprises", "/app/cohortes",
     "/app/coaching", "/app/rdv", "/app/mentors",
-    "/app/lms", "/app/enquetes", "/app/ressources",
+    "/app/lms", "/app/enquetes", "/app/collecte-donnees", "/app/ressources",
     "/app/marketplace", "/app/evenements", "/app/messagerie",
     "/app/parametres/securite",
   ],

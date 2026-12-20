@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { stageLabel } from "@/lib/statusLabels";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -284,7 +285,7 @@ export default function MatchingPage() {
               2. Mentors recommandés pour <span className="text-primary">{currentStartup.name}</span>
             </h3>
             <Pill color="blue">{currentStartup.sector ?? "—"}</Pill>
-            <Pill color="amber">{currentStartup.stage ?? "—"}</Pill>
+            <Pill color="amber">{stageLabel(currentStartup.stage)}</Pill>
           </div>
 
           {matchResults.length === 0 ? (

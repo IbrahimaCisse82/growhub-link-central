@@ -134,7 +134,7 @@ export default function EditGrantDialog({ grant, children, open: controlledOpen,
               </select>
             </div>
           </div>
-          <div className="space-y-2"><label className="text-sm font-medium text-foreground">Titre du projet *</label><input value={name} onChange={e => setName(e.target.value)} required className={inputCls} /></div>
+          <div className="space-y-2"><label className="text-sm font-medium text-foreground">Intitulé de la subvention *</label><input value={name} onChange={e => setName(e.target.value)} required className={inputCls} /></div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2"><label className="text-sm font-medium text-foreground">Code *</label><input value={code} onChange={e => setCode(e.target.value)} required className={inputCls} /></div>
             <div className="space-y-2"><label className="text-sm font-medium text-foreground">Version</label><input value={version} onChange={e => setVersion(e.target.value)} className={inputCls} placeholder="v1.0" /></div>

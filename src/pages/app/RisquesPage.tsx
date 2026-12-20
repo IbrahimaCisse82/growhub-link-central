@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { statusLabel } from "@/lib/statusLabels";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import SectionHeader from "@/components/shared/SectionHeader";
 import GhCard from "@/components/shared/GhCard";
@@ -85,7 +86,7 @@ export default function RisquesPage() {
                         <td className="px-3.5 py-2.5 border-b border-border font-mono text-foreground">{(r as any).impact ?? 3}/5</td>
                         <td className="px-3.5 py-2.5 border-b border-border font-mono text-foreground">{(r as any).probability ?? 3}/5</td>
                         <td className="px-3.5 py-2.5 border-b border-border"><Pill color={lv.color}>{lv.label}</Pill></td>
-                        <td className="px-3.5 py-2.5 border-b border-border"><Pill color={statusColor as any}>{r.status ?? "open"}</Pill></td>
+                        <td className="px-3.5 py-2.5 border-b border-border"><Pill color={statusColor as any}>{statusLabel(r.status ?? "open")}</Pill></td>
                         <td className="px-3.5 py-2.5 border-b border-border text-muted-foreground text-[11px] max-w-[200px] truncate">{r.mitigation ?? "—"}</td>
                         <td className="px-3.5 py-2.5 border-b border-border">
                           <Select value={r.status ?? "open"} onValueChange={(v) => updateStatus.mutate({ id: r.id, status: v })}>

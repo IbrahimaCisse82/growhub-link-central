@@ -9,6 +9,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { SECTORS, STARTUP_STAGES } from "@/lib/sectors";
+import { useCohorts } from "@/hooks/useCohorts";
 
 interface Props {
   open: boolean;
@@ -19,6 +20,7 @@ interface Props {
 export default function EditStartupDialog({ open, onOpenChange, startup }: Props) {
   const qc = useQueryClient();
   const [form, setForm] = useState<any>({});
+  const { data: cohorts } = useCohorts();
 
   useEffect(() => {
     if (startup) setForm({ ...startup });
@@ -30,6 +32,7 @@ export default function EditStartupDialog({ open, onOpenChange, startup }: Props
         name: form.name,
         sector: form.sector || null,
         stage: form.stage || null,
+        cohort_id: form.cohort_id || null,
         city: form.city || null,
         country: form.country || null,
         description: form.description || null,
@@ -88,6 +91,16 @@ export default function EditStartupDialog({ open, onOpenChange, startup }: Props
               <SelectTrigger><SelectValue placeholder="Choisir un stade" /></SelectTrigger>
               <SelectContent>
                 {STARTUP_STAGES.map((s) => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <Label>Cohorte</Label>
+            <Select value={form.cohort_id || "none"} onValueChange={(v) => setForm({ ...form, cohort_id: v === "none" ? null : v })}>
+              <SelectTrigger><SelectValue placeholder="Aucune cohorte" /></SelectTrigger>
+              <SelectContent className="max-h-[280px]">
+                <SelectItem value="none">Aucune cohorte</SelectItem>
+                {(cohorts ?? []).map((c: { id: string; name: string }) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>

@@ -2,7 +2,8 @@ import { useState, useRef } from "react";
 import { useGrantCurrency } from "@/components/grants/GrantCurrencyContext";
 import { useAuth } from "@/hooks/useAuth";
 import { useGrantTransactions, useDeleteTransaction, type GrantTransaction } from "@/hooks/useGrantDetail";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { fixedXofRate } from "@/lib/currency";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -37,7 +38,7 @@ function ApprovalActions({ tx, grantId }: { tx: GrantTransaction; grantId: strin
       const { error } = await supabase.from("grant_transactions").update({ approval_status: newStatus, approved_at: newStatus === "approved" ? new Date().toISOString() : null } as any).eq("id", tx.id);
       if (error) throw error;
     },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["grant_transactions", grantId] }); toast({ title: "✓ Statut mis à jour" }); },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["grant_transactions", grantId] }); qc.invalidateQueries({ queryKey: ["grant_detail", grantId] }); qc.invalidateQueries({ queryKey: ["grants"] }); toast({ title: "✓ Statut mis à jour" }); },
   });
 
   if (status === "draft") return <button onClick={() => update.mutate("submitted")} className="text-[10px] text-amber-600 hover:underline">Soumettre</button>;
@@ -176,6 +177,16 @@ function TransactionFormDialog({ open, onOpenChange, grantId, grantCode, editDat
   const [exchangeRate, setExchangeRate] = useState("1");
   const [amountLocal, setAmountLocal] = useState("");
   const isEdit = !!editData;
+  // Taux par défaut d'une nouvelle dépense : celui de la convention, sinon la parité fixe
+  // (655,957 pour l'euro, 1 pour le FCFA). Avant : 1, donc 2,6 M FCFA devenaient 2,6 M EUR.
+  const { data: grantRate } = useQuery({
+    queryKey: ["grant-rate", grantId],
+    queryFn: async () => {
+      const { data } = await supabase.from("grants").select("taux_change").eq("id", grantId).maybeSingle();
+      return Number((data as { taux_change?: number | null } | null)?.taux_change) || null;
+    },
+  });
+  const defaultRate = String(grantRate ?? fixedXofRate(cur) ?? 1);
 
   const handleOpenChange = (o: boolean) => {
     if (o && editData) {
@@ -189,7 +200,7 @@ function TransactionFormDialog({ open, onOpenChange, grantId, grantCode, editDat
     } else if (o) {
       setLabel(""); setAmount(""); setDate(new Date().toISOString().slice(0, 10));
       setBudgetCode(""); setVendor(""); setReference(""); setDescription(""); setCategory(""); setReceiptUrl(null);
-      setExchangeRate("1"); setAmountLocal("");
+      setExchangeRate(defaultRate); setAmountLocal("");
     }
     onOpenChange(o);
   };
@@ -229,7 +240,7 @@ function TransactionFormDialog({ open, onOpenChange, grantId, grantCode, editDat
         if (error) throw error;
       }
     },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["grant_transactions", grantId] }); onOpenChange(false); toast({ title: isEdit ? "Transaction modifiée" : "Transaction créée" }); },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["grant_transactions", grantId] }); qc.invalidateQueries({ queryKey: ["grant_detail", grantId] }); qc.invalidateQueries({ queryKey: ["grants"] }); onOpenChange(false); toast({ title: isEdit ? "Transaction modifiée" : "Transaction créée" }); },
     onError: (e: Error) => toast({ title: "Erreur", description: e.message, variant: "destructive" }),
   });
 
