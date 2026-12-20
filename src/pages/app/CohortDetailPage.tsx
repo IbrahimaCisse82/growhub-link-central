@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useCohort, useCohortStartups, useCohortApplications } from "@/hooks/useCohortDetail";
 import { exportToCSV } from "@/lib/exportUtils";
 import AddStartupToCohort from "@/components/cohorts/AddStartupToCohort";
+import { stageLabel } from "@/lib/statusLabels";
 
 const statusMap: Record<string, { label: string; color: "green" | "blue" | "amber" | "gray" }> = {
   active: { label: "Active", color: "green" },
@@ -139,7 +140,7 @@ export default function CohortDetailPage() {
                   {s.score != null && <div className="mt-2 font-mono text-sm text-primary">{s.score}/100</div>}
                 </div>
                 <div className="px-4 py-2 bg-secondary border-t border-border flex justify-between items-center">
-                  <Pill color={s.stage === "croissance" || s.stage === "scale" ? "green" : "amber"}>{s.stage ?? "—"}</Pill>
+                  <Pill color={s.stage === "croissance" || s.stage === "scale" ? "green" : "amber"}>{stageLabel(s.stage)}</Pill>
                   <GhButton variant="ghost">→</GhButton>
                 </div>
               </div>

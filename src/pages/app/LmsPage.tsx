@@ -232,7 +232,7 @@ function CourseEditorDialog({ open, onOpenChange, course }: { open: boolean; onO
                     <div className="text-[12px] text-muted-foreground text-center py-16">Sélectionnez une unité à modifier</div>
                   ) : (
                     <>
-                      <div className="text-[12px] font-semibold text-foreground">Edit section</div>
+                      <div className="text-[12px] font-semibold text-foreground">Modifier l'unité</div>
                       <input
                         value={selectedModule.title ?? ""}
                         onChange={(e) => setDraftModules(prev => prev.map((it, i) => i === selectedModuleIdx ? { ...it, title: e.target.value } : it))}
