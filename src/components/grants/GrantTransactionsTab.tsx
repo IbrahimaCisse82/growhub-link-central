@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useGrantCurrency } from "@/components/grants/GrantCurrencyContext";
 import { useAuth } from "@/hooks/useAuth";
 import { useGrantTransactions, useDeleteTransaction, type GrantTransaction } from "@/hooks/useGrantDetail";
@@ -187,6 +187,11 @@ function TransactionFormDialog({ open, onOpenChange, grantId, grantCode, editDat
     },
   });
   const defaultRate = String(grantRate ?? fixedXofRate(cur) ?? 1);
+  // Le dialogue est ouvert par le parent (open = true) : on applique le taux par défaut à
+  // l'ouverture d'une nouvelle dépense, et dès que le taux de la convention est chargé.
+  useEffect(() => {
+    if (open && !editData) setExchangeRate(defaultRate);
+  }, [open, editData, defaultRate]);
 
   const handleOpenChange = (o: boolean) => {
     if (o && editData) {
