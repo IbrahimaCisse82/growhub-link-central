@@ -169,12 +169,13 @@ SELECT pg_temp.step('P2', 'Le mentor ne peut pas planifier avec une entreprise q
   $q$INSERT INTO public.coaching_sessions (mentor_id, startup_id, title, scheduled_at)
      SELECT {M}, id, 'E2E intrusion', now() FROM public.startups WHERE id <> {#startup_e} LIMIT 1$q$);
 -- Si le mentor n'a pas pu créer la session, le coordinateur la crée pour que le parcours continue.
-DO $$ BEGIN
+DO $$ DECLARE sid uuid; BEGIN
   IF NOT EXISTS (SELECT 1 FROM _ids WHERE k = 'session') THEN
-    INSERT INTO _ids SELECT 'session', id FROM (
-      INSERT INTO public.coaching_sessions (mentor_id, startup_id, title, scheduled_at, status)
-      SELECT (SELECT uid FROM _p WHERE name='M'), (SELECT v FROM _ids WHERE k='startup_e'), 'E2E Plan de trésorerie', now() + interval '7 days', 'planned'
-      RETURNING id) s;
+    INSERT INTO public.coaching_sessions (mentor_id, startup_id, title, scheduled_at, status)
+    VALUES ((SELECT uid FROM _p WHERE name = 'M'), (SELECT v FROM _ids WHERE k = 'startup_e'),
+            'E2E Plan de trésorerie', now() + interval '7 days', 'planned')
+    RETURNING id INTO sid;
+    INSERT INTO _ids VALUES ('session', sid);
   END IF;
 END $$;
 SELECT pg_temp.step('P2', 'L''entrepreneur voit la session prévue', 'E', 'lit>0',
