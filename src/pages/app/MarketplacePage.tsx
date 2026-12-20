@@ -168,7 +168,7 @@ export default function MarketplacePage() {
                       </div>
                     </td>
                     <td className="px-3.5 py-2.5 border-b border-border"><Pill color={pill(s.sector, sectorColor)}>{s.sector ?? "—"}</Pill></td>
-                    <td className="px-3.5 py-2.5 border-b border-border"><Pill color={pill(s.stage, stageColor)}>{s.stage ?? "—"}</Pill></td>
+                    <td className="px-3.5 py-2.5 border-b border-border"><Pill color={pill(s.stage, stageColor)}>{s.stage ? stageLabel(s.stage) : "—"}</Pill></td>
                     <td className="px-3.5 py-2.5 border-b border-border font-mono text-foreground">{s.cohorts?.name ?? "—"}</td>
                     <td className="px-3.5 py-2.5 border-b border-border font-mono text-primary">{s.score != null ? `${s.score}/100` : "—"}</td>
                     <td className="px-3.5 py-2.5 border-b border-border text-foreground">{s.country ?? "—"}</td>
