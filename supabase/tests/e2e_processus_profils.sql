@@ -270,24 +270,26 @@ SELECT pg_temp.step('P3', 'Le coordinateur approuve la dépense', 'C', 'passe',
   $q$UPDATE public.grant_transactions SET approval_status = 'approved', approved_by = {C}, approved_at = now() WHERE id = {#tx}$q$);
 SELECT pg_temp.step('P3', 'Le chef de projet rédige le rapport narratif au bailleur', 'PM', 'passe',
   $q$INSERT INTO public.donor_report_versions (grant_id, template, period_label, narrative, created_by, status)
-     VALUES ({#grant}, 'standard', 'T1 2027', 'Formation de 40 apiculteurs', {PM}, 'draft') RETURNING id$q$, 'report');
+     VALUES ({#grant}, 'standard', 'T1 2027', '{"resume": "Formation de 40 apiculteurs"}', {PM}, 'draft') RETURNING id$q$, 'report');
 SELECT pg_temp.step('P3', 'Le bailleur lit le rapport', 'F', 'lit>0',
   $q$SELECT 1 FROM public.donor_report_versions WHERE id = {#report}$q$);
 SELECT pg_temp.step('P3', 'Le bailleur ne réécrit pas le rapport du chef de projet', 'F', 'refus',
-  $q$UPDATE public.donor_report_versions SET narrative = 'réécrit par le bailleur' WHERE id = {#report}$q$);
+  $q$UPDATE public.donor_report_versions SET narrative = '{"resume": "réécrit par le bailleur"}' WHERE id = {#report}$q$);
+SELECT pg_temp.step('P3', 'Le chef de projet définit un indicateur', 'PM', 'passe',
+  $q$INSERT INTO public.project_indicators (project_id, name, unit, baseline_value, target_value) VALUES ({#project}, 'E2E Apiculteurs formés', 'nombre', 0, 40) RETURNING id$q$, 'indicator');
 SELECT pg_temp.step('P3', 'Le chef de projet saisit une mesure de suivi-évaluation', 'PM', 'passe',
-  $q$INSERT INTO public.me_measurements (project_id, phase, measured_value, created_by) VALUES ({#project}, 'baseline', 12, {PM}) RETURNING id$q$);
+  $q$INSERT INTO public.me_measurements (project_id, project_indicator_id, phase, measured_value, created_by) VALUES ({#project}, {#indicator}, 'baseline', 12, {PM}) RETURNING id$q$);
 SELECT pg_temp.step('P3', 'Une entreprise ne saisit pas de mesure sur un projet', 'E2', 'refus',
-  $q$INSERT INTO public.me_measurements (project_id, phase, measured_value, created_by) VALUES ({#project}, 'baseline', 99, {E2})$q$);
+  $q$INSERT INTO public.me_measurements (project_id, project_indicator_id, phase, measured_value, created_by) VALUES ({#project}, {#indicator}, 'baseline', 99, {E2})$q$);
 SELECT pg_temp.step('P3', 'Le bailleur ne saisit pas de mesure', 'F', 'refus',
-  $q$INSERT INTO public.me_measurements (project_id, phase, measured_value, created_by) VALUES ({#project}, 'midline', 99, {F})$q$);
+  $q$INSERT INTO public.me_measurements (project_id, project_indicator_id, phase, measured_value, created_by) VALUES ({#project}, {#indicator}, 'midline', 99, {F})$q$);
 
 -- ═══ P4 — Gestion interne (staff) ════════════════════════════════════════════════
 SELECT pg_temp.step('P4', 'Le staff crée un client', 'S', 'passe',
-  $q$INSERT INTO public.crm_contreparties (name, party_type, is_client, created_by) VALUES ('E2E Client Ndiaye', 'entreprise', true, {S}) RETURNING id$q$, 'client');
+  $q$INSERT INTO public.crm_contreparties (name, party_type, is_client, created_by) VALUES ('E2E Client Ndiaye', 'client', true, {S}) RETURNING id$q$, 'client');
 SELECT pg_temp.step('P4', 'Le staff émet une facture', 'S', 'passe',
   $q$INSERT INTO public.crm_invoices (invoice_number, direction, contrepartie_id, currency, subtotal, tax_rate, tax_amount, total, status, created_by)
-     VALUES ('FAC-E2E-001', 'sale', {#client}, 'XOF', 300000, 18, 54000, 354000, 'brouillon', {S}) RETURNING id$q$, 'invoice');
+     VALUES ('FAC-E2E-001', 'emise', {#client}, 'XOF', 300000, 18, 54000, 354000, 'brouillon', {S}) RETURNING id$q$, 'invoice');
 SELECT pg_temp.step('P4', 'Le staff ajoute la ligne de facture', 'S', 'passe',
   $q$INSERT INTO public.crm_invoice_lines (invoice_id, description, quantity, unit_price, tax_rate) VALUES ({#invoice}, 'Accompagnement', 2, 150000, 18) RETURNING id$q$);
 SELECT pg_temp.step('P4', 'Le staff envoie la facture', 'S', 'passe',
