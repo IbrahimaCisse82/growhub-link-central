@@ -28,6 +28,7 @@ const DESCRIPTIONS: Record<string, string> = {
   "/app/rdv": "Créneaux et prises de rendez-vous",
   "/app/lms": "Formations en ligne et suivi des inscrits",
   "/app/enquetes": "Enquêtes de satisfaction et retours",
+  "/app/appels": "Programmes ouverts et suivi de vos candidatures",
   "/app/collecte-donnees": "Formulaires de suivi des entreprises",
   "/app/grants": "Conventions, tranches et dépenses",
   "/app/grants-analytics": "Budget, décaissé et dépensé consolidés",
