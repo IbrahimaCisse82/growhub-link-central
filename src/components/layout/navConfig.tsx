@@ -7,7 +7,7 @@ import {
   AlertTriangle, FileText, Settings as SettingsIcon, Filter, Triangle, CircleDot, GraduationCap,
   Users, Link2, Headphones, CalendarDays, BookOpen, ClipboardList, BarChart3, DollarSign,
   PieChart, Wallet, Store, Handshake, Diamond, MessageCircle, FolderOpen, LineChart,
-  FileBarChart, Zap, LogOut, Globe, UserCog, Receipt, ShoppingCart, Target, Upload, ShieldCheck, FileLock2, Eye, Smartphone, HeartPulse, KeyRound, Calculator, ChevronDown, type LucideIcon, Trash2 } from "lucide-react";
+  FileBarChart, Zap, LogOut, Globe, UserCog, Receipt, ShoppingCart, Target, Upload, ShieldCheck, FileLock2, Eye, Smartphone, HeartPulse, KeyRound, Calculator, ChevronDown, type LucideIcon, Trash2, Megaphone } from "lucide-react";
 
 /**
  * Définition unique de la navigation : utilisée par le menu latéral et par l'accueil en tuiles,
@@ -55,6 +55,7 @@ export function useNavGroups() {
       label: t("nav.acceleration"),
       items: [
         { label: t("nav.applications"), icon: FileText, path: "/app/candidatures", badgeKey: "pendingApps", badgeType: "alert" },
+        { label: t("nav.openCalls"), icon: Megaphone, path: "/app/appels" },
         { label: t("nav.funnelBuilder"), icon: Filter, path: "/app/funnel-builder" },
         { label: t("nav.startups"), icon: Triangle, path: "/app/entreprises", badgeKey: "startups" },
         { label: t("nav.cohorts"), icon: CircleDot, path: "/app/cohortes", badgeKey: "activeCohorts" },
@@ -194,7 +195,7 @@ export const PERSONA_ALLOWED_PATHS: Record<string, string[] | null> = {
   ],
   entrepreneur: [
     "/app/accueil", "/app/dashboard", "/app/activites",
-    "/app/entreprises", "/app/cohortes",
+    "/app/appels", "/app/entreprises", "/app/cohortes",
     "/app/coaching", "/app/rdv", "/app/mentors",
     "/app/lms", "/app/enquetes", "/app/collecte-donnees", "/app/ressources",
     "/app/marketplace", "/app/evenements", "/app/messagerie",

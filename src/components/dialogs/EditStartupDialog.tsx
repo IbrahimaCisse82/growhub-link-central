@@ -10,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { SECTORS, STARTUP_STAGES } from "@/lib/sectors";
 import { useCohorts } from "@/hooks/useCohorts";
+import { useAuth } from "@/hooks/useAuth";
 
 interface Props {
   open: boolean;
@@ -21,6 +22,9 @@ export default function EditStartupDialog({ open, onOpenChange, startup }: Props
   const qc = useQueryClient();
   const [form, setForm] = useState<any>({});
   const { data: cohorts } = useCohorts();
+  const { isAdmin, roles } = useAuth();
+  // La cohorte est attribuée par l'équipe du programme, pas par l'entreprise elle-même.
+  const canSetCohort = isAdmin || roles.includes("coordinator");
 
   useEffect(() => {
     if (startup) setForm({ ...startup });
@@ -32,7 +36,7 @@ export default function EditStartupDialog({ open, onOpenChange, startup }: Props
         name: form.name,
         sector: form.sector || null,
         stage: form.stage || null,
-        cohort_id: form.cohort_id || null,
+        ...(canSetCohort ? { cohort_id: form.cohort_id || null } : {}),
         city: form.city || null,
         country: form.country || null,
         description: form.description || null,
@@ -94,7 +98,7 @@ export default function EditStartupDialog({ open, onOpenChange, startup }: Props
               </SelectContent>
             </Select>
           </div>
-          <div>
+          {canSetCohort && <div>
             <Label>Cohorte</Label>
             <Select value={form.cohort_id || "none"} onValueChange={(v) => setForm({ ...form, cohort_id: v === "none" ? null : v })}>
               <SelectTrigger><SelectValue placeholder="Aucune cohorte" /></SelectTrigger>
@@ -103,7 +107,7 @@ export default function EditStartupDialog({ open, onOpenChange, startup }: Props
                 {(cohorts ?? []).map((c: { id: string; name: string }) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
               </SelectContent>
             </Select>
-          </div>
+          </div>}
           <div>
             <Label>Site web</Label>
             <Input value={form.website || ""} onChange={(e) => setForm({ ...form, website: e.target.value })} placeholder="https://" />

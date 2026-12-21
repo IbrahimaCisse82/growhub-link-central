@@ -62,6 +62,7 @@ const ProfilePage = lazyWithReload(() => import("@/pages/app/ProfilePage"));
 const ActivitesPage = lazyWithReload(() => import("@/pages/app/ActivitesPage"));
 const PartnersPage = lazyWithReload(() => import("@/pages/app/PartnersPage"));
 const SurveysPage = lazyWithReload(() => import("@/pages/app/SurveysPage"));
+const AppelsCandidaturesPage = lazyWithReload(() => import("@/pages/app/AppelsCandidaturesPage"));
 const AlumniPage = lazyWithReload(() => import("@/pages/app/AlumniPage"));
 const DataCollectionPage = lazyWithReload(() => import("@/pages/app/DataCollectionPage"));
 const WebhooksPage = lazyWithReload(() => import("@/pages/app/WebhooksPage"));
@@ -151,6 +152,7 @@ const App = () => (
                 <Route path="entreprises" element={<StartupsPage />} />
                 <Route path="entreprises/:id" element={<StartupDetailPage />} />
                 <Route path="candidatures" element={<CandidaturesPage />} />
+                <Route path="appels" element={<AppelsCandidaturesPage />} />
                 <Route path="mentors" element={<MentorsPage />} />
                 <Route path="coaching" element={<CoachingPage />} />
                 <Route path="rdv" element={<SchedulingPage />} />
