@@ -16,6 +16,7 @@ export default function CreateSessionDialog({ children }: { children: React.Reac
   const [mentorId, setMentorId] = useState("");
   const [scheduledAt, setScheduledAt] = useState("");
   const [duration, setDuration] = useState("60");
+  const [meetingUrl, setMeetingUrl] = useState("");
   const qc = useQueryClient();
   const { data: startups } = useStartups();
   const { data: mentors } = useMentors();
@@ -38,12 +39,13 @@ export default function CreateSessionDialog({ children }: { children: React.Reac
         startup_id: startupId, mentor_id: mentorId,
         scheduled_at: new Date(scheduledAt).toISOString(),
         duration_minutes: parseInt(duration) || 60,
+        meeting_url: meetingUrl.trim() || null,
       });
       if (error) throw error;
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["coaching-sessions"] });
-      setOpen(false); setTitle(""); setDescription(""); setStartupId(""); setMentorId(""); setScheduledAt(""); setDuration("60");
+      setOpen(false); setTitle(""); setDescription(""); setStartupId(""); setMentorId(""); setScheduledAt(""); setDuration("60"); setMeetingUrl("");
       toast({ title: "✓ Session planifiée" });
     },
     onError: (e) => toast({ title: "Erreur", description: (e as Error).message, variant: "destructive" }),
@@ -74,25 +76,26 @@ export default function CreateSessionDialog({ children }: { children: React.Reac
             <div className="space-y-2"><label className="text-sm font-medium text-foreground">Date/Heure *</label><input type="datetime-local" value={scheduledAt} onChange={e => setScheduledAt(e.target.value)} required className={inputCls} /></div>
             <div className="space-y-2"><label className="text-sm font-medium text-foreground">Durée (min)</label><input type="number" value={duration} onChange={e => setDuration(e.target.value)} className={inputCls} /></div>
           </div>
+          <div className="space-y-2"><label className="text-sm font-medium text-foreground">Lien de la réunion</label><input type="url" value={meetingUrl} onChange={e => setMeetingUrl(e.target.value)} placeholder="https://meet.google.com/…" className={inputCls} /></div>
           <div className="space-y-2"><label className="text-sm font-medium text-foreground">Description</label><textarea value={description} onChange={e => setDescription(e.target.value)} className={inputCls + " h-16 resize-none"} /></div>
           {templates && templates.length > 0 && (
             <div className="space-y-1.5 rounded-lg border border-border p-3 bg-surface-2">
-              <div className="text-[10px] font-mono uppercase text-muted-foreground">Apercu email invitation</div>
+              <div className="text-[10px] font-mono uppercase text-muted-foreground">Aperçu de l'e-mail d'invitation</div>
               {(() => {
                 const tpl = templates.find(t => t.template_key === "coaching_invite");
                 const startupName = startups?.find(s => s.id === startupId)?.name ?? "Startup";
                 const mentorName = mentors?.find(m => m.user_id === mentorId)?.profile.full_name ?? "Mentor";
-                const meetingDate = scheduledAt ? new Date(scheduledAt).toLocaleString("fr-FR") : "Date a confirmer";
+                const meetingDate = scheduledAt ? new Date(scheduledAt).toLocaleString("fr-FR") : "date à confirmer";
                 const values: Record<string, string> = {
                   first_name: startupName,
                   meeting_date: meetingDate,
-                  meeting_link: "https://meet.example.com/session",
+                  meeting_link: meetingUrl.trim() || "communiqué ultérieurement",
                   mentor_name: mentorName,
                 };
-                const render = (txt?: string) => (txt ?? "").replace(/\{\{(.*?)\}\}/g, (_, key) => values[String(key).trim()] ?? "");
+                const render = (txt?: string) => (txt ?? "").replace(/\\n/g, "\n").replace(/\{\{(.*?)\}\}/g, (_, key) => values[String(key).trim()] ?? "");
                 return (
                   <>
-                    <div className="text-[11px] text-foreground"><strong>Sujet:</strong> {render(tpl?.subject)}</div>
+                    <div className="text-[11px] text-foreground"><strong>Objet :</strong> {render(tpl?.subject)}</div>
                     <div className="text-[11px] text-muted-foreground whitespace-pre-wrap">{render(tpl?.body)}</div>
                   </>
                 );
