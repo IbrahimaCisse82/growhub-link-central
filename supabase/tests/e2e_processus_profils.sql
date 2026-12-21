@@ -125,6 +125,11 @@ SELECT pg_temp.step('P1', 'L''entrepreneur met à jour sa propre fiche', 'E', 'p
 SELECT pg_temp.step('P1', 'Le coordinateur crée le projet support', 'C', 'passe',
   $q$INSERT INTO public.projects (name, code, owner_id, program_id, validation_status, applications_open)
      SELECT 'E2E Projet Miel', 'PRJ-E2E', {C}, id, 'validated', true FROM public.programs ORDER BY created_at LIMIT 1 RETURNING id$q$, 'project');
+SELECT pg_temp.step('P1', 'Le chef de projet ne peut pas s''affecter lui-même à un projet', 'PM', 'refus',
+  $q$INSERT INTO public.role_assignments (user_id, role, scope_type, scope_id) VALUES ({PM}, 'project_manager', 'project', {#project})$q$);
+SELECT pg_temp.step('P1', 'Le coordinateur affecte le chef de projet et le bailleur au projet', 'C', 'passe',
+  $q$INSERT INTO public.role_assignments (user_id, role, scope_type, scope_id, granted_by)
+     VALUES ({PM}, 'project_manager', 'project', {#project}, {C}), ({F}, 'funder', 'project', {#project}, {C})$q$);
 SELECT pg_temp.step('P1', 'Le coordinateur crée une cohorte', 'C', 'passe',
   $q$INSERT INTO public.cohorts (name, project_id, max_startups) VALUES ('E2E Cohorte 2027', {#project}, 10) RETURNING id$q$, 'cohort');
 
@@ -226,11 +231,6 @@ SELECT pg_temp.step('P2', 'L''entrepreneur s''inscrit à un événement', 'E', '
      INSERT INTO public.event_registrations (event_id, user_id) SELECT id, {E} FROM ev RETURNING id$q$);
 
 -- ═══ P3 — Projet et subvention ════════════════════════════════════════════════════
-SELECT pg_temp.step('P3', 'Le chef de projet ne peut pas s''affecter lui-même à un projet', 'PM', 'refus',
-  $q$INSERT INTO public.role_assignments (user_id, role, scope_type, scope_id) VALUES ({PM}, 'project_manager', 'project', {#project})$q$);
-SELECT pg_temp.step('P3', 'Le coordinateur affecte le chef de projet et le bailleur au projet', 'C', 'passe',
-  $q$INSERT INTO public.role_assignments (user_id, role, scope_type, scope_id, granted_by)
-     VALUES ({PM}, 'project_manager', 'project', {#project}, {C}), ({F}, 'funder', 'project', {#project}, {C})$q$);
 SELECT pg_temp.step('P3', 'Le chef de projet voit son projet', 'PM', 'lit>0',
   $q$SELECT 1 FROM public.projects WHERE id = {#project}$q$);
 SELECT pg_temp.step('P3', 'Le chef de projet ajoute un jalon', 'PM', 'passe',
