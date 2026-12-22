@@ -280,6 +280,11 @@ BEGIN
     SELECT id INTO premier FROM public.application_rounds
      WHERE project_id = pa.project_id AND is_active ORDER BY round_number LIMIT 1;
   END IF;
+  -- Sans tour propre à l'appel : premier tour actif commun (tours sans projet)
+  IF premier IS NULL THEN
+    SELECT id INTO premier FROM public.application_rounds
+     WHERE project_id IS NULL AND is_active ORDER BY round_number LIMIT 1;
+  END IF;
 
   INSERT INTO public.applications (startup_id, program_id, project_id, applicant_id, status, motivation, submitted_at, funnel_id, answers, current_round_id)
   VALUES (sid, pa.program_id, pa.project_id, auth.uid(), 'submitted',
@@ -369,7 +374,9 @@ BEGIN
                  'count', (SELECT count(*) FROM public.applications a WHERE a.funnel_id = _funnel AND a.current_round_id = r.id AND a.status NOT IN ('rejected')),
                  'evaluations', (SELECT count(*) FROM public.application_evaluations e JOIN public.applications a ON a.id = e.application_id WHERE a.funnel_id = _funnel AND e.round_id = r.id AND e.submitted_at IS NOT NULL))
                  ORDER BY r.round_number)
-               FROM public.application_rounds r WHERE r.project_id = f.project_id), '[]'::jsonb)
+               FROM public.application_rounds r
+               WHERE CASE WHEN EXISTS (SELECT 1 FROM public.application_rounds x WHERE x.project_id = f.project_id)
+                          THEN r.project_id = f.project_id ELSE r.project_id IS NULL END), '[]'::jsonb)
   ) INTO res;
   RETURN res;
 END $$;

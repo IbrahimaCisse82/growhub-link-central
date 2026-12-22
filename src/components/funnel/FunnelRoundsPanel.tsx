@@ -57,8 +57,13 @@ function Criteres({ round }: { round: RoundRow }) {
 }
 
 /** Tours de sélection du funnel : type, évaluateurs attribués, grille pondérée, visibilité entre pairs, seuil. */
-export default function FunnelRoundsPanel({ projectId }: { projectId: string }) {
-  const { data: rounds = [] } = useProjectRounds(projectId);
+export default function FunnelRoundsPanel({ projectId }: { projectId: string | null }) {
+  const { data: propres = [], isFetched } = useProjectRounds(projectId);
+  // Appel sans tour propre : on configure les tours communs, ceux que suivront ses candidatures
+  const communsActifs = !!projectId && isFetched && propres.length === 0;
+  const { data: communs = [] } = useProjectRounds(communsActifs ? null : undefined);
+  const rounds = communsActifs ? communs : propres;
+  const cible = communsActifs ? null : projectId;
   const { data: users = [] } = useAssignableUsers();
   const { list: evals, add, remove } = useRoundEvaluators(rounds.map(r => r.id));
   const update = useUpdateRound();
@@ -69,6 +74,7 @@ export default function FunnelRoundsPanel({ projectId }: { projectId: string }) 
 
   return (
     <div className="space-y-3">
+      {communsActifs && <p className="text-[12px] rounded-lg border border-amber-500/40 bg-amber-500/5 p-2">Aucun tour propre à cet appel : ses candidatures suivent les <b>tours communs</b> ci-dessous (partagés avec les appels sans tours propres). Pour un parcours spécifique, créez un tour propre avec le bouton « Ajouter un tour à cet appel ».</p>}
       <p className="text-[12px] text-muted-foreground">Chaque candidature reprise entre au premier tour actif. Un évaluateur attribué ne voit que les candidatures du tour qui lui est confié ; l'équipe programme voit toutes les évaluations et leur synthèse.</p>
       {rounds.map((r, i) => {
         const attribues = (evals.data ?? []).filter(e => e.round_id === r.id);
@@ -116,9 +122,14 @@ export default function FunnelRoundsPanel({ projectId }: { projectId: string }) 
       <div className="flex flex-wrap gap-2 items-center">
         <input className={`${input} flex-1 min-w-48`} placeholder="Nom du tour (ex. Pré-sélection, Entretien, Comité)" value={nom} onChange={e => setNom(e.target.value)} />
         <select className={input} value={type} onChange={e => setType(e.target.value)}>{Object.entries(TYPES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
-        <GhButton size="sm" disabled={!nom.trim() || create.isPending} onClick={() => create.mutate({ project_id: projectId, name: nom.trim(), round_type: type, round_number: Math.max(0, ...rounds.map(r => r.round_number)) + 1 }, { onSuccess: () => { setNom(""); toast.success("Tour ajouté"); } })}>
-          <Plus size={13} className="mr-1" />Ajouter un tour
+        <GhButton size="sm" disabled={!nom.trim() || create.isPending} onClick={() => create.mutate({ project_id: cible, name: nom.trim(), round_type: type, round_number: Math.max(0, ...rounds.map(r => r.round_number)) + 1 }, { onSuccess: () => { setNom(""); toast.success("Tour ajouté"); } })}>
+          <Plus size={13} className="mr-1" />{communsActifs ? "Ajouter un tour commun" : "Ajouter un tour"}
         </GhButton>
+        {communsActifs && (
+          <GhButton size="sm" variant="secondary" disabled={!nom.trim() || create.isPending} onClick={() => create.mutate({ project_id: projectId, name: nom.trim(), round_type: type, round_number: 1 }, { onSuccess: () => { setNom(""); toast.success("Tour propre à l'appel créé : ses prochaines candidatures y entreront"); } })}>
+            Ajouter un tour à cet appel
+          </GhButton>
+        )}
       </div>
     </div>
   );
