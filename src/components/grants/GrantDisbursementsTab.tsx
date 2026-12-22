@@ -1,3 +1,4 @@
+import { committedAmount } from "@/lib/disbursements";
 import { useState } from "react";
 import { useGrantCurrency } from "@/components/grants/GrantCurrencyContext";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -37,8 +38,8 @@ export default function GrantDisbursementsTab({ grantId, grantTotal }: { grantId
   const totalReceived = disbursements?.reduce((s, d) => s + (d.amount_received ?? 0), 0) ?? 0;
   // Plafond : somme des tranches non rejetées ≤ montant de la subvention (contrôlé aussi en base).
   const committedExcept = (exceptId?: string) => (disbursements ?? [])
-    .filter((d) => d.status !== "rejected" && d.id !== exceptId)
-    .reduce((s, d) => s + Number(d.amount_received ?? d.amount_approved ?? d.amount_requested ?? 0), 0);
+    .filter((d) => d.id !== exceptId)
+    .reduce((s, d) => s + committedAmount(d), 0);
 
   const rejectMutation = useMutation({
     mutationFn: async (id: string) => {
