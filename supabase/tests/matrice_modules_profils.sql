@@ -215,6 +215,14 @@ SELECT pg_temp.step('Événements', 'Une entreprise n''inscrit pas quelqu''un d'
   $q$INSERT INTO public.event_registrations (event_id, user_id) VALUES ({#event}, {E})$q$);
 SELECT pg_temp.step('Ressources', 'Le coordinateur publie une ressource', 'C', 'passe',
   $q$INSERT INTO public.resources (title) VALUES ('MX guide') RETURNING id$q$);
+SELECT pg_temp.step('Ressources', 'Le coordinateur publie une ressource du programme (non publique)', 'C', 'passe',
+  $q$INSERT INTO public.resources (title, program_id, is_public) VALUES ('MX modèle programme', {#program}, false) RETURNING id$q$, 'res_prog');
+SELECT pg_temp.step('Ressources', 'Le chef de projet du programme la voit', 'PM', 'lit>0',
+  $q$SELECT 1 FROM public.resources WHERE id = {#res_prog}$q$);
+SELECT pg_temp.step('Ressources', 'Le bailleur du programme la voit', 'F', 'lit>0',
+  $q$SELECT 1 FROM public.resources WHERE id = {#res_prog}$q$);
+SELECT pg_temp.step('Ressources', 'Une entreprise hors programme ne la voit pas', 'E2', 'lit=0',
+  $q$SELECT 1 FROM public.resources WHERE id = {#res_prog}$q$);
 SELECT pg_temp.step('Ressources', 'Le staff ne publie pas dans la bibliothèque', 'S', 'refus',
   $q$INSERT INTO public.resources (title) VALUES ('X')$q$);
 SELECT pg_temp.step('Ressources', 'Une entreprise ne publie pas dans la bibliothèque', 'E', 'refus',
