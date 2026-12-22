@@ -31,6 +31,16 @@ const PHASE_COLOR: Record<MePhase, string> = {
   adhoc: "bg-muted text-muted-foreground",
 };
 
+const FREQUENCIES = [
+  { value: "mensuel", label: "Mensuelle" },
+  { value: "trimestriel", label: "Trimestrielle" },
+  { value: "semestriel", label: "Semestrielle" },
+  { value: "annuel", label: "Annuelle" },
+  { value: "ponctuel", label: "Ponctuelle" },
+];
+
+const EMPTY_PMP = { project_indicator_id: "", data_source: "", collection_method: "", collection_frequency: "trimestriel", next_measurement_due: "", target_phases: ["baseline", "endline"] as string[], quality_assurance: "" };
+
 export default function MePage() {
   const perms = usePermissions();
   const { data: projects = [] } = useProjects();
@@ -48,6 +58,24 @@ export default function MePage() {
     methodology: "",
     notes: "",
   });
+
+  const [pmpOpen, setPmpOpen] = useState(false);
+  const [pmp, setPmp] = useState(EMPTY_PMP);
+  const handleSavePmp = async () => {
+    if (!projectId || !pmp.data_source.trim()) return;
+    await upsertPlan.mutateAsync({
+      project_id: projectId,
+      project_indicator_id: pmp.project_indicator_id || null,
+      data_source: pmp.data_source.trim(),
+      collection_method: pmp.collection_method.trim() || null,
+      collection_frequency: pmp.collection_frequency,
+      next_measurement_due: pmp.next_measurement_due || null,
+      target_phases: pmp.target_phases,
+      quality_assurance: pmp.quality_assurance.trim() || null,
+    });
+    setPmpOpen(false);
+    setPmp(EMPTY_PMP);
+  };
 
   const indicators = useMemo(() => progress.filter((p) => p.source === "project"), [progress]);
 
@@ -219,9 +247,9 @@ export default function MePage() {
                       <TableCell className="text-xs">{m.methodology ?? "—"}</TableCell>
                       <TableCell>{m.validated_at ? <Badge className="bg-emerald-500/15 text-emerald-400">Validée</Badge> : <Badge variant="outline">En attente</Badge>}</TableCell>
                       <TableCell className="text-right">
-                        {!m.validated_at && <Button size="icon" variant="ghost" onClick={() => validate.mutate(m.id)}><CheckCircle2 className="w-4 h-4" /></Button>}
+                        {!m.validated_at && perms.isProgramTeam && <Button size="icon" variant="ghost" title="Valider la mesure" onClick={() => validate.mutate(m.id)}><CheckCircle2 className="w-4 h-4" /></Button>}
                         {!m.validated_at && <span className="inline-flex align-middle">{perms.canWorkOnProjects && <RecordActions canDelete={false} table="me_measurements" id={m.id} record={m} entityLabel="Mesure" queryKeys={["me_measurements","me_indicator_progress"]} fields={[{key:"measured_at",label:"Date",type:"date",required:true},{key:"measured_value",label:"Valeur mesurée",type:"number",required:true},{key:"sample_size",label:"Taille d'échantillon",type:"number"},{key:"methodology",label:"Méthodologie"},{key:"notes",label:"Notes",type:"textarea"}]} />}</span>}
-                        <Button size="icon" variant="ghost" onClick={() => remove.mutate(m.id)}><Trash2 className="w-4 h-4" /></Button>
+                        {perms.canWorkOnProjects && (!m.validated_at || perms.isProgramTeam) && <Button size="icon" variant="ghost" title="Supprimer" onClick={() => { if (window.confirm("Supprimer cette mesure ?")) remove.mutate(m.id); }}><Trash2 className="w-4 h-4" /></Button>}
                       </TableCell>
                     </TableRow>
                   ))}
@@ -233,12 +261,67 @@ export default function MePage() {
 
         <TabsContent value="pmp" className="space-y-3">
           <div className="flex justify-end">
-            <Button size="sm" className={perms.canWorkOnProjects ? "" : "hidden"} disabled={!projectId} title={!projectId ? "Choisissez d'abord un projet en haut de page" : undefined} onClick={() => upsertPlan.mutate({
-              project_id: projectId || null,
-              data_source: "À définir",
-              collection_frequency: "trimestriel",
-              target_phases: ["baseline", "endline"],
-            })}><Plus className="w-4 h-4 mr-1" />Nouvelle ligne PMP</Button>
+            <Dialog open={pmpOpen} onOpenChange={setPmpOpen}>
+              <DialogTrigger asChild>
+                <Button size="sm" className={perms.canWorkOnProjects ? "" : "hidden"} disabled={!projectId} title={!projectId ? "Choisissez d'abord un projet en haut de page" : undefined}><Plus className="w-4 h-4 mr-1" />Nouvelle ligne PMP</Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader><DialogTitle>Nouvelle ligne du plan de suivi</DialogTitle></DialogHeader>
+                <div className="space-y-3">
+                  <div>
+                    <Label>Indicateur suivi</Label>
+                    <Select value={pmp.project_indicator_id} onValueChange={(v) => setPmp({ ...pmp, project_indicator_id: v })}>
+                      <SelectTrigger><SelectValue placeholder="Sélectionner (facultatif)" /></SelectTrigger>
+                      <SelectContent>
+                        {indicators.filter((i) => i.project_id === projectId).map((i) => <SelectItem key={i.indicator_id} value={i.indicator_id}>{i.name}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label>Source des données *</Label>
+                    <Input value={pmp.data_source} onChange={(e) => setPmp({ ...pmp, data_source: e.target.value })} placeholder="Registres de présence, enquête ménage, rapports entreprises..." />
+                  </div>
+                  <div>
+                    <Label>Méthode de collecte</Label>
+                    <Input value={pmp.collection_method} onChange={(e) => setPmp({ ...pmp, collection_method: e.target.value })} placeholder="Questionnaire, observation directe, extraction comptable..." />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <Label>Fréquence</Label>
+                      <Select value={pmp.collection_frequency} onValueChange={(v) => setPmp({ ...pmp, collection_frequency: v })}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          {FREQUENCIES.map((f) => <SelectItem key={f.value} value={f.value}>{f.label}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div>
+                      <Label>Prochaine mesure</Label>
+                      <Input type="date" value={pmp.next_measurement_due} onChange={(e) => setPmp({ ...pmp, next_measurement_due: e.target.value })} />
+                    </div>
+                  </div>
+                  <div>
+                    <Label>Phases ciblées</Label>
+                    <div className="flex gap-3 flex-wrap mt-1">
+                      {(Object.keys(PHASE_LABEL) as MePhase[]).map((ph) => (
+                        <label key={ph} className="flex items-center gap-1.5 text-sm cursor-pointer">
+                          <input type="checkbox" checked={pmp.target_phases.includes(ph)} onChange={(e) => setPmp({ ...pmp, target_phases: e.target.checked ? [...pmp.target_phases, ph] : pmp.target_phases.filter((x) => x !== ph) })} />
+                          {PHASE_LABEL[ph]}
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <Label>Assurance qualité</Label>
+                    <Textarea rows={2} value={pmp.quality_assurance} onChange={(e) => setPmp({ ...pmp, quality_assurance: e.target.value })} placeholder="Double saisie, vérification d'un échantillon, triangulation..." />
+                  </div>
+                </div>
+                <DialogFooter>
+                  <Button variant="outline" onClick={() => setPmpOpen(false)}>Annuler</Button>
+                  <Button disabled={!pmp.data_source.trim() || upsertPlan.isPending} onClick={handleSavePmp}>Enregistrer</Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
           </div>
           <Card>
             <CardContent className="p-0">
@@ -260,15 +343,15 @@ export default function MePage() {
                     <TableRow key={p.id}>
                       <TableCell>{p.data_source}</TableCell>
                       <TableCell className="text-xs">{p.collection_method ?? "—"}</TableCell>
-                      <TableCell>{p.collection_frequency}</TableCell>
+                      <TableCell>{FREQUENCIES.find((f) => f.value === p.collection_frequency)?.label ?? p.collection_frequency}</TableCell>
                       <TableCell>
                         <div className="flex gap-1 flex-wrap">
-                          {(p.target_phases ?? []).map((ph) => <Badge key={ph} variant="outline" className="text-xs">{ph}</Badge>)}
+                          {(p.target_phases ?? []).map((ph) => <Badge key={ph} variant="outline" className="text-xs">{PHASE_LABEL[ph as MePhase] ?? ph}</Badge>)}
                         </div>
                       </TableCell>
                       <TableCell>{p.next_measurement_due ?? "—"}</TableCell>
                       <TableCell className="text-right">
-                        <Button size="icon" variant="ghost" onClick={() => removePlan.mutate(p.id)}><Trash2 className="w-4 h-4" /></Button>
+                        {perms.canWorkOnProjects && <RecordActions table={"me_monitoring_plans" as never} id={p.id} record={p} entityLabel="Ligne PMP" queryKeys={["me_monitoring_plans"]} fields={[{key:"data_source",label:"Source des données",required:true},{key:"collection_method",label:"Méthode de collecte"},{key:"collection_frequency",label:"Fréquence",type:"select",options:FREQUENCIES},{key:"next_measurement_due",label:"Prochaine mesure",type:"date"},{key:"quality_assurance",label:"Assurance qualité",type:"textarea"},{key:"notes",label:"Notes",type:"textarea"}]} />}
                       </TableCell>
                     </TableRow>
                   ))}
