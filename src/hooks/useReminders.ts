@@ -73,7 +73,7 @@ export function useCreateReminder() {
     },
     onSuccess: (_, vars) => {
       qc.invalidateQueries({ queryKey: ["invoice-reminders", vars.invoice_id] });
-      qc.invalidateQueries({ queryKey: ["crm-invoices"] });
+      qc.invalidateQueries({ queryKey: ["crm-invoices"] }); qc.invalidateQueries({ queryKey: ["crm-stats"] });
       qc.invalidateQueries({ queryKey: ["crm-invoice"] });
       qc.invalidateQueries({ queryKey: ["crm-overdue"] });
       toast({ title: "Relance enregistrée" });

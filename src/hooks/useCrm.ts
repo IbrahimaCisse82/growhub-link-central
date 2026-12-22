@@ -38,7 +38,7 @@ export function useCreateContrepartie() {
       return data;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["crm-contreparties"] });
+      qc.invalidateQueries({ queryKey: ["crm-contreparties"] }); qc.invalidateQueries({ queryKey: ["crm-stats"] });
       toast({ title: "Contrepartie créée" });
     },
     onError: (e: any) => toast({ title: "Erreur", description: e.message, variant: "destructive" }),
@@ -54,7 +54,7 @@ export function useUpdateContrepartie() {
       return data;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["crm-contreparties"] });
+      qc.invalidateQueries({ queryKey: ["crm-contreparties"] }); qc.invalidateQueries({ queryKey: ["crm-stats"] });
       toast({ title: "Contrepartie mise à jour" });
     },
   });
@@ -68,7 +68,7 @@ export function useDeleteContrepartie() {
       if (error) throw error;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["crm-contreparties"] });
+      qc.invalidateQueries({ queryKey: ["crm-contreparties"] }); qc.invalidateQueries({ queryKey: ["crm-stats"] });
       toast({ title: "Contrepartie supprimée" });
     },
   });
@@ -128,7 +128,7 @@ export function useCreateInvoice() {
       return inv;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["crm-invoices"] });
+      qc.invalidateQueries({ queryKey: ["crm-invoices"] }); qc.invalidateQueries({ queryKey: ["crm-stats"] });
       toast({ title: "Facture créée" });
     },
     onError: (e: any) => toast({ title: "Erreur", description: e.message, variant: "destructive" }),
@@ -143,7 +143,7 @@ export function useUpdateInvoiceStatus() {
       if (error) throw error;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["crm-invoices"] });
+      qc.invalidateQueries({ queryKey: ["crm-invoices"] }); qc.invalidateQueries({ queryKey: ["crm-stats"] });
       qc.invalidateQueries({ queryKey: ["crm-invoice"] });
       toast({ title: "Statut mis à jour" });
     },
@@ -158,7 +158,7 @@ export function useDeleteInvoice() {
       if (error) throw error;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["crm-invoices"] });
+      qc.invalidateQueries({ queryKey: ["crm-invoices"] }); qc.invalidateQueries({ queryKey: ["crm-stats"] });
       toast({ title: "Facture supprimée" });
     },
   });
@@ -179,7 +179,7 @@ export function useCreatePayment() {
       return data;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["crm-invoices"] });
+      qc.invalidateQueries({ queryKey: ["crm-invoices"] }); qc.invalidateQueries({ queryKey: ["crm-stats"] });
       qc.invalidateQueries({ queryKey: ["crm-invoice"] });
       toast({ title: "Paiement enregistré" });
     },
@@ -234,7 +234,7 @@ export function useCreateSubscription() {
       return data;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["crm-subscriptions"] });
+      qc.invalidateQueries({ queryKey: ["crm-subscriptions"] }); qc.invalidateQueries({ queryKey: ["crm-stats"] });
       toast({ title: "Abonnement créé" });
     },
     onError: (e: any) => toast({ title: "Erreur", description: e.message, variant: "destructive" }),
@@ -250,7 +250,7 @@ export function useUpdateSubscription() {
       return data;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["crm-subscriptions"] });
+      qc.invalidateQueries({ queryKey: ["crm-subscriptions"] }); qc.invalidateQueries({ queryKey: ["crm-stats"] });
       toast({ title: "Abonnement mis à jour" });
     },
     onError: (e: any) => toast({ title: "Erreur", description: e.message, variant: "destructive" }),
@@ -265,7 +265,7 @@ export function useDeleteSubscription() {
       if (error) throw error;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["crm-subscriptions"] });
+      qc.invalidateQueries({ queryKey: ["crm-subscriptions"] }); qc.invalidateQueries({ queryKey: ["crm-stats"] });
       toast({ title: "Abonnement supprimé" });
     },
   });
