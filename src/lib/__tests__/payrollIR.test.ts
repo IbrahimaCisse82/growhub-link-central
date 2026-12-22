@@ -74,3 +74,10 @@ describe("Intégration au bulletin", () => {
     expect(r.ir).toBeCloseTo(impotSurRevenuAnnuel(8_400_000, 3.5) / 12, 2);
   });
 });
+
+describe("Situation de famille enregistrée sans « (e) »", () => {
+  it("« Marié » compte comme marié (avant : imposé comme célibataire)", () => {
+    expect(partsFiscales(emp({ situation_famille: "Marié", enfants: 2 }))).toBe(2.5);
+    expect(partsFiscales(emp({ situation_famille: "mariée" }))).toBe(1.5);
+  });
+});

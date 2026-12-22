@@ -162,6 +162,15 @@ function calculerTRIMF(brut: number, part: number): number {
 // réduction (taux borné par un minimum et un maximum) est déduite selon les parts.
 // ══════════════════════════════════════════════════════════════════════════════
 
+/** Situation de famille normalisée (« Marié », « mariée », « Marié(e) »… → « Marié(e) »). */
+export function normaliserSituation(v: string | null | undefined): string {
+  const t = (v || "").trim().toLowerCase();
+  if (t.startsWith("mari")) return "Marié(e)";
+  if (t.startsWith("veu")) return "Veuf(ve)";
+  if (t.startsWith("div")) return "Divorcé(e)";
+  return "Célibataire";
+}
+
 /** Barème progressif annuel (art. 173). */
 export const BAREME_IR: Array<{ de: number; a: number; taux: number }> = [
   { de: 0, a: 630_000, taux: 0 },
