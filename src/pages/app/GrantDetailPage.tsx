@@ -156,7 +156,7 @@ export default function GrantDetailPage() {
           <>
             <Pill color={st.color}>{st.label}</Pill>
             {perms.canManageGrants && <GhButton variant="ghost" onClick={() => setShowEdit(true)}>✏️ Modifier</GhButton>}
-            {grant.status !== "closed" && (
+            {perms.canManageGrants && grant.status !== "closed" && (
               <GhButton variant="ghost" onClick={() => setShowCancel(true)}>⊘ Annuler</GhButton>
             )}
             {perms.canManageGrants && <GhButton variant="ghost" onClick={() => setShowDelete(true)} className="text-destructive hover:text-destructive">🗑 Supprimer</GhButton>}
