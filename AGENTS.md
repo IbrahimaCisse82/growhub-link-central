@@ -17,3 +17,4 @@
 - Constructeur de funnels (/app/funnel-builder) : ouvert aux chefs de projet via RoleRoute ; la base limite chacun aux funnels de ses projets (can_manage_funnel). L'envoi des e-mails reste réservé à la coordination (fonction dispatch-application-emails).
 - Documents RH : le signataire (Paramètres › Entreprise) nomme et signe les attestations et le reçu STC ; mention de naissance omise si inconnue ; certificat de travail distinct à la sortie (certificatGrowHub).
 - Paie : une seule logique de clôture (figerPaie dans HrPage) pour « Clôturer le mois » et le workflow Valider/Clôturer : bulletins figés, historique, échéances d'avances soldées, et passage par « validée » qui génère l'écriture comptable (acc_auto_payroll_entry).
+- Paie : validation/clôture refusée si aucun exercice comptable ouvert ne couvre le mois (RPC payroll_fiscal_year_open), car acc_auto_payroll_entry ne génère alors aucune écriture.
