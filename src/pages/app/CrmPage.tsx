@@ -576,9 +576,11 @@ export default function CrmPage() {
                                   <Receipt size={14} className="mr-2" /> Créer un avoir
                                 </DropdownMenuItem>
                               )}
-                              <DropdownMenuItem className="text-red-600" onClick={() => confirm("Supprimer ?") && deleteInv.mutate(i.id)}>
-                                <Trash2 size={14} className="mr-2" /> Supprimer
-                              </DropdownMenuItem>
+                              {(i.status === "brouillon" || i.status === "annulee") && !Number(i.amount_paid || 0) && (
+                                <DropdownMenuItem className="text-red-600" onClick={() => confirm("Supprimer ce brouillon ?") && deleteInv.mutate(i.id)}>
+                                  <Trash2 size={14} className="mr-2" /> Supprimer
+                                </DropdownMenuItem>
+                              )}
                             </DropdownMenuContent>
                           </DropdownMenu>
                         </td>
