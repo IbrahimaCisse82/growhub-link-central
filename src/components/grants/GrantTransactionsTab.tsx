@@ -11,6 +11,7 @@ import GhButton from "@/components/shared/GhButton";
 import NomenclatureSelect from "@/components/budgets/NomenclatureSelect";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import SignedDownloadLink from "@/components/shared/SignedDownloadLink";
+import { usePermissions } from "@/hooks/usePermissions";
 
 const fmt = (n: number) => new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(n);
 const inputCls = "flex h-10 w-full rounded-lg border border-input bg-surface-2 px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent transition-colors";
@@ -57,6 +58,7 @@ interface GrantTransactionsTabProps {
 }
 
 export default function GrantTransactionsTab({ grantId, grantCode }: GrantTransactionsTabProps) {
+  const perms = usePermissions();
   const { cur, money } = useGrantCurrency();
   const { user } = useAuth();
   const { data: transactions, isLoading } = useGrantTransactions(grantId);
@@ -77,7 +79,7 @@ export default function GrantTransactionsTab({ grantId, grantCode }: GrantTransa
           <span className="font-mono text-[11px] font-semibold text-primary">{money(totalAmount)}</span>
           {pendingCount > 0 && <span className="font-mono text-[10px] bg-amber-500/10 text-amber-600 px-2 py-0.5 rounded-full">{pendingCount} en attente</span>}
         </div>
-        <GhButton onClick={() => { setEditTx(null); setShowForm(true); }}>+ Nouvelle transaction</GhButton>
+        {perms.canOperateGrants && <GhButton onClick={() => { setEditTx(null); setShowForm(true); }}>+ Nouvelle transaction</GhButton>}
       </div>
 
       {isLoading ? (
@@ -86,7 +88,7 @@ export default function GrantTransactionsTab({ grantId, grantCode }: GrantTransa
         <div className="bg-card border border-border rounded-xl p-12 text-center">
           <div className="text-2xl mb-2">💳</div>
           <div className="text-sm text-muted-foreground mb-3">Aucune transaction enregistrée</div>
-          <GhButton onClick={() => { setEditTx(null); setShowForm(true); }}>+ Première transaction</GhButton>
+          {perms.canOperateGrants && <GhButton onClick={() => { setEditTx(null); setShowForm(true); }}>+ Première transaction</GhButton>}
         </div>
       ) : (
         <div className="bg-card border border-border rounded-xl overflow-hidden">
@@ -123,8 +125,8 @@ export default function GrantTransactionsTab({ grantId, grantCode }: GrantTransa
                     <td className="px-3 py-2.5 border-b border-border">
                       <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                         <ApprovalActions tx={tx} grantId={grantId} />
-                        <button onClick={() => { setEditTx(tx); setShowForm(true); }} className="text-[11px] text-muted-foreground hover:text-foreground">✏️</button>
-                        <button onClick={() => setDeleteTx(tx)} className="text-[11px] text-muted-foreground hover:text-destructive">🗑</button>
+                        {perms.canManageGrants && <button onClick={() => { setEditTx(tx); setShowForm(true); }} className="text-[11px] text-muted-foreground hover:text-foreground">✏️</button>}
+                        {perms.canManageGrants && <button onClick={() => setDeleteTx(tx)} className="text-[11px] text-muted-foreground hover:text-destructive">🗑</button>}
                       </div>
                     </td>
                   </tr>

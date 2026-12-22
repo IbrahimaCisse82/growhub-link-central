@@ -33,6 +33,7 @@ import GrantAddendumTab, { useGrantAddendums } from "@/components/grants/GrantAd
 import GrantFicheRecapTab from "@/components/grants/GrantFicheRecapTab";
 import EntityCommentsPanel from "@/components/shared/EntityCommentsPanel";
 import AISuggestPanel from "@/components/ai/AISuggestPanel";
+import { usePermissions } from "@/hooks/usePermissions";
 
 const fmt = (n: number) => new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(n);
 
@@ -56,6 +57,7 @@ const statusMap: Record<string, { label: string; color: "green" | "amber" | "blu
 };
 
 export default function GrantDetailPage() {
+  const perms = usePermissions();
   const { id } = useParams();
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -153,11 +155,11 @@ export default function GrantDetailPage() {
         actions={
           <>
             <Pill color={st.color}>{st.label}</Pill>
-            <GhButton variant="ghost" onClick={() => setShowEdit(true)}>✏️ Modifier</GhButton>
+            {perms.canManageGrants && <GhButton variant="ghost" onClick={() => setShowEdit(true)}>✏️ Modifier</GhButton>}
             {grant.status !== "closed" && (
               <GhButton variant="ghost" onClick={() => setShowCancel(true)}>⊘ Annuler</GhButton>
             )}
-            <GhButton variant="ghost" onClick={() => setShowDelete(true)} className="text-destructive hover:text-destructive">🗑 Supprimer</GhButton>
+            {perms.canManageGrants && <GhButton variant="ghost" onClick={() => setShowDelete(true)} className="text-destructive hover:text-destructive">🗑 Supprimer</GhButton>}
             <GhButton variant="ghost" onClick={() => budgetLines && exportToCSV(budgetLines, `budget-${grant.code}`, budgetExportCols)}>⤓ CSV</GhButton>
             <GhButton variant="ghost" onClick={() => budgetLines && exportToPDF(grant.name, budgetLines, budgetExportCols)}>⎙ PDF</GhButton>
           </>

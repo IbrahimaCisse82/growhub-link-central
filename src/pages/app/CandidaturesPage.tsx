@@ -21,6 +21,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useAssignableUsers } from "@/hooks/useAssignableUsers";
 import { Inbox, Search, Mic, BarChart3 as BarChartIcon, CheckCircle2, XCircle, type LucideIcon } from "lucide-react";
 import type { Database } from "@/integrations/supabase/types";
+import { usePermissions } from "@/hooks/usePermissions";
 
 type ApplicationStatus = Database["public"]["Enums"]["application_status"];
 
@@ -212,6 +213,7 @@ function EvaluationDialog({ application, rounds }: { application: any; rounds: a
 
 // ── Round Config Dialog ──
 function RoundConfigDialog({ projectId }: { projectId?: string }) {
+  const perms = usePermissions();
   const qc = useQueryClient();
   const [name, setName] = useState("");
   const [roundType, setRoundType] = useState("evaluation");
@@ -241,7 +243,7 @@ function RoundConfigDialog({ projectId }: { projectId?: string }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <GhButton variant="secondary">⚙ Rounds & Évaluation</GhButton>
+        <GhButton variant="secondary" className={perms.isProgramTeam ? "" : "hidden"}>⚙ Rounds & Évaluation</GhButton>
       </DialogTrigger>
       <DialogContent className="bg-card border-border">
         <DialogHeader>

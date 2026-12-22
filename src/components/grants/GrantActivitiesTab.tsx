@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import GhButton from "@/components/shared/GhButton";
 import Pill from "@/components/shared/Pill";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { usePermissions } from "@/hooks/usePermissions";
 
 const inputCls = "flex h-10 w-full rounded-lg border border-input bg-surface-2 px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent transition-colors";
 
@@ -22,6 +23,7 @@ const priorityMap: Record<string, { label: string; color: "green" | "amber" | "b
 export { useGrantActivities };
 
 export default function GrantActivitiesTab({ grantId }: { grantId: string }) {
+  const perms = usePermissions();
   const { data: activities, isLoading } = useGrantActivities(grantId);
   const deleteMutation = useDeleteActivity(grantId);
   const [showForm, setShowForm] = useState(false);
@@ -53,7 +55,7 @@ export default function GrantActivitiesTab({ grantId }: { grantId: string }) {
 
       <div className="flex items-center justify-between">
         <span className="text-xs font-bold text-foreground">Plan de travail</span>
-        <GhButton onClick={() => { setEditItem(null); setShowForm(true); }}>+ Nouvelle activité</GhButton>
+        {perms.canManageGrants && <GhButton onClick={() => { setEditItem(null); setShowForm(true); }}>+ Nouvelle activité</GhButton>}
       </div>
 
       {isLoading ? (
@@ -62,7 +64,7 @@ export default function GrantActivitiesTab({ grantId }: { grantId: string }) {
         <div className="bg-card border border-border rounded-xl p-12 text-center">
           <div className="text-2xl mb-2">📅</div>
           <div className="text-sm text-muted-foreground mb-3">Aucune activité planifiée</div>
-          <GhButton onClick={() => { setEditItem(null); setShowForm(true); }}>+ Première activité</GhButton>
+          {perms.canManageGrants && <GhButton onClick={() => { setEditItem(null); setShowForm(true); }}>+ Première activité</GhButton>}
         </div>
       ) : (
         <div className="space-y-2">
@@ -98,8 +100,8 @@ export default function GrantActivitiesTab({ grantId }: { grantId: string }) {
                 )}
                 {a.deliverables && <div className="mt-2 text-[10px] text-muted-foreground"><span className="font-semibold">Livrables:</span> {a.deliverables}</div>}
                 <div className="mt-2 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                  <button onClick={() => { setEditItem(a); setShowForm(true); }} className="text-[11px] px-2 py-1 rounded bg-secondary text-muted-foreground hover:text-foreground transition-colors">✏️ Modifier</button>
-                  <button onClick={() => setDeleteItem(a)} className="text-[11px] px-2 py-1 rounded bg-secondary text-muted-foreground hover:text-destructive transition-colors">🗑</button>
+                  {perms.canManageGrants && <button onClick={() => { setEditItem(a); setShowForm(true); }} className="text-[11px] px-2 py-1 rounded bg-secondary text-muted-foreground hover:text-foreground transition-colors">✏️ Modifier</button>}
+                  {perms.canManageGrants && <button onClick={() => setDeleteItem(a)} className="text-[11px] px-2 py-1 rounded bg-secondary text-muted-foreground hover:text-destructive transition-colors">🗑</button>}
                 </div>
               </div>
             );

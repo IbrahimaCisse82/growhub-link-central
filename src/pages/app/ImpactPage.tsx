@@ -20,10 +20,12 @@ import { usePrograms } from "@/hooks/usePrograms";
 import { useProjects } from "@/hooks/useProjects";
 import { SDG_LABELS, useImpactIndicators, type ImpactIndicator } from "@/hooks/useImpactIndicators";
 import { exportImpactOddReportPdf } from "@/lib/impactOddReportPdf";
+import { usePermissions } from "@/hooks/usePermissions";
 
 type Form = Partial<ImpactIndicator>;
 
 export default function ImpactPage() {
+  const perms = usePermissions();
   const { data: programs = [] } = usePrograms();
   const { data: projects = [] } = useProjects();
 
@@ -110,9 +112,9 @@ export default function ImpactPage() {
             <GhButton variant="ghost" onClick={handleExportPdf} disabled={indicators.length === 0}>
               <FileDown size={14} /> Exporter PDF
             </GhButton>
-            <GhButton onClick={openCreate}>
+            {perms.canWorkOnProjects && <GhButton onClick={openCreate}>
               <Plus size={14} /> Nouvel indicateur
-            </GhButton>
+            </GhButton>}
           </div>
         }
       />

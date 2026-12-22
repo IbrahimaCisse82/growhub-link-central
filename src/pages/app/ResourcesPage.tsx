@@ -9,11 +9,13 @@ import EmptyState from "@/components/shared/EmptyState";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useResources } from "@/hooks/useResources";
 import CreateResourceDialog from "@/components/dialogs/CreateResourceDialog";
+import { usePermissions } from "@/hooks/usePermissions";
 
 const typeIcon: Record<string, string> = { document: "📄", video: "🎥", template: "📋", link: "🔗", presentation: "📊" };
 const categoryColor: Record<string, "green" | "blue" | "purple" | "amber" | "gray"> = { formation: "blue", template: "purple", guide: "green", outil: "amber" };
 
 export default function ResourcesPage() {
+  const perms = usePermissions();
   const { data: resources, isLoading } = useResources();
   const [tagFilter, setTagFilter] = useState<string | null>(null);
 
@@ -26,7 +28,7 @@ export default function ResourcesPage() {
 
   return (
     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
-      <SectionHeader title="Ressources" subtitle="Bibliothèque de ressources partagées" actions={<CreateResourceDialog><GhButton>+ Ajouter</GhButton></CreateResourceDialog>} />
+      <SectionHeader title="Ressources" subtitle="Bibliothèque de ressources partagées" actions={perms.canManageStructure ? <CreateResourceDialog><GhButton>+ Ajouter</GhButton></CreateResourceDialog> : undefined} />
 
       {/* Tag filter bar */}
       {allTags.length > 0 && (
@@ -60,7 +62,7 @@ export default function ResourcesPage() {
             </div>
             <div className="px-3.5 py-2 bg-secondary border-t border-border flex justify-between items-center">
               <div className="flex gap-1.5 items-center">
-                <RecordActions table="resources" id={r.id} record={r} entityLabel="Ressource" queryKeys={["resources"]} fields={[{key:"title",label:"Titre",required:true},{key:"category",label:"Catégorie"},{key:"type",label:"Type"},{key:"file_url",label:"Lien du fichier"},{key:"description",label:"Description",type:"textarea"}]} />
+                {perms.canManageStructure && <RecordActions table="resources" id={r.id} record={r} entityLabel="Ressource" queryKeys={["resources"]} fields={[{key:"title",label:"Titre",required:true},{key:"category",label:"Catégorie"},{key:"type",label:"Type"},{key:"file_url",label:"Lien du fichier"},{key:"description",label:"Description",type:"textarea"}]} />}
                 {r.category && <Pill color={categoryColor[r.category.toLowerCase()] ?? "gray"}>{r.category}</Pill>}
                 {r.is_public && <Pill color="green">Public</Pill>}
               </div>
