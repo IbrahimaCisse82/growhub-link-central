@@ -64,7 +64,11 @@ function useCoachingTasks(sessionId?: string) {
 
 // ── Session Detail Dialog ──
 function SessionDetailDialog({ session }: { session: any }) {
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
+  // Le mentor évalue l'entreprise ; l'entreprise note la séance (règles miroir de la garde en base).
+  const isSessionMentor = session.mentor_id === user?.id;
+  const canEvaluate = isAdmin || isSessionMentor;
+  const canRate = isAdmin || !isSessionMentor;
   const qc = useQueryClient();
   const { data: notes } = useCoachingNotes(session.id);
   const { data: tasks } = useCoachingTasks(session.id);
@@ -221,12 +225,14 @@ function SessionDetailDialog({ session }: { session: any }) {
         {tab === "evaluation" && (
           <CoachingEvaluationPanel
             sessionId={session.id}
+            readOnly={!canEvaluate}
             existingScores={(() => { try { const parsed = JSON.parse(session.notes ?? "{}"); return parsed.evaluation_scores; } catch { return undefined; } })()}
             existingComment={(() => { try { const parsed = JSON.parse(session.notes ?? "{}"); return parsed.evaluation_comment; } catch { return undefined; } })()}
           />
         )}
 
         {tab === "feedback" && (
+          canRate ? (
           <div className="space-y-3">
             <div>
               <div className="text-[10px] font-mono text-muted-foreground uppercase mb-1">Note</div>
@@ -246,6 +252,15 @@ function SessionDetailDialog({ session }: { session: any }) {
               Enregistrer le feedback
             </GhButton>
           </div>
+          ) : (
+          <div className="space-y-2">
+            <div className="text-[10px] font-mono text-muted-foreground uppercase">Avis de l'entreprise sur la séance</div>
+            {session.rating ? (
+              <div className="text-xl text-gh-amber">{"★".repeat(session.rating)}<span className="text-border">{"★".repeat(5 - session.rating)}</span></div>
+            ) : <div className="text-[12px] text-muted-foreground">Pas encore noté par l'entreprise.</div>}
+            {session.feedback && <p className="text-[12px] text-foreground bg-secondary rounded-lg p-3 whitespace-pre-wrap">{session.feedback}</p>}
+          </div>
+          )
         )}
       </DialogContent>
     </Dialog>
