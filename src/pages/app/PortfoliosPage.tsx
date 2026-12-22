@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { usePortfolios } from "@/hooks/usePortfolios";
 import CreatePortfolioDialog from "@/components/dialogs/CreatePortfolioDialog";
 import { exportToCSV, exportToPDF } from "@/lib/exportUtils";
+import { usePermissions } from "@/hooks/usePermissions";
 
 const statusMap: Record<string, { label: string; color: "green" | "blue" | "amber" | "gray" }> = {
   active: { label: "Actif", color: "green" }, draft: { label: "Brouillon", color: "gray" },
@@ -21,6 +22,7 @@ const exportCols = [
 ];
 
 export default function PortfoliosPage() {
+  const perms = usePermissions();
   const { data: portfolios, isLoading } = usePortfolios();
   const navigate = useNavigate();
   const activeCount = portfolios?.filter((p) => p.status === "active").length ?? 0;
@@ -30,7 +32,7 @@ export default function PortfoliosPage() {
       <SectionHeader title="Portefeuilles" subtitle="Gestion stratégique des portefeuilles"
         actions={<>
           <GhButton variant="ghost" onClick={() => portfolios && exportToCSV(portfolios, "portefeuilles", exportCols)}>⤓ CSV</GhButton>
-          <CreatePortfolioDialog><GhButton>+ Nouveau portefeuille</GhButton></CreatePortfolioDialog>
+          {perms.canManageStructure && <CreatePortfolioDialog><GhButton>+ Nouveau portefeuille</GhButton></CreatePortfolioDialog>}
         </>} />
       <div className="grid grid-cols-3 gap-3.5 mb-5">
         <StatCard label="Actifs" value={String(activeCount)} note="" color="green" />
@@ -52,7 +54,7 @@ export default function PortfoliosPage() {
               </div>
               <div className="px-4 py-2.5 bg-secondary border-t border-border flex justify-between items-center">
                 <Pill color={st.color}>● {st.label}</Pill>
-                <div className="flex items-center gap-1"><RecordActions table="portfolios" id={p.id} record={p} entityLabel="Portefeuille" queryKeys={["portfolios"]} fields={[{key:"name",label:"Nom",required:true},{key:"code",label:"Code",required:true},{key:"start_date",label:"Début",type:"date"},{key:"end_date",label:"Fin",type:"date"},{key:"status",label:"Statut",type:"select",options:STATUS_OPTIONS},{key:"objectives",label:"Objectifs",type:"textarea"},{key:"description",label:"Description",type:"textarea"}]} /><GhButton variant="ghost">Détails →</GhButton></div>
+                <div className="flex items-center gap-1">{perms.canManageStructure && <RecordActions table="portfolios" id={p.id} record={p} entityLabel="Portefeuille" queryKeys={["portfolios"]} fields={[{key:"name",label:"Nom",required:true},{key:"code",label:"Code",required:true},{key:"start_date",label:"Début",type:"date"},{key:"end_date",label:"Fin",type:"date"},{key:"status",label:"Statut",type:"select",options:STATUS_OPTIONS},{key:"objectives",label:"Objectifs",type:"textarea"},{key:"description",label:"Description",type:"textarea"}]} />}<GhButton variant="ghost">Détails →</GhButton></div>
               </div>
             </div>
           );

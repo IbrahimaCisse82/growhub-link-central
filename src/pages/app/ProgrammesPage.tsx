@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { usePrograms } from "@/hooks/usePrograms";
 import CreateProgramDialog from "@/components/dialogs/CreateProgramDialog";
 import { exportToCSV } from "@/lib/exportUtils";
+import { usePermissions } from "@/hooks/usePermissions";
 
 const statusMap: Record<string, { label: string; color: "green" | "blue" | "amber" | "gray" }> = {
   active: { label: "Actif", color: "green" }, draft: { label: "Brouillon", color: "gray" },
@@ -16,6 +17,7 @@ const statusMap: Record<string, { label: string; color: "green" | "blue" | "ambe
 };
 
 export default function ProgrammesPage() {
+  const perms = usePermissions();
   const { data: programs, isLoading } = usePrograms();
   const navigate = useNavigate();
 
@@ -27,7 +29,7 @@ export default function ProgrammesPage() {
             { key: "name", label: "Nom" }, { key: "code", label: "Code" }, { key: "funder", label: "Bailleur" },
             { key: "budget_total", label: "Budget" }, { key: "status", label: "Statut" },
           ])}>⤓ CSV</GhButton>
-          <CreateProgramDialog><GhButton>+ Nouveau programme</GhButton></CreateProgramDialog>
+          {perms.canManageStructure && <CreateProgramDialog><GhButton>+ Nouveau programme</GhButton></CreateProgramDialog>}
         </>} />
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5 mb-5">
         <StatCard label="Actifs" value={String(programs?.filter((p) => p.status === "active").length ?? 0)} note="" color="green" />
@@ -50,7 +52,7 @@ export default function ProgrammesPage() {
               </div>
               <div className="px-4 py-2.5 bg-secondary border-t border-border flex justify-between items-center">
                 <Pill color={st.color}>● {st.label}</Pill>
-                <div className="flex items-center gap-1"><RecordActions table="programs" id={p.id} record={p} entityLabel="Programme" queryKeys={["programs"]} fields={[{key:"name",label:"Nom",required:true},{key:"code",label:"Code",required:true},{key:"funder",label:"Bailleur"},{key:"budget_total",label:"Budget (XOF)",type:"number"},{key:"start_date",label:"Début",type:"date"},{key:"end_date",label:"Fin",type:"date"},{key:"status",label:"Statut",type:"select",options:STATUS_OPTIONS},{key:"description",label:"Description",type:"textarea"}]} /><GhButton variant="ghost">Détails →</GhButton></div>
+                <div className="flex items-center gap-1">{perms.canManageStructure && <RecordActions table="programs" id={p.id} record={p} entityLabel="Programme" queryKeys={["programs"]} fields={[{key:"name",label:"Nom",required:true},{key:"code",label:"Code",required:true},{key:"funder",label:"Bailleur"},{key:"budget_total",label:"Budget (XOF)",type:"number"},{key:"start_date",label:"Début",type:"date"},{key:"end_date",label:"Fin",type:"date"},{key:"status",label:"Statut",type:"select",options:STATUS_OPTIONS},{key:"description",label:"Description",type:"textarea"}]} />}<GhButton variant="ghost">Détails →</GhButton></div>
               </div>
             </div>
           );

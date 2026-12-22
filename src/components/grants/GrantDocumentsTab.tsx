@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import GhButton from "@/components/shared/GhButton";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import SignedDownloadLink from "@/components/shared/SignedDownloadLink";
+import { usePermissions } from "@/hooks/usePermissions";
 
 const inputCls = "flex h-10 w-full rounded-lg border border-input bg-surface-2 px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent transition-colors";
 
@@ -20,6 +21,7 @@ const categoryMap: Record<string, { label: string; color: "green" | "amber" | "b
 export { useGrantDocuments };
 
 export default function GrantDocumentsTab({ grantId }: { grantId: string }) {
+  const perms = usePermissions();
   const { user } = useAuth();
   const deleteMutation = useDeleteDocument(grantId);
   const { data: documents, isLoading } = useGrantDocuments(grantId);
@@ -40,7 +42,7 @@ export default function GrantDocumentsTab({ grantId }: { grantId: string }) {
           <span className="text-xs font-bold text-foreground">Documents contractuels</span>
           <span className="font-mono text-[10px] bg-secondary text-muted-foreground px-2 py-0.5 rounded-full">{documents?.length ?? 0} fichiers</span>
         </div>
-        <GhButton onClick={() => setShowForm(true)}>+ Ajouter un document</GhButton>
+        {perms.canOperateGrants && <GhButton onClick={() => setShowForm(true)}>+ Ajouter un document</GhButton>}
       </div>
 
       {isLoading ? (
@@ -48,7 +50,7 @@ export default function GrantDocumentsTab({ grantId }: { grantId: string }) {
       ) : !documents || documents.length === 0 ? (
         <div className="bg-card border border-border rounded-xl p-12 text-center">
           <div className="text-2xl mb-2">📁</div><div className="text-sm text-muted-foreground mb-3">Aucun document rattaché</div>
-          <GhButton onClick={() => setShowForm(true)}>+ Premier document</GhButton>
+          {perms.canOperateGrants && <GhButton onClick={() => setShowForm(true)}>+ Premier document</GhButton>}
         </div>
       ) : (
         <div className="space-y-4">
@@ -70,7 +72,7 @@ export default function GrantDocumentsTab({ grantId }: { grantId: string }) {
                       </div>
                       <div className="flex gap-2 items-center opacity-0 group-hover:opacity-100 transition-opacity">
                         {d.file_url && <SignedDownloadLink bucket="grant-documents" pathOrUrl={d.file_url} className="text-[11px] px-2 py-1 rounded bg-primary/10 text-primary hover:bg-primary/20 transition-colors font-medium">⤓ Télécharger</SignedDownloadLink>}
-                        <button onClick={() => setDeleteDoc(d)} className="text-[11px] text-muted-foreground hover:text-destructive">🗑</button>
+                        {perms.canManageGrants && <button onClick={() => setDeleteDoc(d)} className="text-[11px] text-muted-foreground hover:text-destructive">🗑</button>}
                       </div>
                     </div>
                   ))}

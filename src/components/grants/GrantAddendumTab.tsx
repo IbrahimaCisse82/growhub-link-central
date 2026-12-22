@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import GhButton from "@/components/shared/GhButton";
 import Pill from "@/components/shared/Pill";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { usePermissions } from "@/hooks/usePermissions";
 
 const fmt = (n: number) => new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(n);
 const inputCls = "flex h-10 w-full rounded-lg border border-input bg-surface-2 px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent transition-colors";
@@ -90,6 +91,7 @@ interface BudgetLine {
 }
 
 export default function GrantAddendumTab({ grantId, budgetLines }: { grantId: string; budgetLines: BudgetLine[] }) {
+  const perms = usePermissions();
   const { user } = useAuth();
   const qc = useQueryClient();
   const { data: addendums, isLoading } = useGrantAddendums(grantId);
@@ -145,9 +147,9 @@ export default function GrantAddendumTab({ grantId, budgetLines }: { grantId: st
           <span className="text-xs font-bold text-foreground">Addendums / Amendements budgétaires</span>
           <span className="font-mono text-[10px] bg-secondary text-muted-foreground px-2 py-0.5 rounded-full">{addendums?.length ?? 0}</span>
         </div>
-        <GhButton onClick={() => createMutation.mutate()} disabled={createMutation.isPending}>
+        {perms.canManageGrants && <GhButton onClick={() => createMutation.mutate()} disabled={createMutation.isPending}>
           + Nouvel addendum
-        </GhButton>
+        </GhButton>}
       </div>
 
       {isLoading ? (
@@ -156,7 +158,7 @@ export default function GrantAddendumTab({ grantId, budgetLines }: { grantId: st
         <div className="bg-card border border-border rounded-xl p-12 text-center">
           <div className="text-2xl mb-2">📝</div>
           <div className="text-sm text-muted-foreground mb-3">Aucun addendum budgétaire</div>
-          <GhButton onClick={() => createMutation.mutate()}>+ Premier addendum</GhButton>
+          {perms.canManageGrants && <GhButton onClick={() => createMutation.mutate()}>+ Premier addendum</GhButton>}
         </div>
       ) : (
         <div className="space-y-3">
@@ -179,7 +181,7 @@ export default function GrantAddendumTab({ grantId, budgetLines }: { grantId: st
                   </div>
                   <div className="text-[11px] text-muted-foreground">{a.motif || "Motif non renseigné"}</div>
                   <div className="text-[10px] text-muted-foreground font-mono mt-1">{a.date ?? "Date non définie"}</div>
-                  <div className="flex gap-1 mt-3">
+                  {perms.canManageGrants && <div className="flex gap-1 mt-3">
                     {a.status === "brouillon" && (
                       <button onClick={(e) => { e.stopPropagation(); statusMutation.mutate({ id: a.id, status: "soumis" }); }}
                         className="text-[10px] px-2 py-0.5 rounded bg-primary/10 text-primary hover:bg-primary/20 font-medium">Soumettre</button>
@@ -192,7 +194,7 @@ export default function GrantAddendumTab({ grantId, budgetLines }: { grantId: st
                       className="text-[10px] px-2 py-0.5 rounded bg-secondary text-muted-foreground hover:text-foreground">✏️</button>
                     <button onClick={(e) => { e.stopPropagation(); setDeleteItem(a); }}
                       className="text-[10px] px-2 py-0.5 rounded bg-secondary text-muted-foreground hover:text-destructive">🗑</button>
-                  </div>
+                  </div>}
                 </div>
               );
             })}

@@ -6,6 +6,7 @@ import { useGrantIndicators, useDeleteIndicator, type GrantIndicator } from "@/h
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import GhButton from "@/components/shared/GhButton";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { usePermissions } from "@/hooks/usePermissions";
 
 const inputCls = "flex h-10 w-full rounded-lg border border-input bg-surface-2 px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent transition-colors";
 const categoryLabels: Record<string, string> = { output: "Produit", outcome: "Effet", impact: "Impact" };
@@ -13,6 +14,7 @@ const categoryLabels: Record<string, string> = { output: "Produit", outcome: "Ef
 export { useGrantIndicators };
 
 export default function GrantIndicatorsTab({ grantId }: { grantId: string }) {
+  const perms = usePermissions();
   const { data: indicators, isLoading } = useGrantIndicators(grantId);
   const deleteMutation = useDeleteIndicator(grantId);
   const [showForm, setShowForm] = useState(false);
@@ -33,7 +35,7 @@ export default function GrantIndicatorsTab({ grantId }: { grantId: string }) {
           <span className="text-xs font-bold text-foreground">Indicateurs de performance</span>
           <span className="font-mono text-[10px] bg-secondary text-muted-foreground px-2 py-0.5 rounded-full">{indicators?.length ?? 0} indicateurs</span>
         </div>
-        <GhButton onClick={() => { setEditItem(null); setShowForm(true); }}>+ Nouvel indicateur</GhButton>
+        {perms.canManageGrants && <GhButton onClick={() => { setEditItem(null); setShowForm(true); }}>+ Nouvel indicateur</GhButton>}
       </div>
 
       {isLoading ? (
@@ -42,7 +44,7 @@ export default function GrantIndicatorsTab({ grantId }: { grantId: string }) {
         <div className="bg-card border border-border rounded-xl p-12 text-center">
           <div className="text-2xl mb-2">📈</div>
           <div className="text-sm text-muted-foreground mb-3">Aucun indicateur défini</div>
-          <GhButton onClick={() => { setEditItem(null); setShowForm(true); }}>+ Premier indicateur</GhButton>
+          {perms.canManageGrants && <GhButton onClick={() => { setEditItem(null); setShowForm(true); }}>+ Premier indicateur</GhButton>}
         </div>
       ) : (
         <div className="space-y-4">
@@ -82,8 +84,8 @@ export default function GrantIndicatorsTab({ grantId }: { grantId: string }) {
                             </td>
                             <td className="px-3 py-2.5 border-b border-border">
                               <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                                <button onClick={() => { setEditItem(ind); setShowForm(true); }} className="text-[11px] text-muted-foreground hover:text-foreground">✏️</button>
-                                <button onClick={() => setDeleteItem(ind)} className="text-[11px] text-muted-foreground hover:text-destructive">🗑</button>
+                                {perms.canManageGrants && <button onClick={() => { setEditItem(ind); setShowForm(true); }} className="text-[11px] text-muted-foreground hover:text-foreground">✏️</button>}
+                                {perms.canManageGrants && <button onClick={() => setDeleteItem(ind)} className="text-[11px] text-muted-foreground hover:text-destructive">🗑</button>}
                               </div>
                             </td>
                           </tr>

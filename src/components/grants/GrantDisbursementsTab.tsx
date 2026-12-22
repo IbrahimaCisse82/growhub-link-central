@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import GhButton from "@/components/shared/GhButton";
 import Pill from "@/components/shared/Pill";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { usePermissions } from "@/hooks/usePermissions";
 
 const fmt = (n: number) => new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(n);
 const inputCls = "flex h-10 w-full rounded-lg border border-input bg-surface-2 px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent transition-colors";
@@ -21,6 +22,7 @@ const statusMap: Record<string, { label: string; color: "green" | "amber" | "blu
 export { useGrantDisbursements };
 
 export default function GrantDisbursementsTab({ grantId, grantTotal }: { grantId: string; grantTotal: number }) {
+  const perms = usePermissions();
   const { cur, money } = useGrantCurrency();
   const { user } = useAuth();
   const qc = useQueryClient();
@@ -78,7 +80,7 @@ export default function GrantDisbursementsTab({ grantId, grantTotal }: { grantId
           <span className="text-xs font-bold text-foreground">Tranches de décaissement</span>
           <span className="font-mono text-[10px] bg-secondary text-muted-foreground px-2 py-0.5 rounded-full">{disbursements?.length ?? 0} tranches</span>
         </div>
-        <GhButton onClick={() => { setEditItem(null); setShowForm(true); }}>+ Nouvelle tranche</GhButton>
+        {perms.canOperateGrants && <GhButton onClick={() => { setEditItem(null); setShowForm(true); }}>+ Nouvelle tranche</GhButton>}
       </div>
 
       {isLoading ? (
@@ -87,7 +89,7 @@ export default function GrantDisbursementsTab({ grantId, grantTotal }: { grantId
         <div className="bg-card border border-border rounded-xl p-12 text-center">
           <div className="text-2xl mb-2">💸</div>
           <div className="text-sm text-muted-foreground mb-3">Aucune tranche de décaissement</div>
-          <GhButton onClick={() => { setEditItem(null); setShowForm(true); }}>+ Première tranche</GhButton>
+          {perms.canOperateGrants && <GhButton onClick={() => { setEditItem(null); setShowForm(true); }}>+ Première tranche</GhButton>}
         </div>
       ) : (
         <div className="space-y-3">
@@ -117,10 +119,10 @@ export default function GrantDisbursementsTab({ grantId, grantTotal }: { grantId
                 </div>
                 <div className="flex justify-between text-[9px] font-mono text-muted-foreground mt-1"><span>Demande</span><span>Approbation</span><span>Réception</span></div>
                 <div className="mt-3 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                  {d.status === "pending" && <button onClick={() => approveMutation.mutate({ id: d.id, amount: d.amount_requested })} className="text-[11px] px-2 py-1 rounded bg-primary/10 text-primary hover:bg-primary/20 transition-colors font-medium">✓ Approuver</button>}
+                  {perms.canManageGrants && d.status === "pending" && <button onClick={() => approveMutation.mutate({ id: d.id, amount: d.amount_requested })} className="text-[11px] px-2 py-1 rounded bg-primary/10 text-primary hover:bg-primary/20 transition-colors font-medium">✓ Approuver</button>}
                   {d.status === "approved" && <button onClick={() => receiveMutation.mutate({ id: d.id, amount: d.amount_approved ?? 0 })} className="text-[11px] px-2 py-1 rounded bg-green-500/10 text-green-500 hover:bg-green-500/20 transition-colors font-medium">✓ Confirmer réception</button>}
-                  <button onClick={() => { setEditItem(d); setShowForm(true); }} className="text-[11px] px-2 py-1 rounded bg-secondary text-muted-foreground hover:text-foreground transition-colors">✏️ Modifier</button>
-                  <button onClick={() => setDeleteItem(d)} className="text-[11px] px-2 py-1 rounded bg-secondary text-muted-foreground hover:text-destructive transition-colors">🗑</button>
+                  {perms.canManageGrants && <button onClick={() => { setEditItem(d); setShowForm(true); }} className="text-[11px] px-2 py-1 rounded bg-secondary text-muted-foreground hover:text-foreground transition-colors">✏️ Modifier</button>}
+                  {perms.canManageGrants && <button onClick={() => setDeleteItem(d)} className="text-[11px] px-2 py-1 rounded bg-secondary text-muted-foreground hover:text-destructive transition-colors">🗑</button>}
                 </div>
               </div>
             );

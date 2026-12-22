@@ -19,6 +19,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { exportToCSV, exportToPDF } from "@/lib/exportUtils";
+import { usePermissions } from "@/hooks/usePermissions";
 
 const statusMap: Record<string, { label: string; color: "green" | "amber" | "blue" | "gray" }> = {
   draft: { label: "Brouillon", color: "gray" },
@@ -37,6 +38,7 @@ const exportCols = [
 ];
 
 export default function GrantsPage() {
+  const perms = usePermissions();
   const navigate = useNavigate();
   const { data: grants, isLoading } = useGrants();
   const { data: budgets } = useBudgets();
@@ -90,7 +92,7 @@ export default function GrantsPage() {
           <>
             <GhButton variant="ghost" onClick={() => grants && exportToCSV(grants, "grants", exportCols)}>⤓ CSV</GhButton>
             <GhButton variant="ghost" onClick={() => grants && exportToPDF("Grants Tracking System", grants, exportCols)}>⎙ PDF</GhButton>
-            <CreateGrantDialog><GhButton>+ Nouvelle subvention</GhButton></CreateGrantDialog>
+            {perms.canManageGrants && <CreateGrantDialog><GhButton>+ Nouvelle subvention</GhButton></CreateGrantDialog>}
           </>
         }
       />
@@ -116,7 +118,7 @@ export default function GrantsPage() {
           <div className="text-3xl mb-3">📂</div>
           <div className="text-sm font-semibold text-foreground mb-1">Aucun projet</div>
           <div className="text-xs text-muted-foreground mb-4">Créez votre premier projet de subvention</div>
-          <CreateGrantDialog><GhButton>+ Nouvelle subvention</GhButton></CreateGrantDialog>
+          {perms.canManageGrants && <CreateGrantDialog><GhButton>+ Nouvelle subvention</GhButton></CreateGrantDialog>}
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -148,6 +150,7 @@ export default function GrantsPage() {
                       <DropdownMenuItem onClick={(e) => { e.stopPropagation(); navigate(`/app/grants/${g.id}`); }}>
                         👁 Voir détail
                       </DropdownMenuItem>
+                      {perms.canManageGrants && <>
                       <DropdownMenuItem onClick={(e) => { e.stopPropagation(); setEditGrant(g); }}>
                         ✏️ Modifier
                       </DropdownMenuItem>
@@ -159,6 +162,7 @@ export default function GrantsPage() {
                       <DropdownMenuItem onClick={(e) => { e.stopPropagation(); setDeleteGrant(g); }} className="text-destructive focus:text-destructive">
                         🗑 Supprimer
                       </DropdownMenuItem>
+                      </>}
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </div>

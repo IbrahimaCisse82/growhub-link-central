@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useMentors, type MentorWithProfile } from "@/hooks/useMentors";
 import InviteUserDialog from "@/components/dialogs/InviteUserDialog";
 import MentorDetailSheet from "@/components/mentors/MentorDetailSheet";
+import { usePermissions } from "@/hooks/usePermissions";
 
 const availabilityMap: Record<string, { label: string; color: "green" | "amber" | "rose" }> = {
   available: { label: "Disponible", color: "green" },
@@ -23,6 +24,7 @@ const gradients = [
 ];
 
 export default function MentorsPage() {
+  const perms = usePermissions();
   const { data: mentors, isLoading } = useMentors();
   const [inviteOpen, setInviteOpen] = useState(false);
   const [selected, setSelected] = useState<MentorWithProfile | null>(null);
@@ -32,7 +34,7 @@ export default function MentorsPage() {
       <SectionHeader
         title="Mentors"
         subtitle="Réseau d'experts et matching avec les entreprises"
-        actions={<GhButton onClick={() => setInviteOpen(true)}>+ Inviter mentor</GhButton>}
+        actions={perms.canManageStructure ? <GhButton onClick={() => setInviteOpen(true)}>+ Inviter mentor</GhButton> : undefined}
       />
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {isLoading ? (
@@ -71,7 +73,7 @@ export default function MentorsPage() {
                 </div>
                 <div className="mt-3 flex justify-between items-center">
                   <Pill color={avail.color}>● {avail.label}</Pill>
-                  <div className="flex items-center gap-1"><RecordActions table="mentor_profiles" id={m.id} record={m} entityLabel="Profil mentor" queryKeys={["mentors","mentor_profiles","mentor-profiles"]} fields={[{key:"bio",label:"Biographie",type:"textarea"},{key:"availability",label:"Disponibilité",type:"select",options:[{value:"available",label:"Disponible"},{value:"partial",label:"Partiel"},{value:"unavailable",label:"Indisponible"}]},{key:"max_startups",label:"Nombre max d'entreprises",type:"number"},{key:"hourly_rate",label:"Tarif horaire (XOF)",type:"number"},{key:"linkedin_url",label:"LinkedIn"}]} /><GhButton variant="accent" onClick={() => setSelected(m)}>Voir profil →</GhButton></div>
+                  <div className="flex items-center gap-1">{(perms.isProgramTeam || m.user_id === perms.userId) && <RecordActions table="mentor_profiles" id={m.id} record={m} entityLabel="Profil mentor" queryKeys={["mentors","mentor_profiles","mentor-profiles"]} fields={[{key:"bio",label:"Biographie",type:"textarea"},{key:"availability",label:"Disponibilité",type:"select",options:[{value:"available",label:"Disponible"},{value:"partial",label:"Partiel"},{value:"unavailable",label:"Indisponible"}]},{key:"max_startups",label:"Nombre max d'entreprises",type:"number"},{key:"hourly_rate",label:"Tarif horaire (XOF)",type:"number"},{key:"linkedin_url",label:"LinkedIn"}]} />}<GhButton variant="accent" onClick={() => setSelected(m)}>Voir profil →</GhButton></div>
                 </div>
               </div>
             );

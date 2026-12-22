@@ -8,12 +8,14 @@ import EmptyState from "@/components/shared/EmptyState";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useProjects } from "@/hooks/useProjects";
 import { useMilestones } from "@/hooks/useMilestones";
+import { usePermissions } from "@/hooks/usePermissions";
 
 const statusColor: Record<string, "green" | "blue" | "amber" | "gray"> = {
   active: "green", draft: "gray", paused: "amber", completed: "blue", cancelled: "gray",
 };
 
 export default function GanttPage() {
+  const perms = usePermissions();
   const { data: projects, isLoading: lp } = useProjects();
   const { data: milestones, isLoading: lm } = useMilestones();
   const loading = lp || lm;
@@ -52,7 +54,7 @@ export default function GanttPage() {
             return (
               <div key={p.id} className="flex items-center border-b border-border last:border-b-0 hover:bg-secondary/50 transition-colors">
                 <div className="w-[200px] flex-shrink-0 px-4 py-3">
-                  <div className="flex items-center justify-between gap-1"><div className="text-xs font-bold text-foreground truncate">{p.name}</div><RecordActions canDelete={false} table="projects" id={p.id} record={p} entityLabel="Planning du projet" queryKeys={["projects"]} fields={[{key:"start_date",label:"Début",type:"date"},{key:"end_date",label:"Fin",type:"date"},{key:"status",label:"Statut",type:"select",options:STATUS_OPTIONS}]} /></div>
+                  <div className="flex items-center justify-between gap-1"><div className="text-xs font-bold text-foreground truncate">{p.name}</div>{perms.canWorkOnProjects && <RecordActions canDelete={false} table="projects" id={p.id} record={p} entityLabel="Planning du projet" queryKeys={["projects"]} fields={[{key:"start_date",label:"Début",type:"date"},{key:"end_date",label:"Fin",type:"date"},{key:"status",label:"Statut",type:"select",options:STATUS_OPTIONS}]} />}</div>
                   <div className="flex items-center gap-1.5 mt-1">
                     <Pill color={statusColor[p.status] ?? "gray"}>{projectStatusLabel(p.status, p.validation_status).label}</Pill>
                     <span className="font-mono text-[9px] text-muted-foreground">{p.progress ?? 0}%</span>

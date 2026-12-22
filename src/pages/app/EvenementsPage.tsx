@@ -17,6 +17,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "@/hooks/use-toast";
 import { googleCalendarUrl, outlookCalendarUrl } from "@/lib/calendarLinks";
+import { usePermissions } from "@/hooks/usePermissions";
 
 const typeColor: Record<string, "green" | "blue" | "purple" | "amber" | "rose" | "gray"> = { demo_day: "green", workshop: "blue", networking: "purple", hackathon: "amber", committee: "rose", webinar: "blue", other: "gray" };
 const typeLabel: Record<string, string> = { demo_day: "Demo Day", workshop: "Workshop", networking: "Networking", hackathon: "Hackathon", committee: "Comité", webinar: "Webinar", other: "Autre" };
@@ -24,6 +25,7 @@ const typeLabel: Record<string, string> = { demo_day: "Demo Day", workshop: "Wor
 type ViewMode = "month" | "week" | "list";
 
 export default function EvenementsPage() {
+  const perms = usePermissions();
   const { data: events, isLoading } = useEvents();
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -73,7 +75,7 @@ export default function EvenementsPage() {
             { key: "title", label: "Titre" }, { key: "event_type", label: "Type" },
             { key: "start_at", label: "Date" }, { key: "location", label: "Lieu" },
           ])}>⤓ CSV</GhButton>
-          <CreateEventDialog><GhButton>+ Créer événement</GhButton></CreateEventDialog>
+          {perms.canManageStructure && <CreateEventDialog><GhButton>+ Créer événement</GhButton></CreateEventDialog>}
         </>} />
 
       {/* Stats */}

@@ -15,6 +15,7 @@ import { Plus, CheckCircle2, Trash2, Activity, Target, Calendar } from "lucide-r
 import { useMeMeasurements, type MePhase } from "@/hooks/useMeMeasurements";
 import { useMonitoringPlans } from "@/hooks/useMonitoringPlans";
 import { useProjects } from "@/hooks/useProjects";
+import { usePermissions } from "@/hooks/usePermissions";
 
 const PHASE_LABEL: Record<MePhase, string> = {
   baseline: "Baseline",
@@ -31,6 +32,7 @@ const PHASE_COLOR: Record<MePhase, string> = {
 };
 
 export default function MePage() {
+  const perms = usePermissions();
   const { data: projects = [] } = useProjects();
   const [projectId, setProjectId] = useState<string>("");
   const { measurements, progress, upsert, remove, validate } = useMeMeasurements({ project_id: projectId || undefined });
@@ -135,7 +137,7 @@ export default function MePage() {
           <div className="flex justify-end">
             <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
               <DialogTrigger asChild>
-                <Button size="sm"><Plus className="w-4 h-4 mr-1" />Nouvelle mesure</Button>
+                <Button size="sm" className={perms.canWorkOnProjects ? "" : "hidden"}><Plus className="w-4 h-4 mr-1" />Nouvelle mesure</Button>
               </DialogTrigger>
               <DialogContent>
                 <DialogHeader><DialogTitle>Enregistrer une mesure</DialogTitle></DialogHeader>
@@ -218,7 +220,7 @@ export default function MePage() {
                       <TableCell>{m.validated_at ? <Badge className="bg-emerald-500/15 text-emerald-400">Validée</Badge> : <Badge variant="outline">En attente</Badge>}</TableCell>
                       <TableCell className="text-right">
                         {!m.validated_at && <Button size="icon" variant="ghost" onClick={() => validate.mutate(m.id)}><CheckCircle2 className="w-4 h-4" /></Button>}
-                        {!m.validated_at && <span className="inline-flex align-middle"><RecordActions canDelete={false} table="me_measurements" id={m.id} record={m} entityLabel="Mesure" queryKeys={["me_measurements","me_indicator_progress"]} fields={[{key:"measured_at",label:"Date",type:"date",required:true},{key:"measured_value",label:"Valeur mesurée",type:"number",required:true},{key:"sample_size",label:"Taille d'échantillon",type:"number"},{key:"methodology",label:"Méthodologie"},{key:"notes",label:"Notes",type:"textarea"}]} /></span>}
+                        {!m.validated_at && <span className="inline-flex align-middle">{perms.canWorkOnProjects && <RecordActions canDelete={false} table="me_measurements" id={m.id} record={m} entityLabel="Mesure" queryKeys={["me_measurements","me_indicator_progress"]} fields={[{key:"measured_at",label:"Date",type:"date",required:true},{key:"measured_value",label:"Valeur mesurée",type:"number",required:true},{key:"sample_size",label:"Taille d'échantillon",type:"number"},{key:"methodology",label:"Méthodologie"},{key:"notes",label:"Notes",type:"textarea"}]} />}</span>}
                         <Button size="icon" variant="ghost" onClick={() => remove.mutate(m.id)}><Trash2 className="w-4 h-4" /></Button>
                       </TableCell>
                     </TableRow>
@@ -231,7 +233,7 @@ export default function MePage() {
 
         <TabsContent value="pmp" className="space-y-3">
           <div className="flex justify-end">
-            <Button size="sm" disabled={!projectId} title={!projectId ? "Choisissez d'abord un projet en haut de page" : undefined} onClick={() => upsertPlan.mutate({
+            <Button size="sm" className={perms.canWorkOnProjects ? "" : "hidden"} disabled={!projectId} title={!projectId ? "Choisissez d'abord un projet en haut de page" : undefined} onClick={() => upsertPlan.mutate({
               project_id: projectId || null,
               data_source: "À définir",
               collection_frequency: "trimestriel",

@@ -19,6 +19,8 @@ import { useAuth } from "@/hooks/useAuth";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "@/hooks/use-toast";
 import { Award } from "lucide-react";
+import { usePermissions } from "@/hooks/usePermissions";
+import CourseViewerDialog from "@/components/lms/CourseViewerDialog";
 
 const levelEmoji: Record<string, string> = { beginner: "🌱", intermediate: "📊", advanced: "🚀" };
 
@@ -287,6 +289,9 @@ function CourseEditorDialog({ open, onOpenChange, course }: { open: boolean; onO
 }
 
 export default function LmsPage() {
+  const perms = usePermissions();
+  const author = perms.canManageStructure;
+  const [viewerOpen, setViewerOpen] = useState(false);
   const { data: courses, isLoading } = useCourses();
   const [aiGenOpen, setAiGenOpen] = useState(false);
   const [aiChatOpen, setAiChatOpen] = useState(false);
@@ -328,18 +333,20 @@ export default function LmsPage() {
             { key: "modules_count", label: "Modules" }, { key: "duration_hours", label: "Heures" },
             { key: "is_published", label: "Publié" },
           ])}>⤓ CSV</GhButton>
+          {author && <>
           <GhButton variant="secondary" onClick={() => setAiChatOpen(true)}>🤖 Assistant IA</GhButton>
           <GhButton variant="primary" onClick={() => setAiGenOpen(true)}>✨ Générer avec IA</GhButton>
           <CreateCourseDialog><GhButton>+ Créer cours</GhButton></CreateCourseDialog>
+          </>}
         </>} />
 
-      {/* Course Stats Dashboard */}
-      <CourseStatsPanel />
+      {/* Course Stats Dashboard (auteurs) */}
+      {author && <CourseStatsPanel />}
 
       {/* Learner progress tracking */}
-      <div className="mb-5">
+      {author && <div className="mb-5">
         <LearnerProgressPanel />
-      </div>
+      </div>}
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5 mb-5">
         <StatCard label="Cours" value={String(courses?.length ?? 0)} note="" color="blue" />
@@ -352,12 +359,12 @@ export default function LmsPage() {
           <div className="col-span-full flex flex-col items-center justify-center py-16">
             <span className="text-4xl mb-3">📚</span>
             <p className="text-sm text-muted-foreground mb-4">Aucun cours pour le moment</p>
-            <GhButton variant="primary" onClick={() => setAiGenOpen(true)}>✨ Créer un cours avec l'IA</GhButton>
+            {author && <GhButton variant="primary" onClick={() => setAiGenOpen(true)}>✨ Créer un cours avec l'IA</GhButton>}
           </div>
-        ) : courses?.map((c) => (
+        ) : courses?.filter((c) => author || c.is_published).map((c) => (
           <div
             key={c.id}
-            onClick={() => { setSelectedCourse(c); setEditorOpen(true); }}
+            onClick={() => { setSelectedCourse(c); if (author) setEditorOpen(true); else setViewerOpen(true); }}
             className="bg-card border border-border rounded-xl overflow-hidden hover:border-border/80 hover:-translate-y-0.5 transition-all cursor-pointer"
           >
             <div className="h-[80px] flex items-center justify-center text-[32px] bg-gradient-to-br from-accent/20 to-primary/10">{levelEmoji[c.level ?? "beginner"] ?? "📚"}</div>
@@ -390,6 +397,8 @@ export default function LmsPage() {
       <AICourseGenerator open={aiGenOpen} onOpenChange={setAiGenOpen} />
       <AIAssistantChat open={aiChatOpen} onOpenChange={setAiChatOpen} />
       <CourseEditorDialog open={editorOpen} onOpenChange={setEditorOpen} course={selectedCourse} />
+      <CourseViewerDialog open={viewerOpen} onOpenChange={setViewerOpen} course={selectedCourse}
+        enrollment={myEnrollments?.find((e) => e.course_id === selectedCourse?.id) as never} />
       <CourseCertificateDialog
         open={certOpen}
         onOpenChange={setCertOpen}

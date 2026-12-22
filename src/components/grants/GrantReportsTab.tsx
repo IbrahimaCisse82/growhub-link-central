@@ -12,6 +12,7 @@ import GhButton from "@/components/shared/GhButton";
 import Pill from "@/components/shared/Pill";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { usePermissions } from "@/hooks/usePermissions";
 
 const fmt = (n: number) => new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(n);
 const inputCls = "flex h-10 w-full rounded-lg border border-input bg-surface-2 px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent transition-colors";
@@ -24,6 +25,7 @@ const statusMap: Record<string, { label: string; color: "green" | "amber" | "blu
 export { useGrantReports };
 
 export default function GrantReportsTab({ grantId, budgetTotal }: { grantId: string; budgetTotal?: number }) {
+  const perms = usePermissions();
   const { cur, money } = useGrantCurrency();
   const { user } = useAuth();
   const deleteMutation = useDeleteReport(grantId);
@@ -87,7 +89,7 @@ export default function GrantReportsTab({ grantId, budgetTotal }: { grantId: str
           <GhButton variant="ghost" onClick={() => handleExportDonorReport()}>
             <FileDown size={14} className="mr-1" /> Annexe 1b (PDF)
           </GhButton>
-          <GhButton onClick={() => { setEditReport(null); setShowForm(true); }}>+ Nouveau rapport</GhButton>
+          {perms.canOperateGrants && <GhButton onClick={() => { setEditReport(null); setShowForm(true); }}>+ Nouveau rapport</GhButton>}
         </div>
       </div>
 
@@ -96,7 +98,7 @@ export default function GrantReportsTab({ grantId, budgetTotal }: { grantId: str
       ) : !reports || reports.length === 0 ? (
         <div className="bg-card border border-border rounded-xl p-12 text-center">
           <div className="text-2xl mb-2">📊</div><div className="text-sm text-muted-foreground mb-3">Aucun rapport financier</div>
-          <GhButton onClick={() => { setEditReport(null); setShowForm(true); }}>+ Premier rapport</GhButton>
+          {perms.canOperateGrants && <GhButton onClick={() => { setEditReport(null); setShowForm(true); }}>+ Premier rapport</GhButton>}
         </div>
       ) : (
         <div className="bg-card border border-border rounded-xl overflow-hidden">
@@ -136,8 +138,8 @@ export default function GrantReportsTab({ grantId, budgetTotal }: { grantId: str
                         <td className="px-3 py-2.5 border-b border-border"><Pill color={st.color}>{st.label}</Pill></td>
                         <td className="px-3 py-2.5 border-b border-border">
                           <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity" onClick={e => e.stopPropagation()}>
-                            <button onClick={() => { setEditReport(r); setShowForm(true); }} className="text-[11px] text-muted-foreground hover:text-foreground">✏️</button>
-                            <button onClick={() => setDeleteReport(r)} className="text-[11px] text-muted-foreground hover:text-destructive">🗑</button>
+                            {perms.canManageGrants && <button onClick={() => { setEditReport(r); setShowForm(true); }} className="text-[11px] text-muted-foreground hover:text-foreground">✏️</button>}
+                            {perms.canManageGrants && <button onClick={() => setDeleteReport(r)} className="text-[11px] text-muted-foreground hover:text-destructive">🗑</button>}
                           </div>
                         </td>
                       </tr>

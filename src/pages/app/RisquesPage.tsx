@@ -15,6 +15,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { usePermissions } from "@/hooks/usePermissions";
 
 
 const levelMap: Record<string, { label: string; color: "green" | "amber" | "rose" | "gray" }> = {
@@ -23,6 +24,7 @@ const levelMap: Record<string, { label: string; color: "green" | "amber" | "rose
 };
 
 export default function RisquesPage() {
+  const perms = usePermissions();
   const { data: risks, isLoading } = useRisks();
   const qc = useQueryClient();
   const open = risks?.filter(r => r.status === "open").length ?? 0;
@@ -44,7 +46,7 @@ export default function RisquesPage() {
 
   return (
     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
-      <SectionHeader title="Risques" subtitle="Registre et suivi des risques" actions={<CreateRiskDialog><GhButton>+ Nouveau risque</GhButton></CreateRiskDialog>} />
+      <SectionHeader title="Risques" subtitle="Registre et suivi des risques" actions={perms.canWorkOnProjects ? <CreateRiskDialog><GhButton>+ Nouveau risque</GhButton></CreateRiskDialog> : undefined} />
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5 mb-5">
         <StatCard label="Total risques" value={String(risks?.length ?? 0)} note="" color="blue" />
         <StatCard label="Ouverts" value={String(open)} note="" color="amber" />
