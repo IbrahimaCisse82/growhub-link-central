@@ -32,6 +32,7 @@ import { exportBudgetToExcel } from "@/lib/budgetExcelExport";
 import { toast } from "sonner";
 import { formatMoney } from "@/lib/currency";
 import { projectBudget, projectStatusLabel } from "@/lib/projectStatus";
+import ProjectTeamCard from "@/components/projects/ProjectTeamCard";
 
 function useProjectDetail(id: string | undefined) {
   return useQuery({
@@ -309,6 +310,8 @@ export default function ProjetDetailPage() {
       )}
 
       {/* Tabs */}
+      <ProjectTeamCard projectId={project.id} />
+
       <Tabs defaultValue="introduction" className="w-full">
         <TabsList className="bg-secondary border border-border flex-wrap">
           <TabsTrigger value="introduction">1. Introduction</TabsTrigger>
