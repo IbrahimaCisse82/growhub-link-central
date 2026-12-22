@@ -106,6 +106,23 @@ SELECT pg_temp.step('SETUP', 'Événement', 'C', 'passe',
 SELECT pg_temp.step('SETUP', 'Fournisseur', 'S', 'passe',
   $q$INSERT INTO public.crm_contreparties (name, party_type, is_supplier, created_by) VALUES ('MX Fournisseur', 'fournisseur', true, {S}) RETURNING id$q$, 'supplier');
 
+SELECT pg_temp.step('SETUP', 'Autre projet, sans affectation', 'C', 'passe',
+  $q$INSERT INTO public.projects (name, code, owner_id, program_id, validation_status) VALUES ('MX Autre projet', 'PRJ-MX2', {C}, {#program}, 'validated') RETURNING id$q$, 'project_other');
+SELECT pg_temp.step('SETUP', 'Subvention de l''autre projet', 'C', 'passe',
+  $q$INSERT INTO public.grants (code, name, organization, amount_total, currency, taux_change, project_id, status) VALUES ('GRT-MX2', 'MX Autre subvention', 'Fondation MX', 1000000, 'XOF', 1, {#project_other}, 'active') RETURNING id$q$, 'grant_other');
+
+-- ═══ Cloisonnement entre projets (rôle global ≠ affectation) ══════════════════════
+SELECT pg_temp.step('Cloisonnement', 'Le bailleur ne voit pas la subvention d''un autre projet', 'F', 'lit=0',
+  $q$SELECT 1 FROM public.grants WHERE id = {#grant_other}$q$);
+SELECT pg_temp.step('Cloisonnement', 'Le chef de projet ne voit pas la subvention d''un projet non confié', 'PM', 'lit=0',
+  $q$SELECT 1 FROM public.grants WHERE id = {#grant_other}$q$);
+SELECT pg_temp.step('Cloisonnement', 'Le chef de projet voit la subvention de son projet', 'PM', 'lit>0',
+  $q$SELECT 1 FROM public.grants WHERE id = {#grant}$q$);
+SELECT pg_temp.step('Cloisonnement', 'Le chef de projet ne planifie pas sur un projet non confié', 'PM', 'refus',
+  $q$INSERT INTO public.project_plan_tasks (project_id, title) VALUES ({#project_other}, 'intrusion')$q$);
+SELECT pg_temp.step('Cloisonnement', 'Le chef de projet ne crée pas d''activité sur un projet non confié', 'PM', 'refus',
+  $q$INSERT INTO public.project_activities (project_id, title) VALUES ({#project_other}, 'intrusion')$q$);
+
 -- ═══ Portefeuilles et programmes : équipe du programme ═══════════════════════════
 SELECT pg_temp.step('Portefeuilles', 'Le coordinateur crée un portefeuille', 'C', 'passe',
   $q$INSERT INTO public.portfolios (code, name, owner_id) VALUES ('PTF-MX', 'MX Portefeuille', {C}) RETURNING id$q$);
