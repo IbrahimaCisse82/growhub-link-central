@@ -1077,10 +1077,11 @@ export default function HrPage() {
   );
 
   const totaux = useMemo(() => ({
-    brut: allPaies.reduce((s, e) => s + e.paie.brut, 0),
-    net: allPaies.reduce((s, e) => s + e.paie.net, 0),
-    charges: allPaies.reduce((s, e) => s + e.paie.chargesPat, 0),
-    masse: allPaies.reduce((s, e) => s + e.paie.masse, 0),
+    // Montants au franc près, salarié par salarié, comme sur le bulletin et le virement bancaire
+    brut: allPaies.reduce((s, e) => s + Math.round(e.paie.brut), 0),
+    net: allPaies.reduce((s, e) => s + Math.round(e.paie.net), 0),
+    charges: allPaies.reduce((s, e) => s + Math.round(e.paie.chargesPat), 0),
+    masse: allPaies.reduce((s, e) => s + Math.round(e.paie.masse), 0),
   }), [allPaies]);
   // Ventilation comptable mémorisée avec la paie (écriture SYSCOHADA détaillée à la validation).
   const accountingTotals = useMemo(() => payrollAccountingTotals(allPaies.map(e => e.paie)), [allPaies]);
@@ -1151,8 +1152,8 @@ export default function HrPage() {
       employee_snapshot: emp,
       variables_snapshot: variablesByEmployee.get(emp.id!) ?? {},
       calculation_snapshot: emp.paie,
-      gross_total: emp.paie.brut,
-      net_total: emp.paie.net,
+      gross_total: Math.round(emp.paie.brut),
+      net_total: Math.round(emp.paie.net),
       employer_charges: emp.paie.chargesPat,
     })));
     await saveSnapshot.mutateAsync({
