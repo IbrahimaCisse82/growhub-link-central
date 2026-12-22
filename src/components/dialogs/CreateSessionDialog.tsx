@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { useStartups } from "@/hooks/useStartups";
 import { useMentors } from "@/hooks/useMentors";
+import { useAuth } from "@/hooks/useAuth";
 
 const inputCls = "flex h-10 w-full rounded-lg border border-input bg-secondary px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent transition-colors";
 
@@ -13,7 +14,10 @@ export default function CreateSessionDialog({ children }: { children: React.Reac
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [startupId, setStartupId] = useState("");
-  const [mentorId, setMentorId] = useState("");
+  const { user, isAdmin, roles } = useAuth();
+  // Un mentor planifie ses propres sessions ; l'équipe du programme peut choisir le mentor.
+  const mentorLocked = !isAdmin && !roles.includes("coordinator") && roles.includes("mentor");
+  const [mentorId, setMentorId] = useState(mentorLocked ? user?.id ?? "" : "");
   const [scheduledAt, setScheduledAt] = useState("");
   const [duration, setDuration] = useState("60");
   const [meetingUrl, setMeetingUrl] = useState("");
@@ -45,7 +49,7 @@ export default function CreateSessionDialog({ children }: { children: React.Reac
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["coaching-sessions"] });
-      setOpen(false); setTitle(""); setDescription(""); setStartupId(""); setMentorId(""); setScheduledAt(""); setDuration("60"); setMeetingUrl("");
+      setOpen(false); setTitle(""); setDescription(""); setStartupId(""); setMentorId(mentorLocked ? user?.id ?? "" : ""); setScheduledAt(""); setDuration("60"); setMeetingUrl("");
       toast({ title: "✓ Session planifiée" });
     },
     onError: (e) => toast({ title: "Erreur", description: (e as Error).message, variant: "destructive" }),
@@ -66,7 +70,7 @@ export default function CreateSessionDialog({ children }: { children: React.Reac
               </select>
             </div>
             <div className="space-y-2"><label className="text-sm font-medium text-foreground">Mentor *</label>
-              <select value={mentorId} onChange={e => setMentorId(e.target.value)} required className={inputCls}>
+              <select value={mentorId} onChange={e => setMentorId(e.target.value)} required disabled={mentorLocked} className={inputCls + (mentorLocked ? " opacity-70" : "")}>
                 <option value="">— Sélectionner</option>
                 {mentors?.map(m => <option key={m.id} value={m.user_id}>{m.profile.full_name ?? "Mentor"}</option>)}
               </select>

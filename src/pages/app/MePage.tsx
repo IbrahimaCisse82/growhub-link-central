@@ -231,7 +231,7 @@ export default function MePage() {
 
         <TabsContent value="pmp" className="space-y-3">
           <div className="flex justify-end">
-            <Button size="sm" onClick={() => upsertPlan.mutate({
+            <Button size="sm" disabled={!projectId} title={!projectId ? "Choisissez d'abord un projet en haut de page" : undefined} onClick={() => upsertPlan.mutate({
               project_id: projectId || null,
               data_source: "À définir",
               collection_frequency: "trimestriel",
