@@ -105,3 +105,29 @@ export function useHrAdvances(enabled = true) {
 
   return { advances, isLoading, create, cancel, solderMois };
 }
+
+// ─── Journal d'émission des documents RH ─────────────────────────────────────
+export type HrDocumentType = "attestation_travail" | "attestation_salaire" | "attestation_presence" | "solde_tout_compte" | "contrat";
+export interface HrDocumentLog { id: string; employee_id: string; type: HrDocumentType; format: "pdf" | "word"; reference_id?: string | null; created_at: string }
+
+export function useHrDocumentsLog(enabled = true) {
+  const qc = useQueryClient();
+  const { data: logs = [] } = useQuery({
+    queryKey: ["hr_documents_log"],
+    enabled,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("hr_documents_log" as any).select("*").order("created_at", { ascending: false }).limit(200);
+      if (error) throw error;
+      return (data ?? []) as unknown as HrDocumentLog[];
+    },
+  });
+  const log = useMutation({
+    mutationFn: async (d: { employee_id: string; type: HrDocumentType; format: "pdf" | "word"; reference_id?: string | null }) => {
+      const { data: { user } } = await supabase.auth.getUser();
+      const { error } = await supabase.from("hr_documents_log" as any).insert({ ...d, generated_by: user?.id } as any);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["hr_documents_log"] }),
+  });
+  return { logs, log };
+}

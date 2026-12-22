@@ -11,6 +11,7 @@ import { controlerContrat, periodeEssaiMaxMois, soldeConges, calculerSTC, calcul
 import { calculerDADS, type BulletinArchive, type LigneDADS } from "./senpaie/dads";
 import { retenueDuMois, type Avance } from "./senpaie/avances";
 import { trouverSursalaire } from "./senpaie/netInverse";
+import { attestationHtml, corpsAttestation, soldeToutCompteHtml, TITRES_ATTESTATION, type TypeAttestation, type EntrepriseDoc, type SalarieDoc, type MontantsSTC } from "./senpaie/documentsRH";
 
 export { periodeEssaiMaxMois, dureePreavisMois, finCongeMaternite, nomFichierContrat };
 export type { ChampManquant, SoldeConges, SoldeToutCompte, STCNet, LigneDADS };
@@ -230,4 +231,66 @@ export function dadsGrowHub(payslips: PayslipArchive[], employees: HrEmployee[],
 // ─── Simulateur : calcul inverse ─────────────────────────────────────────────
 export function sursalairePourNet(emp: HrEmployee, params: PayrollParams, netVoulu: number, refDate?: Date) {
   return trouverSursalaire(versEmployeSenPaie(emp), parametresPaie(params), netVoulu, refDate);
+}
+
+// ─── Attestations et reçu pour solde de tout compte (documents G-SenPaie) ────
+export { TITRES_ATTESTATION, type TypeAttestation };
+
+export function entrepriseDoc(org: OrgPourContrat | null | undefined): EntrepriseDoc {
+  const o = org ?? {};
+  const adresse = [o.address, o.city].filter(Boolean).join(", ");
+  return { nom: o.company_name || "", adresse, telephone: o.phone || undefined, ninea: o.ninea || undefined, lieu: adresse || o.signatory_city || "Dakar" };
+}
+
+export function salarieDoc(emp: HrEmployee, dateSortie?: string | null): SalarieDoc {
+  return {
+    prenom: emp.prenom, nom: emp.nom, matricule: emp.matricule, fonction: emp.fonction || "—", statut: emp.statut, contrat: emp.contrat,
+    dateNaissance: emp.date_naissance, lieuNaissance: emp.lieu_naissance, dateEntree: emp.date_entree, dateSortie: dateSortie || undefined,
+  };
+}
+
+const aujourdhui = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+
+/** Salaire contractuel du mois (sans éléments variables) pour l'attestation de salaire. */
+export function salaireMensuelContractuel(emp: HrEmployee, params: PayrollParams, ref = new Date()): { brut: number; net: number } {
+  const finMois = new Date(ref.getFullYear(), ref.getMonth() + 1, 0);
+  const neutre: HrEmployee = { ...emp, heures_absence: 0, heures_abs_maladie: 0, hs_115: 0, hs_140: 0, hs_160: 0, hs_200: 0, nb_paniers: 0, ind_kilometrique: 0,
+    avance_tabaski: 0, avance_caisse: 0, avance_financiere: 0, ret_cooperative: 0, frais_medicaux: 0, gratification: 0, regul_ir: 0, retenue_echeances: 0 };
+  const p = calculerPaie(neutre, params, finMois);
+  return { brut: Math.round(p.brut), net: Math.round(p.net) };
+}
+
+export function attestationGrowHub(type: TypeAttestation, emp: HrEmployee, params: PayrollParams, org: OrgPourContrat | null | undefined, opts: { dateDoc?: string; dateSortie?: string | null } = {}) {
+  const ent = entrepriseDoc(org);
+  const s = salarieDoc(emp, opts.dateSortie);
+  const salaire = type === "salaire" ? salaireMensuelContractuel(emp, params) : undefined;
+  return { titre: TITRES_ATTESTATION[type], corps: corpsAttestation(type, s, ent, salaire), html: attestationHtml(type, s, ent, opts.dateDoc || aujourdhui(), salaire) };
+}
+
+export function montantsDepuisResultat(r: ResultatSTC): MontantsSTC {
+  return {
+    anciennete: r.stc.anciennete, salaireReference: Math.round(r.stc.salaireMoyenMensuel),
+    salaireProrata: Math.round(r.net.salaireProrata), joursDernierMois: r.net.joursTravaillesDernierMois,
+    preavisMois: r.stc.preavisMois, indPreavis: Math.round(r.stc.indPreavis),
+    joursConges: Math.max(0, r.stc.joursCongesAcquis - r.stc.joursCongesPris), indConges: Math.round(r.stc.indCongesNonPris),
+    brutSoumis: Math.round(r.net.brutSoumis), ir: Math.round(r.net.ir), trimf: Math.round(r.net.trimf), ipres: Math.round(r.net.ipres), ipm: Math.round(r.net.ipm),
+    indLicenciement: Math.round(r.stc.indLicenciement), netAPayer: r.net.netAPayer,
+  };
+}
+
+/** Montants figés d'une sortie enregistrée (table hr_exits) → montants du reçu. */
+export function montantsDepuisSortie(x: { montants: Record<string, number>; net_a_payer: number; jours_dernier_mois: number; jours_conges_restants: number }): MontantsSTC {
+  const m = x.montants ?? {};
+  return {
+    anciennete: m.anciennete ?? 0, salaireReference: m.salaire_reference ?? 0,
+    salaireProrata: m.salaire_prorata ?? 0, joursDernierMois: Number(x.jours_dernier_mois) || 0,
+    preavisMois: m.preavis_mois ?? 0, indPreavis: m.ind_preavis ?? 0,
+    joursConges: m.jours_conges ?? Number(x.jours_conges_restants) ?? 0, indConges: m.ind_conges ?? 0,
+    brutSoumis: m.brut_soumis ?? 0, ir: m.ir ?? 0, trimf: m.trimf ?? 0, ipres: m.ipres ?? 0, ipm: m.ipm ?? 0,
+    indLicenciement: m.ind_licenciement ?? 0, netAPayer: Number(x.net_a_payer) || 0,
+  };
+}
+
+export function soldeToutCompteGrowHub(emp: HrEmployee, org: OrgPourContrat | null | undefined, dateSortie: string, motif: MotifSortie, montants: MontantsSTC, dateDoc?: string): string {
+  return soldeToutCompteHtml(salarieDoc(emp, dateSortie), entrepriseDoc(org), dateSortie, motif, montants, dateDoc || aujourdhui());
 }
