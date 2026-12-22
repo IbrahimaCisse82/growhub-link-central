@@ -213,7 +213,7 @@ export const useCreateSupplierInvoiceFromPurchaseOrder = () => {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["purchase_orders"] });
-      qc.invalidateQueries({ queryKey: ["crm-invoices"] });
+      qc.invalidateQueries({ queryKey: ["crm-invoices"] }); qc.invalidateQueries({ queryKey: ["crm-stats"] });
       toast.success("Facture fournisseur créée et BC marqué reçu");
     },
     onError: (e: any) => toast.error(e.message ?? "Erreur de création de facture fournisseur"),
