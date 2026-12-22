@@ -87,8 +87,10 @@ BEGIN
 END $$;
 
 -- ═══ Mise en place (coordinateur, entrepreneur) ═══════════════════════════════════
+SELECT pg_temp.step('SETUP', 'Portefeuille', 'C', 'passe',
+  $q$INSERT INTO public.portfolios (code, name, owner_id) VALUES ('PTF-MX0', 'MX Portefeuille socle', {C}) RETURNING id$q$, 'portfolio');
 SELECT pg_temp.step('SETUP', 'Programme', 'C', 'passe',
-  $q$INSERT INTO public.programs (code, name) VALUES ('PRG-MX', 'MX Programme') RETURNING id$q$, 'program');
+  $q$INSERT INTO public.programs (code, name, portfolio_id) VALUES ('PRG-MX', 'MX Programme', {#portfolio}) RETURNING id$q$, 'program');
 SELECT pg_temp.step('SETUP', 'Projet', 'C', 'passe',
   $q$INSERT INTO public.projects (name, code, owner_id, program_id, validation_status) VALUES ('MX Projet', 'PRJ-MX', {C}, {#program}, 'validated') RETURNING id$q$, 'project');
 SELECT pg_temp.step('SETUP', 'Affectation chef de projet et bailleur', 'C', 'passe',
@@ -112,7 +114,7 @@ SELECT pg_temp.step('Portefeuilles', 'Le chef de projet ne crée pas de portefeu
 SELECT pg_temp.step('Portefeuilles', 'Le bailleur ne crée pas de portefeuille', 'F', 'refus',
   $q$INSERT INTO public.portfolios (code, name, owner_id) VALUES ('PTF-MX3', 'X', {F})$q$);
 SELECT pg_temp.step('Programmes', 'Le chef de projet ne crée pas de programme', 'PM', 'refus',
-  $q$INSERT INTO public.programs (code, name) VALUES ('PRG-X', 'X')$q$);
+  $q$INSERT INTO public.programs (code, name, portfolio_id) VALUES ('PRG-X', 'X', {#portfolio})$q$);
 SELECT pg_temp.step('Programmes', 'Le chef de projet ne modifie pas le programme', 'PM', 'refus',
   $q$UPDATE public.programs SET name = 'piraté' WHERE id = {#program}$q$);
 SELECT pg_temp.step('Programmes', 'Le bailleur voit le programme du projet qu''il finance', 'F', 'lit>0',
