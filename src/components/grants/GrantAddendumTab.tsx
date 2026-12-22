@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useGrantCurrency } from "@/components/grants/GrantCurrencyContext";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -415,6 +415,9 @@ function AddendumFormDialog({ open, onOpenChange, addendum, grantId }: {
     }
     onOpenChange(o);
   };
+  // Dialogue ouvert par le parent (bouton ✏️ / +) : les champs sont (ré)initialisés à l'ouverture.
+  // Sans cela, le formulaire de modification s'ouvrait vide et l'enregistrement effaçait la fiche.
+  useEffect(() => { if (open) handleOpenChange(true); }, [open, addendum?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const saveMutation = useMutation({
     mutationFn: async () => {

@@ -211,6 +211,9 @@ function TransactionFormDialog({ open, onOpenChange, grantId, grantCode, editDat
     }
     onOpenChange(o);
   };
+  // Dialogue ouvert par le parent (bouton ✏️ / +) : les champs sont (ré)initialisés à l'ouverture.
+  // Sans cela, le formulaire de modification s'ouvrait vide et l'enregistrement effaçait la fiche.
+  useEffect(() => { if (open) handleOpenChange(true); }, [open, editData?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
@@ -147,6 +147,9 @@ function ActivityFormDialog({ open, onOpenChange, grantId, editData }: {
     }
     onOpenChange(o);
   };
+  // Dialogue ouvert par le parent (bouton ✏️ / +) : les champs sont (ré)initialisés à l'ouverture.
+  // Sans cela, le formulaire de modification s'ouvrait vide et l'enregistrement effaçait la fiche.
+  useEffect(() => { if (open) handleOpenChange(true); }, [open, editData?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const saveMutation = useMutation({
     mutationFn: async () => {
