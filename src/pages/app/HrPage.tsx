@@ -56,6 +56,11 @@ import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Toolti
 // Constants
 // ═══════════════════════════════════════════════════════════════════════════
 
+/** Nom de convention comparé sans tenir compte de la casse ni des accents
+ *  (fiches G-SenPaie « COMMERCE » ↔ convention en base « Commerce »). */
+const memeConvention = (a?: string | null, b?: string | null) =>
+  !!a && !!b && a.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase() === b.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+
 const EMPTY_EMP: Partial<HrEmployee> = {
   matricule: "", prenom: "", nom: "", sexe: "M", date_naissance: "", lieu_naissance: "",
   nationalite: "Sénégalaise", adresse: "", telephone: "", email: "", situation_famille: "Célibataire",
@@ -378,7 +383,7 @@ function EmployeeFormDialog({ emp, onSave, onClose, existingMats, conventions, u
   const isEdit = !!emp?.id;
   const set = (key: string, val: any) => setForm(prev => ({ ...prev, [key]: val }));
 
-  const selectedCC = conventions.find(c => c.nom === form.convention);
+  const selectedCC = conventions.find(c => memeConvention(c.nom, form.convention));
   const availableCats = selectedCC?.categories || [];
 
   const handleCatChange = (catCode: string) => {
@@ -492,7 +497,7 @@ function EmployeeFormDialog({ emp, onSave, onClose, existingMats, conventions, u
               <div><Label className="text-[11px]">Fonction</Label><Input value={form.fonction || ""} onChange={e => set("fonction", e.target.value)} /></div>
               <div>
                 <Label className="text-[11px]">Convention collective</Label>
-                <Select value={form.convention || ""} onValueChange={v => { set("convention", v); set("categorie", ""); }}>
+                <Select value={selectedCC?.nom ?? form.convention ?? ""} onValueChange={v => { set("convention", v); set("categorie", ""); }}>
                   <SelectTrigger><SelectValue placeholder="Sélectionner" /></SelectTrigger>
                   <SelectContent>
                     {conventions.map(cc => <SelectItem key={cc.id} value={cc.nom}>{cc.nom} · {cc.secteur}</SelectItem>)}
@@ -1036,9 +1041,14 @@ export default function HrPage() {
   }, [conventionsDb, categoriesDb]);
   // Alerte de conformité : salaire de base inférieur au minimum de la catégorie de la convention
   const sousMinimum = useMemo(() => employees.flatMap(e => {
-    const cc = conventions.find(c => c.nom === e.convention);
+    const cc = conventions.find(c => memeConvention(c.nom, e.convention));
     const cat = cc?.categories.find(c => c.code === e.categorie);
     return cat && Number(e.salaire_base) < cat.salaireMinima ? [{ emp: e, cat, convention: cc!.nom }] : [];
+  }), [employees, conventions]);
+  // Catégorie absente du barème de la convention : le contrôle du minimum est impossible pour ces salariés
+  const categorieAPreciser = useMemo(() => employees.filter(e => {
+    const cc = conventions.find(c => memeConvention(c.nom, e.convention));
+    return !!cc && cc.categories.length > 0 && !cc.categories.some(c => c.code === e.categorie);
   }), [employees, conventions]);
   const [activeTab, setActiveTab] = useState("dashboard");
 
@@ -1325,6 +1335,12 @@ export default function HrPage() {
             <div className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-[12.5px]">
               <b>Minimum conventionnel non respecté ({sousMinimum.length}) :</b>{" "}
               {sousMinimum.map(x => `${x.emp.prenom} ${x.emp.nom} — ${x.cat.libelle} (${x.convention}) : ${fmtXOF(Number(x.emp.salaire_base))} F < ${fmtXOF(x.cat.salaireMinima)} F`).join(" · ")}
+            </div>
+          )}
+          {canManageHr && categorieAPreciser.length > 0 && (
+            <div className="rounded-lg border border-amber-500/40 bg-amber-500/5 p-3 text-[12.5px]">
+              <b>Catégorie de convention à préciser ({categorieAPreciser.length}) :</b>{" "}
+              {categorieAPreciser.map(e => `${e.prenom} ${e.nom} (« ${e.categorie || "vide"} »)`).join(" · ")} — choisissez la catégorie du barème dans la fiche (onglet Emploi & Salaire) pour contrôler le minimum conventionnel.
             </div>
           )}
           {/* KPIs */}
