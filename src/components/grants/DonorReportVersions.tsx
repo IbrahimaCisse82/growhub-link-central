@@ -1,3 +1,4 @@
+import { usePermissions } from "@/hooks/usePermissions";
 import { tr } from "@/lib/phrases";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
@@ -29,6 +30,7 @@ function toNarrative(j: Json): Narrative {
 export default function DonorReportVersions({ current, onLoad }: { current: VersionPayload; onLoad: (p: VersionPayload) => void }) {
   const qc = useQueryClient();
   const { isAdmin, user } = useAuth();
+  const perms = usePermissions();
   const key = ["donor_report_versions", current.grantId];
   const { data = [] } = useQuery({
     queryKey: key,
@@ -68,7 +70,7 @@ export default function DonorReportVersions({ current, onLoad }: { current: Vers
     <Card className="lg:col-span-3">
       <CardHeader className="flex flex-row items-center justify-between">
         <CardTitle className="text-base">{tr("Versions et validation")}</CardTitle>
-        <Button size="sm" variant="secondary" onClick={save} disabled={!current.grantId}>{tr("Enregistrer une version")}</Button>
+        {perms.canOperateGrants && <Button size="sm" variant="secondary" onClick={save} disabled={!current.grantId}>{tr("Enregistrer une version")}</Button>}
       </CardHeader>
       <CardContent>
         {!current.grantId ? <div className="text-sm text-muted-foreground">{tr("Choisissez une subvention pour voir son historique.")}</div>

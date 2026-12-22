@@ -177,6 +177,11 @@ SELECT pg_temp.step('Subventions', 'Le chef de projet ne crée pas d''indicateur
 SELECT pg_temp.step('Subventions', 'Le chef de projet ne crée pas de convention', 'PM', 'refus',
   $q$INSERT INTO public.grants (code, name, organization, amount_total, currency, taux_change, project_id, status) VALUES ('GRT-X', 'X', 'X', 1, 'XOF', 1, {#project}, 'active')$q$);
 
+SELECT pg_temp.step('Rapports bailleurs', 'Le chef de projet enregistre une version du rapport narratif', 'PM', 'passe',
+  $q$INSERT INTO public.donor_report_versions (grant_id, created_by, template, period_label) VALUES ({#grant}, {PM}, 'eu', 'T1 2027') RETURNING id$q$);
+SELECT pg_temp.step('Rapports bailleurs', 'Le bailleur ne crée pas de version du rapport', 'F', 'refus',
+  $q$INSERT INTO public.donor_report_versions (grant_id, created_by, template, period_label) VALUES ({#grant}, {F}, 'eu', 'T1 2027')$q$);
+
 -- ═══ Accélération et accompagnement : structure gérée par l'équipe ═══════════════
 SELECT pg_temp.step('Cohortes', 'Le coordinateur crée une cohorte', 'C', 'passe',
   $q$INSERT INTO public.cohorts (name) VALUES ('MX cohorte') RETURNING id$q$);
