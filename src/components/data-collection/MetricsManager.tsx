@@ -75,7 +75,7 @@ function AddCategoryDialog() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <GhButton>+ Add new metric category</GhButton>
+        <GhButton>+ Nouvelle catégorie de métrique</GhButton>
       </DialogTrigger>
       <DialogContent className="bg-card border-border">
         <DialogHeader><DialogTitle className="text-foreground">Nouvelle catégorie de métrique</DialogTitle></DialogHeader>
@@ -117,7 +117,7 @@ function AddMetricDialog({ categoryId, categoryName, existingMetrics }: { catego
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <button className="text-[11px] px-3 py-1.5 border border-border rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors">
-          + Add a {categoryName.toLowerCase()} related metric
+          + Ajouter une métrique
         </button>
       </DialogTrigger>
       <DialogContent className="bg-card border-border max-w-[520px]">
@@ -127,7 +127,7 @@ function AddMetricDialog({ categoryId, categoryName, existingMetrics }: { catego
             className="w-full bg-surface-2 border border-border rounded-lg px-3 py-2 text-[12.5px] text-foreground" />
           
           <div className="space-y-1.5">
-            <label className="text-[10px] font-mono text-muted-foreground uppercase">Assigned to</label>
+            <label className="text-[10px] font-mono text-muted-foreground uppercase">Attribuée à</label>
             <select value={assignedTo} onChange={e => setAssignedTo(e.target.value)}
               className="w-full bg-surface-2 border border-border rounded-lg px-3 py-2 text-[12px] text-foreground">
               <option>Entreprises sélectionnées</option>
@@ -155,19 +155,19 @@ function AddMetricDialog({ categoryId, categoryName, existingMetrics }: { catego
                 <input
                   value={c.value}
                   onChange={e => setConditions(prev => prev.map((x, j) => j === i ? { ...x, value: e.target.value } : x))}
-                  placeholder="condition value"
+                  placeholder="valeur de la condition"
                   className="flex-1 bg-surface-2 border border-border rounded px-2 py-1 text-[11px] text-foreground"
                 />
                 <button onClick={() => setConditions(prev => prev.filter((_, j) => j !== i))} className="text-destructive text-[10px]">✕</button>
               </div>
             ))}
-            <button onClick={addCondition} className="text-[10px] text-primary hover:underline">+ Add condition</button>
+            <button onClick={addCondition} className="text-[10px] text-primary hover:underline">+ Ajouter une condition</button>
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-[10px] font-mono text-muted-foreground uppercase">Better is:</span>
-            <button onClick={() => setBetterIs("higher")} className={`text-[11px] px-2 py-1 rounded ${betterIs === "higher" ? "bg-gh-green/15 text-gh-green" : "text-muted-foreground"}`}>↑ Higher</button>
-            <button onClick={() => setBetterIs("lower")} className={`text-[11px] px-2 py-1 rounded ${betterIs === "lower" ? "bg-gh-blue/15 text-gh-blue" : "text-muted-foreground"}`}>↓ Lower</button>
+            <span className="text-[10px] font-mono text-muted-foreground uppercase">Meilleur si :</span>
+            <button onClick={() => setBetterIs("higher")} className={`text-[11px] px-2 py-1 rounded ${betterIs === "higher" ? "bg-gh-green/15 text-gh-green" : "text-muted-foreground"}`}>↑ Plus élevé</button>
+            <button onClick={() => setBetterIs("lower")} className={`text-[11px] px-2 py-1 rounded ${betterIs === "lower" ? "bg-gh-blue/15 text-gh-blue" : "text-muted-foreground"}`}>↓ Plus bas</button>
           </div>
 
           <GhButton onClick={() => save.mutate()} disabled={!name || save.isPending}>Ajouter</GhButton>
@@ -189,7 +189,7 @@ export default function MetricsManager() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h3 className="text-[14px] font-bold text-foreground">Data collection</h3>
+        <h3 className="text-[14px] font-bold text-foreground">Métriques suivies</h3>
         <AddCategoryDialog />
       </div>
 
@@ -198,7 +198,7 @@ export default function MetricsManager() {
         <input
           value={search}
           onChange={e => setSearch(e.target.value)}
-          placeholder="Search by metric name"
+          placeholder="Rechercher une métrique"
           className="w-full bg-surface-2 border border-border rounded-lg pl-8 pr-3 py-2 text-[12px] text-foreground"
         />
       </div>
@@ -212,9 +212,9 @@ export default function MetricsManager() {
           <table className="w-full text-[12px]">
             <thead>
               <tr className="bg-secondary">
-                <th className="px-4 py-2.5 text-left text-[10px] font-mono text-muted-foreground uppercase tracking-wider">Name of metric</th>
-                <th className="px-4 py-2.5 text-left text-[10px] font-mono text-muted-foreground uppercase tracking-wider">Assigned to</th>
-                <th className="px-4 py-2.5 text-right text-[10px] font-mono text-muted-foreground uppercase tracking-wider">Better is</th>
+                <th className="px-4 py-2.5 text-left text-[10px] font-mono text-muted-foreground uppercase tracking-wider">Métrique</th>
+                <th className="px-4 py-2.5 text-left text-[10px] font-mono text-muted-foreground uppercase tracking-wider">Attribuée à</th>
+                <th className="px-4 py-2.5 text-right text-[10px] font-mono text-muted-foreground uppercase tracking-wider">Meilleur si</th>
               </tr>
             </thead>
             <tbody>

@@ -226,12 +226,13 @@ export default function EvenementsPage() {
 
       {/* Event detail sidebar */}
       {selectedEvent && (
-        <div className="fixed inset-0 z-50 flex justify-end" onClick={() => setSelectedEvent(null)}>
+        <div className="fixed inset-0 z-[70] flex justify-end" onClick={() => setSelectedEvent(null)}
+          onKeyDown={(e) => { if (e.key === "Escape") setSelectedEvent(null); }} tabIndex={-1} ref={(el) => el?.focus()}>
           <div className="absolute inset-0 bg-black/40" />
           <motion.div initial={{ x: "100%" }} animate={{ x: 0 }} exit={{ x: "100%" }}
             className="relative w-full max-w-[400px] bg-card border-l border-border h-full overflow-y-auto p-6"
             onClick={e => e.stopPropagation()}>
-            <button onClick={() => setSelectedEvent(null)} className="absolute top-4 right-4 text-muted-foreground hover:text-foreground text-lg">✕</button>
+            <button aria-label="Fermer" onClick={() => setSelectedEvent(null)} className="absolute top-4 right-4 text-muted-foreground hover:text-foreground text-lg">✕</button>
             <div className="mb-4">
               <Pill color={typeColor[selectedEvent.event_type] ?? "gray"}>{typeLabel[selectedEvent.event_type] ?? selectedEvent.event_type}</Pill>
             </div>
@@ -267,6 +268,9 @@ export default function EvenementsPage() {
             </div>
             <div className="mt-6 flex flex-col gap-3">
               {registerButton(selectedEvent, "md")}
+              {perms.isProgramTeam && (
+                <GhButton variant="ghost" size="md" onClick={() => navigate(`/app/evenements/${selectedEvent.id}`)}>Fiche, inscrits et check-in →</GhButton>
+              )}
               <div className="text-[10px] font-mono text-muted-foreground uppercase tracking-wider">Ajouter au calendrier</div>
               <div className="flex gap-2">
                 <a href={googleCalendarUrl(selectedEvent)} target="_blank" rel="noopener noreferrer" className="flex-1">

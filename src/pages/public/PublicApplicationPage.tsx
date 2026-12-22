@@ -2,9 +2,11 @@ import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { motion } from "framer-motion";
 import logo from "@/assets/logo-growhublink.png";
+import { SECTORS, STARTUP_STAGES } from "@/lib/sectors";
 
-const sectors = ["Fintech", "Agritech", "Healthtech", "Edtech", "E-commerce", "SaaS", "CleanTech", "Logistique", "Autre"];
-const stages = ["Idéation", "MVP", "Lancement", "Croissance", "Scale-up"];
+// Mêmes listes que dans la plateforme : la fiche entreprise créée à la reprise reste cohérente.
+const sectors = SECTORS;
+const stages = STARTUP_STAGES;
 
 export default function PublicApplicationPage() {
   const [form, setForm] = useState({
@@ -104,19 +106,19 @@ export default function PublicApplicationPage() {
                 <label className="text-xs font-medium text-muted-foreground mb-1 block">Nom complet *</label>
                 <input value={form.full_name} onChange={e => set("full_name", e.target.value)}
                   className="w-full bg-surface-2 border border-border rounded-lg px-3 py-2.5 text-sm text-foreground focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all"
-                  placeholder="Jean Dupont" required />
+                  placeholder="Awa Ndiaye" required />
               </div>
               <div>
                 <label className="text-xs font-medium text-muted-foreground mb-1 block">Email *</label>
                 <input type="email" value={form.email} onChange={e => set("email", e.target.value)}
                   className="w-full bg-surface-2 border border-border rounded-lg px-3 py-2.5 text-sm text-foreground focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all"
-                  placeholder="jean@startup.com" required />
+                  placeholder="awa@monentreprise.sn" required />
               </div>
               <div className="md:col-span-2">
                 <label className="text-xs font-medium text-muted-foreground mb-1 block">Téléphone</label>
                 <input value={form.phone} onChange={e => set("phone", e.target.value)}
                   className="w-full bg-surface-2 border border-border rounded-lg px-3 py-2.5 text-sm text-foreground focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all"
-                  placeholder="+33 6 12 34 56 78" />
+                  placeholder="+221 77 123 45 67" />
               </div>
             </div>
           </div>
@@ -132,13 +134,13 @@ export default function PublicApplicationPage() {
                 <label className="text-xs font-medium text-muted-foreground mb-1 block">Nom de l'entreprise *</label>
                 <input value={form.startup_name} onChange={e => set("startup_name", e.target.value)}
                   className="w-full bg-surface-2 border border-border rounded-lg px-3 py-2.5 text-sm text-foreground focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all"
-                  placeholder="Ma Startup SAS" required />
+                  placeholder="Mon entreprise SARL" required />
               </div>
               <div>
                 <label className="text-xs font-medium text-muted-foreground mb-1 block">Site web</label>
                 <input value={form.website} onChange={e => set("website", e.target.value)}
                   className="w-full bg-surface-2 border border-border rounded-lg px-3 py-2.5 text-sm text-foreground focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all"
-                  placeholder="https://mastartup.com" />
+                  placeholder="https://monentreprise.sn" />
               </div>
               <div>
                 <label className="text-xs font-medium text-muted-foreground mb-1 block">Secteur</label>
@@ -153,7 +155,7 @@ export default function PublicApplicationPage() {
                 <select value={form.stage} onChange={e => set("stage", e.target.value)}
                   className="w-full bg-surface-2 border border-border rounded-lg px-3 py-2.5 text-sm text-foreground focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all">
                   <option value="">Sélectionner…</option>
-                  {stages.map(s => <option key={s} value={s}>{s}</option>)}
+                  {stages.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
                 </select>
               </div>
             </div>

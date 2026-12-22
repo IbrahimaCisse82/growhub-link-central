@@ -9,6 +9,7 @@ import { toast } from "@/hooks/use-toast";
 import SectionHeader from "@/components/shared/SectionHeader";
 import GhCard from "@/components/shared/GhCard";
 import GhButton from "@/components/shared/GhButton";
+import RecordActions from "@/components/shared/RecordActions";
 import Pill from "@/components/shared/Pill";
 import StatCard from "@/components/shared/StatCard";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -30,13 +31,19 @@ function useEventRegistrations(eventId: string) {
   return useQuery({
     queryKey: ["event-registrations", eventId],
     queryFn: async () => {
+      // Les inscriptions pointent vers le compte (auth) : les noms viennent de profiles_safe.
       const { data, error } = await supabase
         .from("event_registrations")
-        .select("*, profiles:user_id(full_name, email)")
+        .select("*")
         .eq("event_id", eventId)
         .order("registered_at");
       if (error) throw error;
-      return data;
+      const ids = [...new Set((data ?? []).map((r) => r.user_id))];
+      const { data: people } = ids.length
+        ? await supabase.from("profiles_safe" as never).select("user_id, full_name, email").in("user_id", ids)
+        : { data: [] };
+      const byId = new Map(((people ?? []) as { user_id: string; full_name: string | null; email: string | null }[]).map((p) => [p.user_id, p]));
+      return (data ?? []).map((r) => ({ ...r, profiles: byId.get(r.user_id) ?? null }));
     },
   });
 }
@@ -81,6 +88,18 @@ export default function EventDetailPage() {
         actions={
           <div className="flex gap-2">
             <GhButton variant="ghost" onClick={() => navigate(-1)}>← Retour</GhButton>
+            {isAdmin && event && (
+              <RecordActions table="events" id={event.id} record={event} entityLabel="Événement" queryKeys={["events", "event"]}
+                onDeleted={() => navigate("/app/evenements")}
+                fields={[
+                  { key: "title", label: "Titre", required: true },
+                  { key: "start_at", label: "Début", type: "datetime-local", required: true },
+                  { key: "end_at", label: "Fin", type: "datetime-local" },
+                  { key: "location", label: "Lieu" },
+                  { key: "max_attendees", label: "Places", type: "number" },
+                  { key: "description", label: "Description", type: "textarea" },
+                ]} />
+            )}
             <GhButton onClick={() => register.mutate()}>S'inscrire</GhButton>
           </div>
         }
