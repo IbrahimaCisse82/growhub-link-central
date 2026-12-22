@@ -19,7 +19,7 @@ type TableName = keyof Database["public"]["Tables"];
 export interface FieldDef {
   key: string;
   label: string;
-  type?: "text" | "textarea" | "number" | "date" | "select" | "email";
+  type?: "text" | "textarea" | "number" | "date" | "datetime-local" | "select" | "email";
   options?: { value: string; label: string }[];
   required?: boolean;
 }
@@ -35,6 +35,17 @@ interface Props {
   entityLabel: string;
   canDelete?: boolean;
   canEdit?: boolean;
+  /** Appelé après une suppression réussie (ex. retour à la liste depuis une fiche). */
+  onDeleted?: () => void;
+}
+
+/** Horodatage ISO → valeur d'un champ datetime-local (heure locale). */
+function toLocalDateTime(v: unknown): string {
+  if (!v) return "";
+  const d = new Date(String(v));
+  if (Number.isNaN(d.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
 function toInput(v: unknown): string {
@@ -43,7 +54,7 @@ function toInput(v: unknown): string {
   return String(v);
 }
 
-export default function RecordActions({ table, id, record, fields, queryKeys, entityLabel, canDelete = true, canEdit = true }: Props) {
+export default function RecordActions({ table, id, record, fields, queryKeys, entityLabel, canDelete = true, canEdit = true, onDeleted }: Props) {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState(false);
@@ -52,7 +63,10 @@ export default function RecordActions({ table, id, record, fields, queryKeys, en
 
   const start = (e: React.MouseEvent) => {
     e.stopPropagation();
-    setValues(Object.fromEntries(fields.map((f) => [f.key, toInput((record as Record<string, unknown>)[f.key])])));
+    setValues(Object.fromEntries(fields.map((f) => {
+      const v = (record as Record<string, unknown>)[f.key];
+      return [f.key, f.type === "datetime-local" ? toLocalDateTime(v) : toInput(v)];
+    })));
     setOpen(true);
   };
 
@@ -65,7 +79,10 @@ export default function RecordActions({ table, id, record, fields, queryKeys, en
     const payload: Record<string, Primitive> = {};
     for (const f of fields) {
       const raw = (values[f.key] ?? "").trim();
-      payload[f.key] = raw === "" ? null : f.type === "number" ? Number(raw) : raw.slice(0, 5000);
+      payload[f.key] = raw === "" ? null
+        : f.type === "number" ? Number(raw)
+        : f.type === "datetime-local" ? new Date(raw).toISOString()
+        : raw.slice(0, 5000);
     }
     setBusy(true);
     const { error } = await supabase.from(table).update(payload as never).eq("id" as never, id as never);
@@ -84,6 +101,7 @@ export default function RecordActions({ table, id, record, fields, queryKeys, en
     toast.success(`${entityLabel} supprimé(e)`);
     setConfirm(false);
     refresh();
+    onDeleted?.();
   };
 
   return (
