@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { LogOut, FileText, FileBadge } from "lucide-react";
 import GhButton from "@/components/shared/GhButton";
@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useHrLeaveRequests } from "@/hooks/useHrLeaves";
 import { useHrExits, useHrDocumentsLog, type HrExit } from "@/hooks/useHrLegal";
 import { useOrgSettings } from "@/hooks/useOrgSettings";
+import { useHrPayrollRuns } from "@/hooks/useHrEmployees";
 import HrDocumentPreview from "./HrDocumentPreview";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { certificatGrowHub, calculerSoldeToutCompte, montantsDepuisResultat, montantsDepuisSortie, soldeToutCompteGrowHub, MOTIFS_SORTIE, type MotifSortie } from "@/lib/hrLegal";
@@ -28,6 +29,14 @@ export default function HrExitsPanel({ employees, params, canManage }: { employe
   const [archiver, setArchiver] = useState(true);
   // Confirmation dans l'application (les fenêtres natives confirm() sont bloquées par certains navigateurs)
   const [aConfirmer, setAConfirmer] = useState(false);
+  // Paie du mois de sortie déjà validée ou clôturée : le salaire de ce mois est déjà payé (évite un double paiement)
+  const { runs } = useHrPayrollRuns();
+  const moisDejaPaye = useMemo(() => {
+    const d = new Date(dateSortie);
+    if (Number.isNaN(d.getTime())) return false;
+    return (runs as any[]).some(r => r.mois === d.getMonth() && r.annee === d.getFullYear() && (r.status === "validated" || r.status === "closed"));
+  }, [runs, dateSortie]);
+  useEffect(() => { if (moisDejaPaye) setDernierMoisPaye(true); }, [moisDejaPaye]);
   const [notes, setNotes] = useState("");
   const { data: org } = useOrgSettings();
   const { log } = useHrDocumentsLog(canManage);
@@ -102,7 +111,7 @@ export default function HrExitsPanel({ employees, params, canManage }: { employe
           </div>
         </div>
         <div className="flex flex-wrap gap-6 mt-3 text-xs">
-          <label className="flex items-center gap-2"><input type="checkbox" checked={dernierMoisPaye} onChange={e => setDernierMoisPaye(e.target.checked)} />Salaire du dernier mois déjà payé par la paie mensuelle</label>
+          <label className="flex items-center gap-2"><input type="checkbox" checked={dernierMoisPaye} onChange={e => setDernierMoisPaye(e.target.checked)} />Salaire du dernier mois déjà payé par la paie mensuelle{moisDejaPaye && <span className="text-[11px] text-primary">(paie de ce mois déjà validée)</span>}</label>
           <label className="flex items-center gap-2"><input type="checkbox" checked={archiver} onChange={e => setArchiver(e.target.checked)} />Archiver la fiche après enregistrement</label>
         </div>
 
