@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { LogOut } from "lucide-react";
+import { LogOut, FileText, FileBadge } from "lucide-react";
 import GhButton from "@/components/shared/GhButton";
 import GhCard from "@/components/shared/GhCard";
 import { Input } from "@/components/ui/input";
@@ -8,8 +8,10 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useHrLeaveRequests } from "@/hooks/useHrLeaves";
-import { useHrExits } from "@/hooks/useHrLegal";
-import { calculerSoldeToutCompte, MOTIFS_SORTIE, type MotifSortie } from "@/lib/hrLegal";
+import { useHrExits, useHrDocumentsLog, type HrExit } from "@/hooks/useHrLegal";
+import { useOrgSettings } from "@/hooks/useOrgSettings";
+import HrDocumentPreview from "./HrDocumentPreview";
+import { attestationGrowHub, calculerSoldeToutCompte, montantsDepuisResultat, montantsDepuisSortie, soldeToutCompteGrowHub, MOTIFS_SORTIE, type MotifSortie } from "@/lib/hrLegal";
 import { fmtXOF, type HrEmployee, type PayrollParams } from "@/lib/payroll";
 
 const r = (n: number) => Math.round(n || 0);
@@ -24,11 +26,29 @@ export default function HrExitsPanel({ employees, params, canManage }: { employe
   const [dernierMoisPaye, setDernierMoisPaye] = useState(false);
   const [archiver, setArchiver] = useState(true);
   const [notes, setNotes] = useState("");
+  const { data: org } = useOrgSettings();
+  const { log } = useHrDocumentsLog(canManage);
+  const [doc, setDoc] = useState<{ titre: string; html: string; fichier: string; employee_id: string; type: "solde_tout_compte" | "attestation_travail"; reference_id?: string } | null>(null);
 
   const actifs = employees.filter(e => e.is_active !== false && !e.archived_at);
   const emp = employees.find(e => e.id === empId);
   const res = useMemo(() => emp && dateSortie ? calculerSoldeToutCompte(emp, params, leaves, dateSortie, motif, dernierMoisPaye) : null, [emp, params, leaves, dateSortie, motif, dernierMoisPaye]);
   const empById = useMemo(() => new Map(employees.map(e => [e.id, e])), [employees]);
+
+  const mat = (e: HrEmployee) => e.matricule.replace(/[^A-Za-z0-9_-]/g, "");
+  const recuCalcule = () => {
+    if (!emp || !res) return;
+    setDoc({ titre: "Reçu pour solde de tout compte", html: soldeToutCompteGrowHub(emp, org, dateSortie, motif, montantsDepuisResultat(res)), fichier: `STC_${mat(emp)}`, employee_id: emp.id!, type: "solde_tout_compte" });
+  };
+  const recuEnregistre = (x: HrExit) => {
+    const e = empById.get(x.employee_id);
+    if (!e) return;
+    setDoc({ titre: "Reçu pour solde de tout compte", html: soldeToutCompteGrowHub(e, org, x.date_sortie, x.motif, montantsDepuisSortie(x)), fichier: `STC_${mat(e)}`, employee_id: e.id!, type: "solde_tout_compte", reference_id: x.id });
+  };
+  const certificat = (e: HrEmployee, dateFin: string) => {
+    const a = attestationGrowHub("travail", e, params, org, { dateSortie: dateFin });
+    setDoc({ titre: "Certificat de travail", html: a.html, fichier: `certificat_travail_${mat(e)}`, employee_id: e.id!, type: "attestation_travail" });
+  };
 
   if (!canManage) return <GhCard title="Sorties"><p className="text-sm text-muted-foreground">Réservé aux gestionnaires RH.</p></GhCard>;
 
@@ -43,7 +63,7 @@ export default function HrExitsPanel({ employees, params, canManage }: { employe
           jours_dernier_mois: res.net.joursTravaillesDernierMois, jours_conges_restants: Math.max(0, res.solde.solde),
           montants: {
             salaire_prorata: r(res.net.salaireProrata), preavis_mois: res.stc.preavisMois, ind_preavis: r(res.stc.indPreavis),
-            ind_conges: r(res.stc.indCongesNonPris), ind_licenciement: r(res.stc.indLicenciement), brut_soumis: r(res.net.brutSoumis),
+            ind_conges: r(res.stc.indCongesNonPris), jours_conges: Math.max(0, res.stc.joursCongesAcquis - res.stc.joursCongesPris), ind_licenciement: r(res.stc.indLicenciement), brut_soumis: r(res.net.brutSoumis),
             ir: r(res.net.ir), trimf: r(res.net.trimf), ipres: r(res.net.ipres), ipm: r(res.net.ipm), total_retenues: r(res.net.totalRetenues),
             anciennete: res.stc.anciennete, salaire_reference: r(res.stc.salaireMoyenMensuel),
           },
@@ -108,16 +128,20 @@ export default function HrExitsPanel({ employees, params, canManage }: { employe
               </p>
             </div>
             <div className="md:col-span-2"><Label className="text-xs">Notes</Label><Textarea rows={2} value={notes} onChange={e => setNotes(e.target.value)} /></div>
-            <div className="md:col-span-2 flex justify-end"><GhButton onClick={enregistrer} disabled={record.isPending}><LogOut size={14} className="mr-1" />Enregistrer la sortie</GhButton></div>
+            <div className="md:col-span-2 flex flex-wrap justify-end gap-2">
+              <GhButton variant="secondary" onClick={recuCalcule}><FileText size={14} className="mr-1" />Reçu pour solde de tout compte</GhButton>
+              <GhButton variant="secondary" onClick={() => certificat(emp, dateSortie)}><FileBadge size={14} className="mr-1" />Certificat de travail</GhButton>
+              <GhButton onClick={enregistrer} disabled={record.isPending}><LogOut size={14} className="mr-1" />Enregistrer la sortie</GhButton>
+            </div>
           </div>
         )}
       </GhCard>
 
       <GhCard title={`Sorties enregistrées (${exits.length})`}>
         <table className="w-full text-xs">
-          <thead className="bg-muted/40"><tr><th className="text-left p-2">Salarié</th><th className="text-left p-2">Date</th><th className="text-left p-2">Motif</th><th className="text-right p-2">Préavis</th><th className="text-right p-2">Congés</th><th className="text-right p-2">Licenciement</th><th className="text-right p-2">Net</th></tr></thead>
+          <thead className="bg-muted/40"><tr><th className="text-left p-2">Salarié</th><th className="text-left p-2">Date</th><th className="text-left p-2">Motif</th><th className="text-right p-2">Préavis</th><th className="text-right p-2">Congés</th><th className="text-right p-2">Licenciement</th><th className="text-right p-2">Net</th><th className="p-2" /></tr></thead>
           <tbody>
-            {exits.length === 0 ? <tr><td colSpan={7} className="p-4 text-center text-muted-foreground">Aucune sortie</td></tr> : exits.map(x => {
+            {exits.length === 0 ? <tr><td colSpan={8} className="p-4 text-center text-muted-foreground">Aucune sortie</td></tr> : exits.map(x => {
               const e = empById.get(x.employee_id);
               return (
                 <tr key={x.id} className="border-t">
@@ -128,12 +152,20 @@ export default function HrExitsPanel({ employees, params, canManage }: { employe
                   <td className="p-2 text-right">{fmtXOF(x.montants?.ind_conges ?? 0)}</td>
                   <td className="p-2 text-right">{fmtXOF(x.montants?.ind_licenciement ?? 0)}</td>
                   <td className="p-2 text-right font-semibold">{fmtXOF(x.net_a_payer)}</td>
+                  <td className="p-2 text-right whitespace-nowrap">
+                    {e && <>
+                      <GhButton variant="ghost" size="sm" title="Reçu pour solde de tout compte" aria-label="Reçu pour solde de tout compte" onClick={() => recuEnregistre(x)}><FileText size={14} /></GhButton>
+                      <GhButton variant="ghost" size="sm" title="Certificat de travail" aria-label="Certificat de travail" onClick={() => certificat(e, x.date_sortie)}><FileBadge size={14} /></GhButton>
+                    </>}
+                  </td>
                 </tr>
               );
             })}
           </tbody>
         </table>
       </GhCard>
+      <HrDocumentPreview doc={doc} onClose={() => setDoc(null)}
+        onGenerated={format => doc && log.mutate({ employee_id: doc.employee_id, type: doc.type, format, reference_id: doc.reference_id ?? null })} />
     </div>
   );
 }
