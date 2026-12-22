@@ -2,6 +2,8 @@
 export function friendlyError(e: unknown): string {
   const msg = (e as { message?: string })?.message ?? String(e ?? "");
   const code = (e as { code?: string })?.code;
+  // Message métier explicite levé par une règle en base (ex. « Le mentor ne peut pas noter… ») : on le garde.
+  if (code === "42501" && msg && !/row-level security|permission denied|violates row-level/i.test(msg)) return msg;
   if (code === "42501" || /row-level security|permission denied|violates row-level/i.test(msg)) {
     return "Action non autorisée pour votre profil : cette opération est réservée à un autre rôle ou à une autre structure.";
   }
