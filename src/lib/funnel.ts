@@ -296,4 +296,6 @@ export function adressePublique(origin: string, base: string | undefined): strin
 }
 
 /** Taux de passage entre deux étapes du funnel (en %, arrondi). */
-export const taux = (de: number, vers: number) => (de > 0 ? Math.round((vers / de) * 100) : 0);
+/** Taux d'une étape à la suivante, borné à 0-100 % : des soumissions sans visite suivie
+ *  (bloqueur de traceurs, même session, données antérieures au suivi) ne doivent pas afficher 200 %. */
+export const taux = (de: number, vers: number) => (de > 0 ? Math.max(0, Math.min(100, Math.round((vers / de) * 100))) : 0);

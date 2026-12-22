@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Plus, Trash2, X } from "lucide-react";
 import GhButton from "@/components/shared/GhButton";
+import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { useAssignableUsers } from "@/hooks/useAssignableUsers";
 import { useCreateRound, useProjectRounds, useRoundEvaluators, useUpdateRound, type RoundRow } from "@/hooks/useFunnels";
@@ -123,6 +124,9 @@ export default function FunnelRoundsPanel({ projectId }: { projectId: string | n
   const { data: communs = [] } = useProjectRounds(communsActifs ? null : undefined);
   const rounds = communsActifs ? communs : propres;
   const cible = communsActifs ? null : projectId;
+  // Les tours communs servent à tous les appels : seule la coordination les modifie (règle de la base)
+  const { isAdmin } = useAuth();
+  const lectureSeule = communsActifs && !isAdmin;
   const { data: users = [] } = useAssignableUsers();
   const { list: evals, add, remove } = useRoundEvaluators(rounds.map(r => r.id));
   const update = useUpdateRound();
@@ -133,12 +137,12 @@ export default function FunnelRoundsPanel({ projectId }: { projectId: string | n
 
   return (
     <div className="space-y-3">
-      {communsActifs && <p className="text-[12px] rounded-lg border border-amber-500/40 bg-amber-500/5 p-2">Aucun tour propre à cet appel : ses candidatures suivent les <b>tours communs</b> ci-dessous (partagés avec les appels sans tours propres). Pour un parcours spécifique, créez un tour propre avec le bouton « Ajouter un tour à cet appel ».</p>}
+      {communsActifs && <p className="text-[12px] rounded-lg border border-amber-500/40 bg-amber-500/5 p-2">Aucun tour propre à cet appel : ses candidatures suivent les <b>tours communs</b> ci-dessous (partagés avec les appels sans tours propres). Pour un parcours spécifique, créez un tour propre avec le bouton « Ajouter un tour à cet appel ».{lectureSeule && " Les tours communs ne sont modifiables que par la coordination."}</p>}
       <p className="text-[12px] text-muted-foreground">Chaque candidature reprise entre au premier tour actif. Un évaluateur attribué ne voit que les candidatures du tour qui lui est confié ; l'équipe programme voit toutes les évaluations et leur synthèse.</p>
       {rounds.map((r, i) => {
         const attribues = (evals.data ?? []).filter(e => e.round_id === r.id);
         return (
-          <div key={r.id} className="rounded-xl border border-border bg-card p-3 space-y-3">
+          <fieldset key={r.id} disabled={lectureSeule} className={`rounded-xl border border-border bg-card p-3 space-y-3 ${lectureSeule ? "opacity-70" : ""}`}>
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-mono text-[11px] text-primary font-bold">Tour {i + 1}</span>
               <input className={`${input} flex-1 min-w-48`} defaultValue={r.name} onBlur={e => e.target.value.trim() && e.target.value !== r.name && update.mutate({ id: r.id, patch: { name: e.target.value.trim() } })} />
@@ -179,15 +183,15 @@ export default function FunnelRoundsPanel({ projectId }: { projectId: string | n
                 <FormulaireComplementaire round={r} onSave={f => update.mutate({ id: r.id, patch: { extra_form: f } })} />
               </div>
             </div>
-          </div>
+          </fieldset>
         );
       })}
       <div className="flex flex-wrap gap-2 items-center">
         <input className={`${input} flex-1 min-w-48`} placeholder="Nom du tour (ex. Pré-sélection, Entretien, Comité)" value={nom} onChange={e => setNom(e.target.value)} />
         <select className={input} value={type} onChange={e => setType(e.target.value)}>{Object.entries(TYPES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
-        <GhButton size="sm" disabled={!nom.trim() || create.isPending} onClick={() => create.mutate({ project_id: cible, name: nom.trim(), round_type: type, round_number: Math.max(0, ...rounds.map(r => r.round_number)) + 1 }, { onSuccess: () => { setNom(""); toast.success("Tour ajouté"); } })}>
+        {!lectureSeule && <GhButton size="sm" disabled={!nom.trim() || create.isPending} onClick={() => create.mutate({ project_id: cible, name: nom.trim(), round_type: type, round_number: Math.max(0, ...rounds.map(r => r.round_number)) + 1 }, { onSuccess: () => { setNom(""); toast.success("Tour ajouté"); } })}>
           <Plus size={13} className="mr-1" />{communsActifs ? "Ajouter un tour commun" : "Ajouter un tour"}
-        </GhButton>
+        </GhButton>}
         {communsActifs && (
           <GhButton size="sm" variant="secondary" disabled={!nom.trim() || create.isPending} onClick={() => create.mutate({ project_id: projectId, name: nom.trim(), round_type: type, round_number: 1 }, { onSuccess: () => { setNom(""); toast.success("Tour propre à l'appel créé : ses prochaines candidatures y entreront"); } })}>
             Ajouter un tour à cet appel
