@@ -238,3 +238,36 @@ export function calculerPaie(emp: HrEmployee, p: PayrollParams, refDate?: Date):
 }
 
 export const fmtXOF = (n: number): string => new Intl.NumberFormat("fr-FR").format(Math.round(n || 0));
+
+/** Totaux comptables d'une paie (ventilation SYSCOHADA de l'écriture générée à la validation). */
+export interface PayrollAccountingTotals {
+  brut: number;
+  indemnites: number; // transport, panier, kilométrique (non imposables, hors brut)
+  impots: number; // IR + TRIMF + BRS retenus à la source → 4471
+  ipres_s: number; // IPRES part salariale → 432
+  ipm_s: number; // IPM part salariale → 433
+  avances: number; // avances et retenues diverses récupérées → 421
+  ipres_p: number; // IPRES part patronale → 432
+  ipm_p: number; // IPM part patronale → 433
+  css: number; // CSS prestations familiales + accidents du travail → 4311
+  cfce: number; // contribution forfaitaire employeur → 641 / 4472
+  net: number;
+}
+
+export function payrollAccountingTotals(paies: PayrollResult[]): PayrollAccountingTotals {
+  const r = (n: number) => Math.round(n);
+  const sum = (f: (p: PayrollResult) => number) => r(paies.reduce((s, p) => s + (f(p) || 0), 0));
+  return {
+    brut: sum((p) => p.brut),
+    indemnites: sum((p) => (p.transport || 0) + (p.primePanier || 0) + (p.indKilometrique || 0)),
+    impots: sum((p) => p.ir + p.trimf + p.brs),
+    ipres_s: sum((p) => p.ipresRG_s + p.ipresRC_s),
+    ipm_s: sum((p) => p.ipm_s),
+    avances: sum((p) => p.totalAvances || 0),
+    ipres_p: sum((p) => p.ipresRG_p + p.ipresRC_p),
+    ipm_p: sum((p) => p.ipm_p),
+    css: sum((p) => p.css_af + p.css_at),
+    cfce: sum((p) => p.cfce),
+    net: sum((p) => p.net),
+  };
+}
