@@ -5,21 +5,23 @@ import { toast } from "@/hooks/use-toast";
 import GhButton from "@/components/shared/GhButton";
 
 const EVAL_TOPICS = [
-  { key: "product", label: "Product", icon: "📦", color: "bg-gh-blue/15 text-gh-blue" },
-  { key: "team", label: "Team", icon: "👥", color: "bg-gh-purple/15 text-gh-purple" },
+  { key: "product", label: "Produit", icon: "📦", color: "bg-gh-blue/15 text-gh-blue" },
+  { key: "team", label: "Équipe", icon: "👥", color: "bg-gh-purple/15 text-gh-purple" },
   { key: "finance", label: "Finance", icon: "💰", color: "bg-gh-green/15 text-gh-green" },
-  { key: "market", label: "Market", icon: "📊", color: "bg-gh-amber/15 text-gh-amber" },
+  { key: "market", label: "Marché", icon: "📊", color: "bg-gh-amber/15 text-gh-amber" },
   { key: "traction", label: "Traction", icon: "🚀", color: "bg-gh-rose/15 text-gh-rose" },
-  { key: "strategy", label: "Strategy", icon: "🎯", color: "bg-primary/15 text-primary" },
+  { key: "strategy", label: "Stratégie", icon: "🎯", color: "bg-primary/15 text-primary" },
 ];
 
 interface Props {
   sessionId: string;
   existingScores?: Record<string, number>;
   existingComment?: string;
+  /** Lecture seule (l'entreprise consulte l'évaluation de son mentor). */
+  readOnly?: boolean;
 }
 
-export default function CoachingEvaluationPanel({ sessionId, existingScores, existingComment }: Props) {
+export default function CoachingEvaluationPanel({ sessionId, existingScores, existingComment, readOnly = false }: Props) {
   const qc = useQueryClient();
   const [scores, setScores] = useState<Record<string, number>>(existingScores ?? Object.fromEntries(EVAL_TOPICS.map(t => [t.key, 5])));
   const [comment, setComment] = useState(existingComment ?? "");
@@ -61,6 +63,7 @@ export default function CoachingEvaluationPanel({ sessionId, existingScores, exi
               max={10}
               step={0.5}
               value={scores[topic.key]}
+              disabled={readOnly}
               onChange={e => setScores(prev => ({ ...prev, [topic.key]: parseFloat(e.target.value) }))}
               className="w-full h-2 bg-secondary rounded-lg appearance-none cursor-pointer accent-primary"
             />
@@ -70,14 +73,17 @@ export default function CoachingEvaluationPanel({ sessionId, existingScores, exi
 
       <textarea
         value={comment}
+        readOnly={readOnly}
         onChange={e => setComment(e.target.value)}
         placeholder="Commentaires d'évaluation globale…"
         className="w-full bg-surface-2 border border-border rounded-lg p-3 text-[12px] text-foreground resize-none h-20"
       />
 
-      <GhButton onClick={() => saveEval.mutate()} disabled={saveEval.isPending}>
-        {saveEval.isPending ? "Enregistrement…" : "Enregistrer l'évaluation"}
-      </GhButton>
+      {!readOnly && (
+        <GhButton onClick={() => saveEval.mutate()} disabled={saveEval.isPending}>
+          {saveEval.isPending ? "Enregistrement…" : "Enregistrer l'évaluation"}
+        </GhButton>
+      )}
     </div>
   );
 }
