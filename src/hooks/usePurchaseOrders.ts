@@ -196,12 +196,16 @@ export const useCreateSupplierInvoiceFromPurchaseOrder = () => {
         quantity: line.quantity,
         unit_price: line.unit_price,
         tax_rate: line.tax_rate,
-        line_total: line.line_total,
+        // line_total est une colonne calculée par la base : on ne l'envoie pas.
         sort_order: index,
       }));
       if (lines.length) {
         const { error: linesError } = await supabase.from("crm_invoice_lines").insert(lines);
-        if (linesError) throw linesError;
+        if (linesError) {
+          // Pas de facture fournisseur orpheline (en-tête sans lignes) : on annule la création.
+          await supabase.from("crm_invoices").delete().eq("id", invoice.id);
+          throw linesError;
+        }
       }
 
       const { error: updateError } = await supabase
