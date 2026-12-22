@@ -1,3 +1,4 @@
+import { friendlyError } from "@/lib/friendlyError";
 import * as React from "react";
 
 import type { ToastActionElement, ToastProps } from "@/components/ui/toast";
@@ -136,6 +137,8 @@ type Toast = Omit<ToasterToast, "id">;
 
 function toast({ ...props }: Toast) {
   const id = genId();
+  // Messages techniques de la base (droits, doublons…) traduits pour l'utilisateur.
+  if (typeof props.description === "string") props.description = friendlyError({ message: props.description });
 
   const update = (props: ToasterToast) =>
     dispatch({
