@@ -53,7 +53,8 @@ export default function MePage() {
     if (!form.project_indicator_id || !form.measured_value) return;
     await upsert.mutateAsync({
       project_indicator_id: form.project_indicator_id,
-      project_id: projectId || null,
+      // Le projet vient de l'indicateur choisi (le filtre « Tous les projets » n'en fixe aucun).
+      project_id: indicators.find((i) => i.indicator_id === form.project_indicator_id)?.project_id ?? (projectId || null),
       phase: form.phase,
       measured_value: Number(form.measured_value),
       measured_at: form.measured_at,
