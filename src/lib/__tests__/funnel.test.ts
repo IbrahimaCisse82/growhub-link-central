@@ -1,0 +1,79 @@
+import { describe, it, expect } from "vitest";
+import { conditionMet, visibleFields, validateAnswers, cleanAnswers, coreValues, schemaProblems, schemaParDefaut, slugify, depuisAncienFormat, reponsesLisibles, rendreMessage, taux, type FunnelSchema } from "@/lib/funnel";
+
+const schema: FunnelSchema = { sections: [
+  { id: "s1", title: "Porteur", fields: [
+    { id: "nom", type: "short_text", label: "Nom", required: true, maps_to: "full_name" },
+    { id: "mail", type: "email", label: "E-mail", required: true, maps_to: "email" },
+    { id: "ent", type: "short_text", label: "Entreprise", required: true, maps_to: "startup_name" },
+    { id: "stade", type: "single_choice", label: "Stade", required: true, maps_to: "stage", options: ["Idée", "Croissance"] },
+    { id: "ca", type: "number", label: "Chiffre d'affaires", required: true, condition: { field: "stade", op: "equals", value: "Croissance" } },
+  ] },
+  { id: "s2", title: "Financement", condition: { field: "stade", op: "equals", value: "Croissance" }, fields: [
+    { id: "levee", type: "multiple_choice", label: "Besoins", required: true, options: ["Dette", "Equity", "Subvention"] },
+    { id: "pitchdeck", type: "file_link", label: "Pitch deck", required: false, condition: { field: "levee", op: "contains", value: "equity" } },
+  ] },
+] };
+
+describe("Logique conditionnelle", () => {
+  it("affiche les questions selon les réponses précédentes", () => {
+    expect(visibleFields(schema, { stade: "Idée" }).map(f => f.id)).toEqual(["nom", "mail", "ent", "stade"]);
+    expect(visibleFields(schema, { stade: "Croissance" }).map(f => f.id)).toEqual(["nom", "mail", "ent", "stade", "ca", "levee"]);
+    expect(visibleFields(schema, { stade: "Croissance", levee: ["Equity"] }).map(f => f.id)).toContain("pitchdeck");
+  });
+  it("une réponse masquée ne déclenche pas une condition en chaîne", () => {
+    expect(visibleFields(schema, { stade: "Idée", levee: ["Equity"] }).map(f => f.id)).not.toContain("pitchdeck");
+  });
+  it("opérateurs", () => {
+    expect(conditionMet({ field: "a", op: "not_empty" }, { a: "x" })).toBe(true);
+    expect(conditionMet({ field: "a", op: "empty" }, { a: "" })).toBe(true);
+    expect(conditionMet({ field: "a", op: "not_equals", value: "Oui" }, { a: "Non" })).toBe(true);
+    expect(conditionMet({ field: "a", op: "equals", value: "true" }, { a: true })).toBe(true);
+    expect(conditionMet(null, {})).toBe(true);
+  });
+});
+
+describe("Validation et réponses", () => {
+  it("n'exige que les questions visibles et contrôle les formats", () => {
+    const e = validateAnswers(schema, { nom: "Awa", mail: "pas-un-mail", ent: "Sol", stade: "Idée" });
+    expect(Object.keys(e)).toEqual(["mail"]);
+    const e2 = validateAnswers(schema, { nom: "Awa", mail: "awa@ex.sn", ent: "Sol", stade: "Croissance", ca: "abc", levee: [] });
+    expect(e2).toMatchObject({ ca: "Nombre attendu.", levee: "Réponse obligatoire." });
+    expect(validateAnswers(schema, { nom: "A", mail: "a@b.sn", ent: "S", stade: "Autre" }).stade).toBe("Choix invalide.");
+  });
+  it("supprime les réponses des questions masquées et alimente la fiche", () => {
+    const a = { nom: "Awa", mail: "awa@ex.sn", ent: "Sol", stade: "Idée", ca: "5000000" };
+    expect(cleanAnswers(schema, a)).not.toHaveProperty("ca");
+    expect(coreValues(schema, a)).toEqual({ full_name: "Awa", email: "awa@ex.sn", startup_name: "Sol", stage: "Idée" });
+  });
+  it("réponses lisibles pour les évaluateurs", () => {
+    const l = reponsesLisibles(schema, { nom: "Awa", levee: ["Dette", "Subvention"] });
+    expect(l).toEqual([{ section: "Porteur", label: "Nom", value: "Awa" }, { section: "Financement", label: "Besoins", value: "Dette, Subvention" }]);
+  });
+});
+
+describe("Conception du formulaire", () => {
+  it("le formulaire par défaut est publiable", () => {
+    expect(schemaProblems(schemaParDefaut())).toEqual([]);
+  });
+  it("bloque la publication sans nom, e-mail ou entreprise obligatoires", () => {
+    const p = schemaProblems({ sections: [{ id: "s", title: "S", fields: [{ id: "x", type: "short_text", label: "Nom", required: false, maps_to: "full_name" }] }] });
+    expect(p.join(" ")).toMatch(/E-mail du porteur/);
+    expect(p.join(" ")).toMatch(/doit être obligatoire/);
+  });
+  it("refuse une condition sur une question placée après", () => {
+    const s = schemaParDefaut();
+    s.sections[0].fields[0].condition = { field: s.sections[2].fields[0].id, op: "not_empty" };
+    expect(schemaProblems(s).join(" ")).toMatch(/question précédente/);
+  });
+  it("reprend l'ancien format plat du Funnel Builder", () => {
+    const s = depuisAncienFormat([{ id: "a", type: "one_liner", label: "Nom", required: true }, { id: "b", type: "file_upload", label: "CV", required: false }]);
+    expect(s.sections[0].fields.map(f => f.type)).toEqual(["short_text", "file_link"]);
+  });
+  it("slug, messages et taux", () => {
+    expect(slugify("Appel Énergie Solaire 2027 !")).toBe("appel-energie-solaire-2027");
+    expect(rendreMessage("Bonjour {{nom}}, {{startup}} passe à « {{tour}} » ({{appel}})", { nom: "Awa", startup: "Sol", tour: "Comité", appel: "PAERID" })).toBe("Bonjour Awa, Sol passe à « Comité » (PAERID)");
+    expect(taux(200, 50)).toBe(25);
+    expect(taux(0, 5)).toBe(0);
+  });
+});

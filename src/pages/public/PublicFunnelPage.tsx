@@ -1,0 +1,128 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useParams } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import FunnelFormRenderer from "@/components/funnel/FunnelFormRenderer";
+import { cleanAnswers, coreValues, validateAnswers, type Answers, type FunnelSchema } from "@/lib/funnel";
+
+interface PublicFunnel { id: string; slug: string; title: string; description: string | null; form_schema: FunnelSchema; opens_at: string | null; closes_at: string | null; project_name: string; is_open: boolean }
+
+const db = supabase as any;
+
+function sessionId(): string {
+  try {
+    const k = "gh_funnel_session";
+    let s = localStorage.getItem(k);
+    if (!s) { s = crypto.randomUUID().replace(/-/g, "").slice(0, 24); localStorage.setItem(k, s); }
+    return s;
+  } catch { return Math.random().toString(36).slice(2, 14).padEnd(12, "0"); }
+}
+
+/** Formulaire public d'un appel à candidatures (funnel publié), avec enregistrement automatique du brouillon. */
+export default function PublicFunnelPage() {
+  const { slug = "" } = useParams();
+  const [funnel, setFunnel] = useState<PublicFunnel | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [answers, setAnswers] = useState<Answers>({});
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [submitting, setSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [erreur, setErreur] = useState("");
+  const started = useRef(false);
+  const sid = useMemo(sessionId, []);
+  const brouillon = `gh_funnel_draft_${slug}`;
+
+  const track = (event: "view" | "start" | "submit", funnelId: string) => {
+    db.from("funnel_events").insert({ funnel_id: funnelId, event, session_id: sid }).then(() => undefined, () => undefined);
+  };
+
+  useEffect(() => {
+    (async () => {
+      const { data } = await db.rpc("get_public_funnel", { _slug: slug });
+      setFunnel(data ?? null);
+      setLoading(false);
+      if (data?.is_open) {
+        track("view", data.id);
+        try { const d = localStorage.getItem(brouillon); if (d) { setAnswers(JSON.parse(d)); started.current = true; } } catch { /* brouillon illisible */ }
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slug]);
+
+  const change = (id: string, v: Answers[string]) => {
+    setAnswers(prev => {
+      const next = { ...prev, [id]: v };
+      try { localStorage.setItem(brouillon, JSON.stringify(next)); } catch { /* stockage indisponible */ }
+      return next;
+    });
+    if (errors[id]) setErrors(e => { const n = { ...e }; delete n[id]; return n; });
+    if (!started.current && funnel) { started.current = true; track("start", funnel.id); }
+  };
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!funnel) return;
+    const errs = validateAnswers(funnel.form_schema, answers);
+    setErrors(errs);
+    if (Object.keys(errs).length) {
+      setErreur(`${Object.keys(errs).length} réponse(s) à corriger.`);
+      document.getElementById(`q_${Object.keys(errs)[0]}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    setSubmitting(true); setErreur("");
+    const core = coreValues(funnel.form_schema, answers);
+    const { error } = await db.from("public_applications").insert({
+      funnel_id: funnel.id,
+      full_name: core.full_name, email: core.email, startup_name: core.startup_name,
+      phone: core.phone ?? null, sector: core.sector ?? null, stage: core.stage ?? null, website: core.website ?? null,
+      pitch: core.pitch ?? null, motivation: core.motivation ?? null,
+      answers: cleanAnswers(funnel.form_schema, answers),
+    });
+    setSubmitting(false);
+    if (error) { setErreur(error.message?.includes("déjà") || error.message?.includes("partir du") || error.message?.includes("ouvert") ? error.message : "L'envoi a échoué. Réessayez dans un instant."); return; }
+    track("submit", funnel.id);
+    try { localStorage.removeItem(brouillon); } catch { /* rien */ }
+    setSubmitted(true);
+  };
+
+  const cadre = (contenu: React.ReactNode) => (
+    <div className="min-h-screen bg-muted/30 py-10 px-4">
+      <div className="max-w-2xl mx-auto bg-card border border-border rounded-2xl shadow-sm p-6 md:p-8">{contenu}</div>
+    </div>
+  );
+
+  if (loading) return cadre(<p className="text-sm text-muted-foreground text-center">Chargement…</p>);
+  if (!funnel) return cadre(<div className="text-center"><h1 className="text-lg font-semibold">Appel introuvable</h1><p className="text-sm text-muted-foreground mt-1">Ce lien n'existe pas ou l'appel n'est plus publié.</p></div>);
+  if (submitted) return cadre(
+    <div className="text-center space-y-2">
+      <div className="text-4xl">✓</div>
+      <h1 className="text-lg font-semibold">Candidature envoyée</h1>
+      <p className="text-sm text-muted-foreground">Merci. Votre candidature à « {funnel.title} » a bien été reçue. L'équipe vous recontactera à chaque étape de la sélection.</p>
+    </div>
+  );
+  const fmt = (d: string | null) => d ? new Date(d).toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" }) : null;
+
+  return cadre(
+    <form onSubmit={submit} noValidate className="space-y-6">
+      <header className="space-y-1 border-b border-border pb-4">
+        <p className="text-[11px] uppercase tracking-wider text-muted-foreground">{funnel.project_name}</p>
+        <h1 className="text-xl font-semibold text-foreground">{funnel.title}</h1>
+        {funnel.description && <p className="text-[13px] text-muted-foreground whitespace-pre-line">{funnel.description}</p>}
+        {(funnel.opens_at || funnel.closes_at) && (
+          <p className="text-[12px] text-muted-foreground">{funnel.opens_at && `Ouvert le ${fmt(funnel.opens_at)}`}{funnel.opens_at && funnel.closes_at && " · "}{funnel.closes_at && `Clôture le ${fmt(funnel.closes_at)}`}</p>
+        )}
+      </header>
+      {!funnel.is_open ? (
+        <p className="text-sm text-amber-700 bg-amber-500/10 border border-amber-500/30 rounded-lg p-3">Cet appel n'est pas ouvert aux candidatures en ce moment.</p>
+      ) : (
+        <>
+          <FunnelFormRenderer schema={funnel.form_schema} answers={answers} onChange={change} errors={errors} />
+          <p className="text-[11px] text-muted-foreground">Vos réponses sont enregistrées sur cet appareil au fur et à mesure : vous pouvez revenir plus tard pour terminer.</p>
+          {erreur && <p className="text-[12.5px] text-destructive" role="alert">{erreur}</p>}
+          <button type="submit" disabled={submitting} className="w-full bg-primary text-primary-foreground rounded-lg py-2.5 text-[13px] font-semibold disabled:opacity-60">
+            {submitting ? "Envoi…" : "Envoyer ma candidature"}
+          </button>
+        </>
+      )}
+    </form>
+  );
+}

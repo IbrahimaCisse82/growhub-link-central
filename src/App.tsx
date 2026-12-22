@@ -91,6 +91,7 @@ const AccountingPage = lazyWithReload(() => import("@/pages/app/AccountingPage")
 const EventsPage = lazyWithReload(() => import("@/pages/app/EventsPage"));
 const TrashPage = lazyWithReload(() => import("@/pages/app/TrashPage"));
 const PublicApplicationPage = lazyWithReload(() => import("@/pages/public/PublicApplicationPage"));
+const PublicFunnelPage = lazyWithReload(() => import("@/pages/public/PublicFunnelPage"));
 const UnsubscribePage = lazyWithReload(() => import("@/pages/public/UnsubscribePage"));
 const PrivacyPolicyPage = lazyWithReload(() => import("@/pages/public/PrivacyPolicyPage"));
 const LegalNoticePage = lazyWithReload(() => import("@/pages/public/LegalNoticePage"));
@@ -134,6 +135,7 @@ const App = () => (
               <Route path="/login" element={<LoginPage />} />
               <Route path="/signup" element={<Navigate to="/login" replace />} />
               <Route path="/postuler" element={<PublicApplicationPage />} />
+              <Route path="/postuler/:slug" element={<PublicFunnelPage />} />
               <Route path="/unsubscribe" element={<UnsubscribePage />} />
               <Route path="/politique-confidentialite" element={<PrivacyPolicyPage />} />
               <Route path="/mentions-legales" element={<LegalNoticePage />} />
