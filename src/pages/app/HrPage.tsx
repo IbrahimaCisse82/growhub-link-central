@@ -30,6 +30,8 @@ import HrDadsPanel from "@/components/hr/HrDadsPanel";
 import { useHrAdvances } from "@/hooks/useHrLegal";
 import { retenueAvancesDuMois } from "@/lib/hrLegal";
 import HrAgreementsPanel from "@/components/hr/HrAgreementsPanel";
+import { CONVENTION_COMMERCE_2023 } from "@/lib/conventions/commerce2023";
+import { useHrAgreements, useHrSalaryCategories } from "@/hooks/useHrAgreements";
 import HrAuditPanel from "@/components/hr/HrAuditPanel";
 import HrSelfServicePanel from "@/components/hr/HrSelfServicePanel";
 import HrExpensesPanel from "@/components/hr/HrExpensesPanel";
@@ -66,30 +68,12 @@ const EMPTY_EMP: Partial<HrEmployee> = {
 const PIE_COLORS = ["hsl(var(--primary))", "hsl(var(--accent))", "hsl(210, 80%, 60%)", "hsl(40, 90%, 55%)"];
 const STATUT_COLORS: Record<string, string> = { "employés": "hsl(210, 80%, 60%)", "agents de maîtrise": "hsl(40, 90%, 55%)", "cadres": "hsl(270, 70%, 65%)" };
 
+// Repli si la base ne contient encore aucune convention : barème Commerce au 1er juillet 2023
 const DEFAULT_CONVENTIONS = [
   {
-    id: "CC001", nom: "Commerce", secteur: "Commerce général", dateSignature: "1982-01-01",
-    description: "Convention collective nationale du commerce applicable au Sénégal.",
-    categories: [
-      { id: "c1", code: "1_er A", libelle: "1ère catégorie A", statut: "employés", salaireMinima: 70706 },
-      { id: "c2", code: "1_er B", libelle: "1ère catégorie B", statut: "employés", salaireMinima: 74870 },
-      { id: "c3", code: "2_ème", libelle: "2ème catégorie", statut: "employés", salaireMinima: 75361 },
-      { id: "c4", code: "3_ème", libelle: "3ème catégorie", statut: "employés", salaireMinima: 77840 },
-      { id: "c5", code: "4_ème", libelle: "4ème catégorie", statut: "employés", salaireMinima: 82272 },
-      { id: "c6", code: "5_ème", libelle: "5ème catégorie", statut: "employés", salaireMinima: 89244 },
-      { id: "c7", code: "6_ème", libelle: "6ème catégorie", statut: "employés", salaireMinima: 93790 },
-      { id: "c8", code: "7_ème A", libelle: "7ème catégorie A", statut: "agents de maîtrise", salaireMinima: 105342 },
-      { id: "c9", code: "7_ème B", libelle: "7ème catégorie B", statut: "agents de maîtrise", salaireMinima: 113984 },
-      { id: "c10", code: "8_ème A", libelle: "8ème catégorie A", statut: "agents de maîtrise", salaireMinima: 115718 },
-      { id: "c11", code: "8_ème B", libelle: "8ème catégorie B", statut: "agents de maîtrise", salaireMinima: 123484 },
-      { id: "c12", code: "8_ème C", libelle: "8ème catégorie C", statut: "cadres", salaireMinima: 124254 },
-      { id: "c13", code: "9_ème A", libelle: "9ème catégorie A", statut: "cadres", salaireMinima: 125543 },
-      { id: "c14", code: "9_ème B", libelle: "9ème catégorie B", statut: "cadres", salaireMinima: 132498 },
-      { id: "c15", code: "10_ème A", libelle: "10ème catégorie A", statut: "cadres", salaireMinima: 141024 },
-      { id: "c16", code: "10_ème B", libelle: "10ème catégorie B", statut: "cadres", salaireMinima: 157097 },
-      { id: "c17", code: "10_ème C", libelle: "10ème catégorie C", statut: "cadres", salaireMinima: 174049 },
-      { id: "c18", code: "11_ème", libelle: "11ème catégorie", statut: "cadres", salaireMinima: 195119 },
-    ]
+    id: "CC001", nom: CONVENTION_COMMERCE_2023.nom, secteur: CONVENTION_COMMERCE_2023.secteur, dateSignature: CONVENTION_COMMERCE_2023.dateEffet,
+    description: CONVENTION_COMMERCE_2023.description,
+    categories: CONVENTION_COMMERCE_2023.categories.map((c, i) => ({ id: `c${i + 1}`, code: c.code, libelle: c.libelle, statut: c.statut, salaireMinima: c.salaireMinima })),
   },
 ];
 interface Entreprise {
@@ -1035,7 +1019,25 @@ export default function HrPage() {
   const [payrollYear, setPayrollYear] = useState(now.getFullYear());
   const { variables, saveVariable } = useHrPayrollVariables(payrollMonth, payrollYear, canManageHr);
   const [entreprise, setEntreprise] = useState<Entreprise>(DEFAULT_ENTREPRISE);
-  const [conventions, setConventions] = useState(DEFAULT_CONVENTIONS);
+  // Conventions et catégories de la base (écran Conventions), sinon le barème Commerce 2023 intégré
+  const { agreements: conventionsDb } = useHrAgreements();
+  const { categories: categoriesDb } = useHrSalaryCategories(undefined, { toutes: true });
+  const conventions = useMemo(() => {
+    const actives = conventionsDb.filter(a => a.is_active !== false);
+    if (!actives.length) return DEFAULT_CONVENTIONS;
+    return actives.map(a => ({
+      id: a.id!, nom: a.nom, secteur: a.secteur ?? "", dateSignature: a.date_signature ?? "", description: a.description ?? "",
+      categories: categoriesDb.filter(c => c.agreement_id === a.id)
+        .sort((x, y) => (x.sort_order ?? 0) - (y.sort_order ?? 0))
+        .map(c => ({ id: c.id!, code: c.code, libelle: c.libelle, statut: c.statut, salaireMinima: Number(c.salaire_minima) })),
+    }));
+  }, [conventionsDb, categoriesDb]);
+  // Alerte de conformité : salaire de base inférieur au minimum de la catégorie de la convention
+  const sousMinimum = useMemo(() => employees.flatMap(e => {
+    const cc = conventions.find(c => c.nom === e.convention);
+    const cat = cc?.categories.find(c => c.code === e.categorie);
+    return cat && Number(e.salaire_base) < cat.salaireMinima ? [{ emp: e, cat, convention: cc!.nom }] : [];
+  }), [employees, conventions]);
   const [activeTab, setActiveTab] = useState("dashboard");
 
   useEffect(() => {
@@ -1310,6 +1312,12 @@ export default function HrPage() {
 
         {/* ═══ DASHBOARD ═══ */}
         <TabsContent value="dashboard" className="space-y-4 mt-4">
+          {canManageHr && sousMinimum.length > 0 && (
+            <div className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-[12.5px]">
+              <b>Minimum conventionnel non respecté ({sousMinimum.length}) :</b>{" "}
+              {sousMinimum.map(x => `${x.emp.prenom} ${x.emp.nom} — ${x.cat.libelle} (${x.convention}) : ${fmtXOF(Number(x.emp.salaire_base))} F < ${fmtXOF(x.cat.salaireMinima)} F`).join(" · ")}
+            </div>
+          )}
           {/* KPIs */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <StatCard label="Effectif" value={String(employees.length)} note="Employés actifs" color="blue" icon={<Users size={18} />} />
