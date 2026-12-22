@@ -187,7 +187,7 @@ export const PERSONA_ALLOWED_PATHS: Record<string, string[] | null> = {
   ],
   consultant: [
     "/app/accueil", "/app/dashboard", "/app/activites",
-    "/app/coaching", "/app/rdv", "/app/mentors", "/app/matching",
+    "/app/candidatures", "/app/coaching", "/app/rdv", "/app/mentors", "/app/matching",
     "/app/entreprises", "/app/cohortes",
     "/app/lms", "/app/ressources", "/app/messagerie",
     "/app/evenements",

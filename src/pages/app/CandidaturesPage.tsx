@@ -10,6 +10,7 @@ import EmptyState from "@/components/shared/EmptyState";
 import StatCard from "@/components/shared/StatCard";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useApplications, useApplicationsPipeline } from "@/hooks/useApplications";
+import AssignApplicationDialog from "@/components/applications/AssignApplicationDialog";
 import { useProjects } from "@/hooks/useProjects";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -275,6 +276,7 @@ function RoundConfigDialog({ projectId }: { projectId?: string }) {
 
 // ── Main Page ──
 export default function CandidaturesPage() {
+  const pagePerms = usePermissions();
   const { data: apps, isLoading } = useApplications();
   const { data: pipeline } = useApplicationsPipeline();
   const { data: projects } = useProjects();
@@ -380,7 +382,7 @@ export default function CandidaturesPage() {
           <div className="flex border border-border rounded-lg overflow-hidden">
             <button onClick={() => setViewMode("table")} className={`px-2.5 py-1.5 text-[11px] ${viewMode === "table" ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-secondary"}`}>▤ Table</button>
             <button onClick={() => setViewMode("kanban")} className={`px-2.5 py-1.5 text-[11px] ${viewMode === "kanban" ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-secondary"}`}>◫ Kanban</button>
-            <button onClick={() => setViewMode("builder")} className={`px-2.5 py-1.5 text-[11px] ${viewMode === "builder" ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-secondary"}`}>⚙ Builder</button>
+            {pagePerms.isProgramTeam && <button onClick={() => setViewMode("builder")} className={`px-2.5 py-1.5 text-[11px] ${viewMode === "builder" ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-secondary"}`}>⚙ Builder</button>}
           </div>
         </>}
       />
@@ -524,7 +526,7 @@ export default function CandidaturesPage() {
                       <div className="text-[10px] text-muted-foreground mb-2 line-clamp-1">{(c as any).projects?.name ?? "—"}</div>
                       {c.score != null && <div className="font-mono text-[11px] text-primary mb-2 bg-primary/10 inline-block px-1.5 py-0.5 rounded">{c.score}/100</div>}
                       <div className="flex gap-1">
-                        {nextStatus[c.status] && <GhButton variant="primary" size="sm" onClick={() => advance.mutate({ id: c.id, status: nextStatus[c.status] })}>→</GhButton>}
+                        {pagePerms.canManageApplications && nextStatus[c.status] && <GhButton variant="primary" size="sm" onClick={() => advance.mutate({ id: c.id, status: nextStatus[c.status] })}>→</GhButton>}
                         {rounds && rounds.length > 0 && <EvaluationDialog application={c} rounds={rounds} />}
                       </div>
                     </div>
@@ -538,7 +540,7 @@ export default function CandidaturesPage() {
       ) : (
         /* ── Table View ── */
         <>
-        <PublicApplicationsInbox />
+        {pagePerms.isProgramTeam && <PublicApplicationsInbox />}
         <GhCard title={filter ? `Candidatures — ${pipelineLabels.find(p => p.key === filter)?.label}` : "Toutes les candidatures"} badge={String(filtered?.length ?? 0)} noPadding>
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-[12px]">
@@ -578,12 +580,13 @@ export default function CandidaturesPage() {
                         <td className="px-3.5 py-2.5 border-b border-border">
                           <div className="flex gap-1">
                             {rounds && rounds.length > 0 && <EvaluationDialog application={c} rounds={rounds} />}
-                            {nextStatus[c.status] && (
+                            {pagePerms.isProgramTeam && <AssignApplicationDialog application={c as never} projects={(projects ?? []) as never} rounds={(rounds ?? []) as never} />}
+                            {pagePerms.canManageApplications && nextStatus[c.status] && (
                               <GhButton variant="primary" disabled={advance.isPending} onClick={() => advance.mutate({ id: c.id, status: nextStatus[c.status] })}>
                                 Avancer →
                               </GhButton>
                             )}
-                            {c.status !== "rejected" && c.status !== "accepted" && (
+                            {pagePerms.canManageApplications && c.status !== "rejected" && c.status !== "accepted" && (
                               <GhButton variant="ghost" disabled={reject.isPending} onClick={() => reject.mutate(c.id)}>Refuser</GhButton>
                             )}
                           </div>
