@@ -46,6 +46,12 @@ describe("Validation et réponses", () => {
     expect(cleanAnswers(schema, a)).not.toHaveProperty("ca");
     expect(coreValues(schema, a)).toEqual({ full_name: "Awa", email: "awa@ex.sn", startup_name: "Sol", stage: "Idée" });
   });
+  it("le stade est converti au code de la plateforme", () => {
+    const d = schemaParDefaut();
+    const stade = d.sections[1].fields.find(f => f.maps_to === "stage")!;
+    expect(coreValues(d, { [stade.id]: "Croissance" }).stage).toBe("croissance");
+    expect(stade.options).toContain("Idéation");
+  });
   it("réponses lisibles pour les évaluateurs", () => {
     const l = reponsesLisibles(schema, { nom: "Awa", levee: ["Dette", "Subvention"] });
     expect(l).toEqual([{ section: "Porteur", label: "Nom", value: "Awa" }, { section: "Financement", label: "Besoins", value: "Dette, Subvention" }]);

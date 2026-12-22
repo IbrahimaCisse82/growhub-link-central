@@ -4,6 +4,8 @@
 // Fonctions pures, partagées par le constructeur, le formulaire public et les tests.
 // ══════════════════════════════════════════════════════════════════════════════
 
+import { SECTORS, STARTUP_STAGES } from "./sectors";
+
 export type FieldType =
   | "short_text" | "long_text" | "email" | "phone" | "url" | "number" | "date"
   | "single_choice" | "multiple_choice" | "dropdown" | "checkbox" | "file_link";
@@ -147,6 +149,8 @@ const asText = (v: Answers[string]) => Array.isArray(v) ? v.join(", ") : v === u
 export function coreValues(schema: FunnelSchema, answers: Answers): Partial<Record<CoreKey, string>> {
   const out: Partial<Record<CoreKey, string>> = {};
   for (const f of visibleFields(schema, answers)) if (f.maps_to && !isEmpty(answers[f.id])) out[f.maps_to] = asText(answers[f.id]).trim();
+  // Le stade est enregistré sous le code de la plateforme (« Croissance » → « croissance »)
+  if (out.stage) out.stage = STARTUP_STAGES.find(st => st.label.toLowerCase() === out.stage!.toLowerCase() || st.value === out.stage)?.value ?? out.stage;
   return out;
 }
 
@@ -190,8 +194,8 @@ export function schemaParDefaut(): FunnelSchema {
       ] },
       { id: uid("s"), title: "L'entreprise", fields: [
         { id: uid(), type: "short_text", label: "Nom de l'entreprise ou du projet", required: true, maps_to: "startup_name" },
-        { id: uid(), type: "dropdown", label: "Secteur", required: false, maps_to: "sector", options: ["Agriculture", "Agro-industrie", "Énergie", "Santé", "Éducation", "Numérique", "Commerce", "Services", "Autre"] },
-        { id: uid(), type: "single_choice", label: "Stade", required: false, maps_to: "stage", options: ["Idée", "Prototype", "Premiers clients", "Croissance"] },
+        { id: uid(), type: "dropdown", label: "Secteur", required: false, maps_to: "sector", options: [...SECTORS] },
+        { id: uid(), type: "single_choice", label: "Stade", required: false, maps_to: "stage", options: STARTUP_STAGES.map(st => st.label) },
         { id: uid(), type: "url", label: "Site web", required: false, maps_to: "website" },
         { id: uid(), type: "long_text", label: "Présentez votre projet en quelques lignes", required: true, maps_to: "pitch", max_length: 2000 },
       ] },
