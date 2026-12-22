@@ -15,7 +15,7 @@ import { useProjects } from "@/hooks/useProjects";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/hooks/useAuth";
@@ -86,7 +86,9 @@ function useEvaluations(applicationId?: string, roundId?: string) {
 function EvaluationDialog({ application, rounds }: { application: any; rounds: any[] }) {
   const { user } = useAuth();
   const qc = useQueryClient();
-  const [selectedRound, setSelectedRound] = useState(rounds[0]?.id ?? "");
+  // S'ouvre sur le round où se trouve la candidature (sinon le premier).
+  const [selectedRound, setSelectedRound] = useState(
+    (application.current_round_id && rounds.some((r) => r.id === application.current_round_id) ? application.current_round_id : rounds[0]?.id) ?? "");
   const { data: criteria } = useEvaluationCriteria(selectedRound);
   const { data: evaluations } = useEvaluations(application.id, selectedRound);
   const [scores, setScores] = useState<Record<string, number>>({});
@@ -94,6 +96,13 @@ function EvaluationDialog({ application, rounds }: { application: any; rounds: a
   const [recommendation, setRecommendation] = useState("hold");
 
   const myEval = evaluations?.find(e => e.evaluator_id === user?.id);
+
+  // Reprend ma propre évaluation du round pour la compléter plutôt que l'écraser.
+  useEffect(() => {
+    setScores((myEval?.scores as Record<string, number>) ?? {});
+    setNotes(myEval?.notes ?? "");
+    setRecommendation(myEval?.recommendation ?? "hold");
+  }, [myEval?.id, selectedRound]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const submitEval = useMutation({
     mutationFn: async () => {
@@ -146,7 +155,7 @@ function EvaluationDialog({ application, rounds }: { application: any; rounds: a
             <div className="flex gap-3 flex-wrap">
               {evaluations.map(ev => (
                 <div key={ev.id} className="text-[11px] text-foreground">
-                  Score: <span className="font-mono text-primary font-bold">{Number(ev.total_score).toFixed(1)}</span>
+                  Score : <span className="font-mono text-primary font-bold">{Object.keys((ev.scores as object) ?? {}).length ? Number(ev.total_score).toFixed(1) : "—"}</span>
                   <Pill color={ev.recommendation === "advance" ? "green" : ev.recommendation === "reject" ? "rose" : "amber"}>
                     {ev.recommendation === "advance" ? "Avancer" : ev.recommendation === "reject" ? "Refuser" : "En attente"}
                   </Pill>
