@@ -254,6 +254,10 @@ function SessionDetailDialog({ session }: { session: any }) {
 
 // ── Main Page ──
 export default function CoachingPage() {
+  const { isAdmin, roles } = useAuth();
+  const isProgramTeam = isAdmin || roles.includes("coordinator");
+  // Planifier : mentor et équipe du programme ; rapport et invitations : équipe du programme.
+  const canPlan = isProgramTeam || roles.includes("mentor");
   const { data: sessions, isLoading } = useCoachingSessions();
   const total = sessions?.length ?? 0;
   const qc = useQueryClient();
@@ -276,7 +280,7 @@ export default function CoachingPage() {
         title="Coaching & Sessions"
         subtitle="Planification, notes de réunion, tâches de suivi et évaluations"
         actions={<div className="flex gap-2">
-          <GhButton variant="ghost" onClick={() => {
+          {isProgramTeam && <GhButton variant="ghost" onClick={() => {
             if (!sessions || sessions.length === 0) return;
             // Group sessions by startup for a consolidated report
             const byStartup = new Map<string, { name: string; sessions: number; completed: number; hours: number; avgRating: number; ratings: number[] }>();
@@ -297,7 +301,7 @@ export default function CoachingPage() {
               { key: "name", label: "Entreprise" }, { key: "sessions", label: "Sessions" },
               { key: "completed", label: "Terminées" }, { key: "hours", label: "Heures" }, { key: "avgRating", label: "Note moy." },
             ]);
-          }}>📊 Rapport</GhButton>
+          }}>📊 Rapport</GhButton>}
           <GhButton variant="ghost" onClick={() => {
             if (!sessions || sessions.length === 0) return;
             exportToCSV(sessions.map(s => ({
@@ -308,8 +312,8 @@ export default function CoachingPage() {
               { key: "durée", label: "Durée (min)" }, { key: "statut", label: "Statut" }, { key: "note", label: "Note" },
             ]);
           }}>⤓ CSV</GhButton>
-          <CoachingInviteComposer><GhButton variant="secondary">📧 Inviter</GhButton></CoachingInviteComposer>
-          <CreateSessionDialog><GhButton>+ Planifier session</GhButton></CreateSessionDialog>
+          {isProgramTeam && <CoachingInviteComposer><GhButton variant="secondary">📧 Inviter</GhButton></CoachingInviteComposer>}
+          {canPlan && <CreateSessionDialog><GhButton>+ Planifier session</GhButton></CreateSessionDialog>}
         </div>}
       />
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3.5 mb-5">

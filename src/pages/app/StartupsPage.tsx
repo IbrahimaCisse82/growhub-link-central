@@ -12,6 +12,7 @@ import CreateStartupDialog from "@/components/dialogs/CreateStartupDialog";
 import EditStartupDialog from "@/components/dialogs/EditStartupDialog";
 import { exportToCSV, exportToPDF } from "@/lib/exportUtils";
 import CsvImportDialog from "@/components/shared/CsvImportDialog";
+import { useAuth } from "@/hooks/useAuth";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Pencil } from "lucide-react";
@@ -27,6 +28,10 @@ const exportCols = [
 
 export default function StartupsPage() {
   const { data: startups, isLoading } = useStartups();
+  const { isAdmin, roles } = useAuth();
+  const isProgramTeam = isAdmin || roles.includes("coordinator");
+  // L'entrepreneur crée sa propre fiche ; l'import en masse reste à l'équipe du programme.
+  const canAdd = isProgramTeam || roles.includes("entrepreneur");
   const navigate = useNavigate();
   const qc = useQueryClient();
   const [search, setSearch] = useState("");
@@ -40,7 +45,7 @@ export default function StartupsPage() {
           <input className="bg-surface-2 border border-border rounded-lg px-3 py-[7px] text-[12.5px] text-foreground outline-none focus:border-primary/50 w-[140px] sm:w-[200px] placeholder:text-muted-foreground" placeholder="Rechercher…" value={search} onChange={e => setSearch(e.target.value)} />
           <GhButton variant="ghost" onClick={() => filtered && exportToCSV(filtered, "startups", exportCols)}>⤓ CSV</GhButton>
           <GhButton variant="ghost" onClick={() => filtered && exportToPDF("Entreprises", filtered, exportCols)}>⎙ PDF</GhButton>
-          <CsvImportDialog
+          {isProgramTeam && <CsvImportDialog
             tableName="startups"
             label="des entreprises"
             requiredColumns={[
@@ -52,8 +57,8 @@ export default function StartupsPage() {
               { key: "description", label: "Description" },
             ]}
             onSuccess={() => qc.invalidateQueries({ queryKey: ["startups"] })}
-          />
-          <CreateStartupDialog><GhButton>+ Ajouter</GhButton></CreateStartupDialog>
+          />}
+          {canAdd && <CreateStartupDialog><GhButton>+ Ajouter</GhButton></CreateStartupDialog>}
         </>} />
       <GhCard title="Toutes les entreprises" badge={String(filtered?.length ?? 0)} noPadding>
         <div className="overflow-x-auto">

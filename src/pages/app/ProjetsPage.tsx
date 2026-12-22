@@ -12,6 +12,7 @@ import { useProjects } from "@/hooks/useProjects";
 import { exportToCSV } from "@/lib/exportUtils";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useAuth } from "@/hooks/useAuth";
 
 const statusColor: Record<string, "green" | "blue" | "amber" | "gray"> = {
   active: "green", draft: "gray", paused: "amber", completed: "blue", cancelled: "gray",
@@ -28,6 +29,10 @@ const validationLabel: Record<string, string> = {
 const inputCls = "flex h-10 w-full rounded-lg border border-input bg-surface-2 px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent transition-colors";
 
 export default function ProjetsPage() {
+  const { isAdmin, roles } = useAuth();
+  const isProgramTeam = isAdmin || roles.includes("coordinator");
+  const canCreate = isProgramTeam || roles.includes("project_manager");
+  const canSeeApplications = canCreate;
   const { data: projects, isLoading } = useProjects();
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -72,7 +77,7 @@ export default function ProjetsPage() {
             <GhButton variant="ghost" onClick={() => projects && exportToCSV(projects, "projets", [
               { key: "name", label: "Nom" }, { key: "code", label: "Code" }, { key: "status", label: "Statut" }, { key: "progress", label: "Progression" },
             ])}>⤓ CSV</GhButton>
-            <GhButton onClick={() => navigate("/app/projets/nouveau")}>+ Nouveau projet</GhButton>
+            {canCreate && <GhButton onClick={() => navigate("/app/projets/nouveau")}>+ Nouveau projet</GhButton>}
           </>
         }
       />
@@ -122,17 +127,17 @@ export default function ProjetsPage() {
                             Continuer ✏️
                           </GhButton>
                         )}
-                        {vs === "pending_review" && (
+                        {isProgramTeam && vs === "pending_review" && (
                           <GhButton size="sm" variant="accent" onClick={(e) => { e.stopPropagation(); validateProject.mutate(p.id); }}>
                             Valider
                           </GhButton>
                         )}
-                        {vs === "validated" && !appOpen && (
+                        {isProgramTeam && vs === "validated" && !appOpen && (
                           <GhButton size="sm" onClick={(e) => { e.stopPropagation(); setOpenAppDialog(p.id); }}>
                             Ouvrir candidatures
                           </GhButton>
                         )}
-                        {appOpen && (
+                        {canSeeApplications && appOpen && (
                           <GhButton size="sm" variant="ghost" onClick={(e) => { e.stopPropagation(); navigate(`/app/candidatures?project=${p.id}`); }}>
                             Voir candidatures
                           </GhButton>
