@@ -100,7 +100,7 @@ function FormulaireComplementaire({ round, onSave }: { round: RoundRow; onSave: 
       <Dialog open={ouvert} onOpenChange={setOuvert}>
         <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto">
           <DialogHeader><DialogTitle>Formulaire complémentaire — {round.name}</DialogTitle></DialogHeader>
-          <FunnelSchemaEditor schema={brouillon} onChange={setBrouillon} />
+          <FunnelSchemaEditor schema={brouillon} onChange={setBrouillon} sansFiche />
           <details className="mt-3"><summary className="cursor-pointer text-[12px] font-semibold">Aperçu côté candidat</summary>
             <div className="max-w-2xl mt-2"><FunnelFormRenderer schema={brouillon} answers={apercu} onChange={(id, v) => setApercu(a => ({ ...a, [id]: v }))} /></div>
           </details>

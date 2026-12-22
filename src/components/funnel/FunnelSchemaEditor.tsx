@@ -51,7 +51,7 @@ function ConditionEditor({ condition, precedentes, onChange }: { condition?: Fie
   );
 }
 
-export default function FunnelSchemaEditor({ schema, onChange }: { schema: FunnelSchema; onChange: (s: FunnelSchema) => void }) {
+export default function FunnelSchemaEditor({ schema, onChange, sansFiche = false }: { schema: FunnelSchema; onChange: (s: FunnelSchema) => void; /** Formulaire complémentaire : pas de lien avec la fiche candidature */ sansFiche?: boolean }) {
   const [sel, setSel] = useState<{ s: string; f?: string } | null>(schema.sections[0] ? { s: schema.sections[0].id } : null);
   const sections = schema.sections;
   const setSections = (next: FunnelSection[]) => onChange({ sections: next });
@@ -129,12 +129,12 @@ export default function FunnelSchemaEditor({ schema, onChange }: { schema: Funne
               <div><label className="text-[11px]">Longueur maximale (caractères)</label><input type="number" min={0} className={input} value={field.max_length ?? ""} onChange={e => updField(section.id, field.id, { max_length: Number(e.target.value) > 0 ? Number(e.target.value) : undefined })} /></div>
             )}
             <label className="flex items-center gap-2 text-[12px]"><input type="checkbox" checked={field.required} onChange={e => updField(section.id, field.id, { required: e.target.checked })} />Réponse obligatoire</label>
-            <div><label className="text-[11px]">Renseigne la fiche candidature</label>
+            {!sansFiche && <div><label className="text-[11px]">Renseigne la fiche candidature</label>
               <select className={input} value={field.maps_to ?? ""} onChange={e => updField(section.id, field.id, { maps_to: (e.target.value || undefined) as CoreKey | undefined })}>
                 <option value="">— Non (réponse conservée dans le dossier)</option>
                 {CORE_FIELDS.map(c => <option key={c.key} value={c.key} disabled={dejaRelies.has(c.key)}>{c.label}{c.required ? " (indispensable)" : ""}</option>)}
               </select>
-            </div>
+            </div>}
             <ConditionEditor condition={field.condition} precedentes={avant(field.id)} onChange={c => updField(section.id, field.id, { condition: c })} />
           </>
         ) : section ? (

@@ -5,6 +5,7 @@ import GhCard from "@/components/shared/GhCard";
 import GhButton from "@/components/shared/GhButton";
 import { stageLabel } from "@/lib/statusLabels";
 import { reponsesLisibles } from "@/lib/funnel";
+import { ValeurReponse } from "@/components/funnel/FichierCandidature";
 
 /**
  * Candidatures déposées via le formulaire public (/postuler), en attente de traitement.
@@ -68,7 +69,7 @@ export default function PublicApplicationsInbox() {
                 return rep.length > 0 && (
                   <details className="mt-1 text-xs max-w-2xl">
                     <summary className="cursor-pointer text-muted-foreground">Voir les {rep.length} réponses du formulaire</summary>
-                    <dl className="mt-1 space-y-1">{rep.map((r, i) => <div key={i}><dt className="font-medium text-foreground">{r.label}</dt><dd className="text-muted-foreground whitespace-pre-line break-words">{r.value}</dd></div>)}</dl>
+                    <dl className="mt-1 space-y-1">{rep.map((r, i) => <div key={i}><dt className="font-medium text-foreground">{r.label}</dt><dd className="text-muted-foreground whitespace-pre-line break-words"><ValeurReponse value={r.value} /></dd></div>)}</dl>
                   </details>
                 );
               })()}

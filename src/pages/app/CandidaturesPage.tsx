@@ -21,6 +21,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { questionsManquantes, reponsesLisibles, type EvaluationQuestion, type FunnelSchema } from "@/lib/funnel";
 import ApplicationInterviewsPanel, { ComplementsCandidat } from "@/components/applications/ApplicationInterviewsPanel";
 import FunnelRoundsPanel from "@/components/funnel/FunnelRoundsPanel";
+import { ValeurReponse } from "@/components/funnel/FichierCandidature";
 import { useAuth } from "@/hooks/useAuth";
 import { useAssignableUsers } from "@/hooks/useAssignableUsers";
 import { Inbox, Search, Mic, BarChart3 as BarChartIcon, CheckCircle2, XCircle, type LucideIcon } from "lucide-react";
@@ -188,7 +189,7 @@ function EvaluationDialog({ application, rounds }: { application: any; rounds: a
                 <div key={i} className="text-[12px]">
                   {(i === 0 || reponses[i - 1].section !== r.section) && <div className="text-[10px] uppercase tracking-wide text-muted-foreground mt-2">{r.section}</div>}
                   <div className="font-medium text-foreground">{r.label}</div>
-                  <div className="text-muted-foreground whitespace-pre-line break-words">{/^https?:\/\//.test(r.value) ? <a href={r.value} target="_blank" rel="noreferrer noopener" className="text-primary underline">{r.value}</a> : r.value}</div>
+                  <div className="text-muted-foreground whitespace-pre-line break-words"><ValeurReponse value={r.value} /></div>
                 </div>
               ))}
             </div>

@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAssignableUsers } from "@/hooks/useAssignableUsers";
 import { downloadICS } from "@/lib/icsExport";
 import { reponsesLisibles, type FunnelSchema } from "@/lib/funnel";
+import { ValeurReponse } from "@/components/funnel/FichierCandidature";
 
 const db = supabase as any;
 const input = "bg-background border border-border rounded-lg px-2.5 py-1.5 text-[12px] text-foreground";
@@ -35,7 +36,7 @@ export function ComplementsCandidat({ applicationId, rounds }: { applicationId: 
             <div className="mt-2 space-y-1.5">
               {rep.map((x, i) => (
                 <div key={i} className="text-[12px]"><div className="font-medium">{x.label}</div>
-                  <div className="text-muted-foreground whitespace-pre-line break-words">{/^https?:\/\//.test(x.value) ? <a className="text-primary underline" href={x.value} target="_blank" rel="noreferrer noopener">{x.value}</a> : x.value}</div></div>
+                  <div className="text-muted-foreground whitespace-pre-line break-words"><ValeurReponse value={x.value} /></div></div>
               ))}
             </div>
           </details>

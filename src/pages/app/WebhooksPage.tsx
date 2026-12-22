@@ -12,14 +12,21 @@ import { useAuth } from "@/hooks/useAuth";
 import { toast } from "@/hooks/use-toast";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
+// Noms identiques aux événements réellement émis par la base (table domain_events)
 const eventTypes = [
-  { value: "application_submitted", label: "Candidature soumise" },
-  { value: "application_status_changed", label: "Statut candidature modifié" },
-  { value: "session_completed", label: "Session de coaching terminée" },
-  { value: "startup_created", label: "Entreprise créée" },
-  { value: "event_created", label: "Événement créé" },
-  { value: "milestone_completed", label: "Jalon atteint" },
-  { value: "data_collection_submitted", label: "Données collectées soumises" },
+  { value: "application.submitted", label: "Candidature déposée (funnel)" },
+  { value: "application.status_changed", label: "Statut de candidature modifié" },
+  { value: "application.round_changed", label: "Candidature passée au tour suivant" },
+  { value: "interview.scheduled", label: "Entretien planifié ou déplacé" },
+  { value: "interview.cancelled", label: "Entretien annulé" },
+  { value: "project.created", label: "Projet créé" },
+  { value: "milestone.completed", label: "Jalon atteint" },
+  { value: "grant.created", label: "Subvention créée" },
+  { value: "grant.disbursed", label: "Tranche de subvention reçue" },
+  { value: "invoice.paid", label: "Facture payée" },
+  { value: "payroll.validated", label: "Paie validée" },
+  { value: "alumni.created", label: "Alumni ajouté" },
+  { value: "*", label: "Tous les événements" },
 ];
 
 function useWebhooks() {
@@ -39,7 +46,7 @@ function CreateWebhookDialog() {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [url, setUrl] = useState("");
-  const [eventType, setEventType] = useState("application_submitted");
+  const [eventType, setEventType] = useState("application.submitted");
 
   const create = useMutation({
     mutationFn: async () => {

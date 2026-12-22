@@ -5,6 +5,7 @@ import FunnelFormRenderer from "@/components/funnel/FunnelFormRenderer";
 import { cleanAnswers, validateAnswers, type Answers, type FunnelSchema } from "@/lib/funnel";
 
 interface Portail {
+  upload_key: string;
   startup_name: string; full_name: string; submitted_at: string; funnel_title: string | null; project_name: string | null;
   stage: "received" | "in_review" | "accepted" | "rejected";
   rounds: { name: string; round_number: number }[];
@@ -90,7 +91,7 @@ export default function CandidatePortalPage() {
     {p.extra_form ? (
       <form onSubmit={envoyer} noValidate className="space-y-4 border-t border-border pt-4">
         <div><h2 className="text-[15px] font-semibold">Complément demandé</h2><p className="text-[12px] text-muted-foreground">Pour l'étape « {p.current_round?.name} », l'équipe vous demande les informations suivantes. Un seul envoi possible.</p></div>
-        <FunnelFormRenderer schema={p.extra_form} answers={answers} errors={errors} onChange={(id, v) => setAnswers(a => ({ ...a, [id]: v }))} />
+        <FunnelFormRenderer schema={p.extra_form} answers={answers} errors={errors} onChange={(id, v) => setAnswers(a => ({ ...a, [id]: v }))} uploadPrefix={`portail/${p.upload_key}`} />
         {message && <p className="text-[12.5px] text-destructive" role="alert">{message}</p>}
         <button type="submit" disabled={envoi} className="w-full bg-primary text-primary-foreground rounded-lg py-2.5 text-[13px] font-semibold disabled:opacity-60">{envoi ? "Envoi…" : "Envoyer mes réponses"}</button>
       </form>

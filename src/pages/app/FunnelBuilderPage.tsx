@@ -24,7 +24,25 @@ const STATUT: Record<string, { label: string; cls: string }> = {
 const lien = (slug: string) => `${window.location.origin}${import.meta.env.BASE_URL?.replace(/\/$/, "") ?? ""}/postuler/${slug}`;
 const versLocal = (d: string | null) => d ? new Date(d).toISOString().slice(0, 16) : "";
 
-function Statistiques({ funnelId }: { funnelId: string }) {
+function LienCampagne({ slug }: { slug: string }) {
+  const [src, setSrc] = useState("facebook");
+  const [camp, setCamp] = useState("");
+  const url = `${lien(slug)}?utm_source=${encodeURIComponent(src.trim().toLowerCase() || "direct")}${camp.trim() ? `&utm_campaign=${encodeURIComponent(camp.trim())}` : ""}`;
+  return (
+    <div className="rounded-lg border border-border p-2.5 space-y-1.5">
+      <div className="text-[12px] font-semibold">Lien de diffusion par canal</div>
+      <div className="flex flex-wrap gap-2 items-center">
+        <input className={`${input} w-40`} value={src} onChange={e => setSrc(e.target.value)} placeholder="Canal (facebook, linkedin, radio…)" aria-label="Canal de diffusion" />
+        <input className={`${input} w-48`} value={camp} onChange={e => setCamp(e.target.value)} placeholder="Campagne (facultatif)" aria-label="Campagne" />
+        <code className="text-[11px] text-muted-foreground break-all flex-1">{url}</code>
+        <GhButton size="sm" variant="secondary" onClick={() => { navigator.clipboard?.writeText(url); toast.success("Lien copié"); }}><Copy size={12} className="mr-1" />Copier</GhButton>
+      </div>
+      <p className="text-[11px] text-muted-foreground">Diffusez un lien différent par canal pour savoir d'où viennent vos candidats (sans lien de canal, le site d'origine est utilisé quand il est connu).</p>
+    </div>
+  );
+}
+
+function Statistiques({ funnelId, slug }: { funnelId: string; slug: string }) {
   const { data: s } = useFunnelStats(funnelId);
   if (!s) return <p className="text-sm text-muted-foreground">Chargement…</p>;
   const etapes: { label: string; n: number }[] = [
@@ -51,6 +69,19 @@ function Statistiques({ funnelId }: { funnelId: string }) {
         Abandon en cours de saisie : {s.starts > 0 ? `${100 - taux(s.starts, s.submitted)} %` : "—"} · en attente de reprise : {s.pending} · refusées : {s.rejected}.
         Les pourcentages comparent chaque étape à la précédente. Les étapes de tour comptent les candidatures actuellement dans ce tour.
       </p>
+      {(s.sources ?? []).length > 0 && (
+        <div>
+          <div className="text-[12px] font-semibold mb-1">Par provenance</div>
+          <table className="w-full text-[12px]">
+            <thead className="text-muted-foreground"><tr><th className="text-left py-1">Canal</th><th className="text-right">Visites</th><th className="text-right">Soumises</th><th className="text-right">Conversion</th><th className="text-right">Reprises</th><th className="text-right">Retenues</th></tr></thead>
+            <tbody>{(s.sources ?? []).map(x => (
+              <tr key={x.source} className="border-t border-border/50"><td className="py-1">{x.source}</td><td className="text-right">{x.views}</td><td className="text-right">{x.submitted}</td>
+                <td className="text-right">{x.views ? `${taux(x.views, x.submitted)} %` : "—"}</td><td className="text-right">{x.converted}</td><td className="text-right">{x.accepted}</td></tr>
+            ))}</tbody>
+          </table>
+        </div>
+      )}
+      <LienCampagne slug={slug} />
     </div>
   );
 }
@@ -257,7 +288,7 @@ export default function FunnelBuilderPage() {
 
               <TabsContent value="tours" className="mt-3"><FunnelRoundsPanel projectId={draft.project_id} /></TabsContent>
               <TabsContent value="emails" className="mt-3"><Emails funnel={draft} onChange={maj} /></TabsContent>
-              <TabsContent value="stats" className="mt-3"><GhCard title="Funnel de sélection"><Statistiques funnelId={draft.id} /></GhCard></TabsContent>
+              <TabsContent value="stats" className="mt-3"><GhCard title="Funnel de sélection"><Statistiques funnelId={draft.id} slug={draft.slug} /></GhCard></TabsContent>
             </Tabs>
           </div>
         ) : <GhCard title="Funnel"><p className="text-sm text-muted-foreground">Sélectionnez ou créez un funnel.</p></GhCard>}

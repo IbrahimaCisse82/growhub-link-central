@@ -25,6 +25,7 @@ export interface ApplicationFunnel {
 export interface FunnelStats {
   views: number; starts: number; submitted: number; pending: number; converted: number; accepted: number; rejected: number;
   rounds: { id: string; round_number: number; name: string; count: number; evaluations: number }[];
+  sources?: { source: string; views: number; submitted: number; converted: number; accepted: number }[];
 }
 export interface ApplicationEmailJob { id: string; kind: string; recipient_email: string; subject: string; body: string; status: string; created_at: string; sent_at: string | null; error: string | null }
 

@@ -1,10 +1,13 @@
 import { visibleFields, type Answers, type FunnelSchema } from "@/lib/funnel";
+import { DepotFichier } from "./FichierCandidature";
 
 const input = "w-full bg-background border border-border rounded-lg px-3 py-2 text-[13px] text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30";
 
 /** Affiche un formulaire de funnel : sections et questions visibles selon la logique conditionnelle. */
-export default function FunnelFormRenderer({ schema, answers, onChange, errors = {}, disabled = false }: {
+export default function FunnelFormRenderer({ schema, answers, onChange, errors = {}, disabled = false, uploadPrefix }: {
   schema: FunnelSchema; answers: Answers; onChange: (id: string, v: Answers[string]) => void; errors?: Record<string, string>; disabled?: boolean;
+  /** Dossier de dépôt des fichiers (« funnel/<id> » ou « portail/<clé> ») ; absent = aperçu, sans dépôt */
+  uploadPrefix?: string;
 }) {
   const visibles = new Set(visibleFields(schema, answers).map(f => f.id));
   return (
@@ -64,6 +67,9 @@ export default function FunnelFormRenderer({ schema, answers, onChange, errors =
                       {(f.options ?? []).map(o => <option key={o} value={o}>{o}</option>)}
                     </select>
                   );
+                  break;
+                case "file_upload":
+                  champ = <DepotFichier id={idc} value={v} prefixe={uploadPrefix} disabled={disabled} onChange={x => onChange(f.id, x)} />;
                   break;
                 case "checkbox":
                   return (
