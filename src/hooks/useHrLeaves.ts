@@ -178,6 +178,18 @@ export interface HrContract {
   document_url?: string | null;
   notes?: string | null;
   renewal_of?: string | null;
+  /** Données du document (modèles G-SenPaie) */
+  periode_essai_mois?: number | null;
+  lieu_travail?: string | null;
+  motif?: string | null;
+  diplome?: string | null;
+  mission?: string | null;
+  teletravail?: boolean | null;
+  horaires?: string | null;
+  lieu_signature?: string | null;
+  remuneration?: number | null;
+  clauses_particulieres?: string | null;
+  genere_le?: string | null;
 }
 
 export interface HrContractAlert {

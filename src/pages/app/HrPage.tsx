@@ -19,9 +19,15 @@ import {
   exportLivreDePaieAnnuelXlsx,
   exportRegistrePersonnelPdf,
 } from "@/lib/hrAdvancedExports";
-import { Plus, FileText, Users, DollarSign, TrendingUp, Trash2, Pencil, Eye, Download, Search, Settings, Building2, BookOpen, BarChart3, Printer, ShieldCheck, CalendarClock, Lock, Calculator, FileDown, AlertTriangle, CheckCircle2, History, CalendarDays, FileSignature, Receipt, BookText, Banknote } from "lucide-react";
+import { Plus, FileText, Users, DollarSign, TrendingUp, Trash2, Pencil, Eye, Download, Search, Settings, Building2, BookOpen, BarChart3, Printer, ShieldCheck, CalendarClock, Lock, Calculator, FileDown, AlertTriangle, CheckCircle2, History, CalendarDays, FileSignature, Receipt, BookText, Banknote, LogOut, HandCoins } from "lucide-react";
 import HrLeavesPanel from "@/components/hr/HrLeavesPanel";
 import HrContractsPanel from "@/components/hr/HrContractsPanel";
+import HrExitsPanel from "@/components/hr/HrExitsPanel";
+import HrAdvancesPanel from "@/components/hr/HrAdvancesPanel";
+import HrSimulatorPanel from "@/components/hr/HrSimulatorPanel";
+import HrDadsPanel from "@/components/hr/HrDadsPanel";
+import { useHrAdvances } from "@/hooks/useHrLegal";
+import { retenueAvancesDuMois } from "@/lib/hrLegal";
 import HrAgreementsPanel from "@/components/hr/HrAgreementsPanel";
 import HrAuditPanel from "@/components/hr/HrAuditPanel";
 import HrSelfServicePanel from "@/components/hr/HrSelfServicePanel";
@@ -448,6 +454,15 @@ function EmployeeFormDialog({ emp, onSave, onClose, existingMats, conventions, u
               <div><Label className="text-[11px]">Téléphone</Label><Input value={form.telephone || ""} onChange={e => set("telephone", e.target.value)} /></div>
               <div><Label className="text-[11px]">Email</Label><Input value={form.email || ""} onChange={e => set("email", e.target.value)} /></div>
             </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div><Label className="text-[11px]">Nationalité</Label><Input value={form.nationalite || ""} onChange={e => set("nationalite", e.target.value)} /></div>
+              <div><Label className="text-[11px]">Adresse</Label><Input value={form.adresse || ""} onChange={e => set("adresse", e.target.value)} /></div>
+            </div>
+            <div className="grid grid-cols-3 gap-3">
+              <div><Label className="text-[11px]">N° carte d'identité (contrats)</Label><Input value={form.numero_cni || ""} onChange={e => set("numero_cni", e.target.value)} /></div>
+              <div><Label className="text-[11px]">Fils/fille de (père)</Label><Input value={form.filiation_pere || ""} onChange={e => set("filiation_pere", e.target.value)} /></div>
+              <div><Label className="text-[11px]">et de (mère)</Label><Input value={form.filiation_mere || ""} onChange={e => set("filiation_mere", e.target.value)} /></div>
+            </div>
             <div>
               <Label className="text-[11px]">Compte utilisateur lié</Label>
               <Select value={form.user_id || "none"} onValueChange={v => set("user_id", v === "none" ? null : v)} disabled={locked}>
@@ -541,6 +556,11 @@ function EmployeeFormDialog({ emp, onSave, onClose, existingMats, conventions, u
             {form.categorie && availableCats.find(c => c.code === form.categorie) && Number(form.salaire_base) < (availableCats.find(c => c.code === form.categorie)?.salaireMinima || 0) && (
               <div className="text-xs text-destructive">⚠ Inférieur au salaire minima de la catégorie ({fmtXOF(availableCats.find(c => c.code === form.categorie)!.salaireMinima)} F)</div>
             )}
+            <div className="grid grid-cols-2 gap-3">
+              <div><Label className="text-[11px]">Reprise du solde de congés : date</Label><Input type="date" value={form.conges_reprise_date || ""} onChange={e => set("conges_reprise_date", e.target.value || null)} /></div>
+              <div><Label className="text-[11px]">Jours dus à cette date</Label><Input type="number" min={0} step={0.5} value={form.conges_reprise_jours ?? ""} onChange={e => set("conges_reprise_jours", e.target.value === "" ? null : Math.max(0, +e.target.value))} /></div>
+            </div>
+            <p className="text-[11px] text-muted-foreground -mt-1">À la mise en service : le solde légal repart de ces jours, puis 2 jours ouvrables par mois.</p>
           </TabsContent>
 
           <TabsContent value="avances" className="space-y-3 mt-3">
@@ -1042,10 +1062,13 @@ export default function HrPage() {
   // RG-RH-05 : un run validé ou clôturé fige les variables de paie
   const isPeriodClosed = currentRun?.status === "closed" || currentRun?.status === "validated";
 
+  const hrAdvances = useHrAdvances(canManageHr);
   const allPaies = useMemo(() => employees.map(e => {
-    const empWithVariables = applyPayrollVariable(e, variablesByEmployee.get(e.id!));
+    const avecVariables = applyPayrollVariable(e, variablesByEmployee.get(e.id!));
+    // Échéance d'avance ou de prêt du mois, retenue sur le net (module Avances & prêts)
+    const empWithVariables = { ...avecVariables, retenue_echeances: retenueAvancesDuMois(hrAdvances.advances, e.id!, payrollMonth, payrollYear) };
     return { ...empWithVariables, paie: calculerPaie(empWithVariables, params, new Date(payrollYear, payrollMonth + 1, 0)) };
-  }), [employees, params, payrollMonth, payrollYear, variablesByEmployee]);
+  }), [employees, params, payrollMonth, payrollYear, variablesByEmployee, hrAdvances.advances]);
   const filtered = allPaies.filter(e =>
     `${e.prenom} ${e.nom} ${e.matricule} ${e.fonction}`.toLowerCase().includes(search.toLowerCase())
   );
@@ -1138,7 +1161,8 @@ export default function HrPage() {
       total_masse: totaux.masse,
       nb_employes: employees.length,
     });
-    toast.success(`${MOIS[payrollMonth]} ${payrollYear} clôturé avec bulletins figés`);
+    const echeances = await hrAdvances.solderMois.mutateAsync({ mois: payrollMonth, annee: payrollYear });
+    toast.success(`${MOIS[payrollMonth]} ${payrollYear} clôturé : ${allPaies.length} bulletin(s) figé(s)${echeances ? `, ${echeances} échéance(s) d'avance soldée(s)` : ""}`);
   };
 
   const handleCalculatePayroll = async () => {
@@ -1271,6 +1295,9 @@ export default function HrPage() {
           {canManageHr && <TabsTrigger value="variables" className="gap-1"><CalendarClock size={13} /> Variables</TabsTrigger>}
           <TabsTrigger value="conges" className="gap-1"><CalendarDays size={13} /> Congés</TabsTrigger>
           <TabsTrigger value="contrats" className="gap-1"><FileSignature size={13} /> Contrats</TabsTrigger>
+          {canManageHr && <TabsTrigger value="sorties" className="gap-1"><LogOut size={13} /> Sorties & STC</TabsTrigger>}
+          {canManageHr && <TabsTrigger value="avances-prets" className="gap-1"><HandCoins size={13} /> Avances & prêts</TabsTrigger>}
+          {canManageHr && <TabsTrigger value="simulateur" className="gap-1"><Calculator size={13} /> Simulateur</TabsTrigger>}
           <TabsTrigger value="notes-frais" className="gap-1"><Receipt size={13} /> Notes de frais</TabsTrigger>
           {canManageHr && <TabsTrigger value="declarations" className="gap-1"><ShieldCheck size={13} /> Déclarations</TabsTrigger>}
           {!canManageHr && <TabsTrigger value="mes-bulletins" className="gap-1"><FileText size={13} /> Mes bulletins</TabsTrigger>}
@@ -1574,6 +1601,23 @@ export default function HrPage() {
         {canManageHr && (
           <TabsContent value="declarations" className="mt-4">
             <HrDeclarationsPanel />
+            <div className="mt-4"><HrDadsPanel runs={payrollRuns.runs as any[]} employees={employees} /></div>
+          </TabsContent>
+        )}
+
+        {canManageHr && (
+          <TabsContent value="sorties" className="mt-4">
+            <HrExitsPanel employees={employees} params={params} canManage={canManageHr} />
+          </TabsContent>
+        )}
+        {canManageHr && (
+          <TabsContent value="avances-prets" className="mt-4">
+            <HrAdvancesPanel employees={employees} canManage={canManageHr} mois={payrollMonth} annee={payrollYear} />
+          </TabsContent>
+        )}
+        {canManageHr && (
+          <TabsContent value="simulateur" className="mt-4">
+            <HrSimulatorPanel params={params} />
           </TabsContent>
         )}
 
