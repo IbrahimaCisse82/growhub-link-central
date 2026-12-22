@@ -239,7 +239,7 @@ export { TITRES_ATTESTATION, type TypeAttestation };
 export function entrepriseDoc(org: OrgPourContrat | null | undefined): EntrepriseDoc {
   const o = org ?? {};
   const adresse = [o.address, o.city].filter(Boolean).join(", ");
-  return { nom: o.company_name || "", adresse, telephone: o.phone || undefined, ninea: o.ninea || undefined, lieu: adresse || o.signatory_city || "Dakar" };
+  return { nom: o.company_name || "", adresse, telephone: o.phone || undefined, ninea: o.ninea || undefined, lieu: o.signatory_city || o.city || adresse || "Dakar" };
 }
 
 export function salarieDoc(emp: HrEmployee, dateSortie?: string | null): SalarieDoc {
