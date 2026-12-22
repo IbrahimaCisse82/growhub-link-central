@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { DEFAULT_PAYROLL_PARAMS, type HrEmployee } from "@/lib/payroll";
 import { attestationGrowHub, calculerSoldeToutCompte, montantsDepuisResultat, montantsDepuisSortie, soldeToutCompteGrowHub } from "@/lib/hrLegal";
+import { attestationHtml, certificatHtml } from "@/lib/senpaie/documentsRH";
 
 // Données des exemples fournis (docs/modeles-documents-rh) : Awa DIOP, DEMO-001, Comptable depuis le 01/03/2018.
 const awa: HrEmployee = {
@@ -64,5 +65,26 @@ describe("Solde de tout compte (exemple Exemple_solde_de_tout_compte.pdf)", () =
     const stocke = { montants: { anciennete: 8, salaire_reference: 374000, salaire_prorata: 187000, preavis_mois: 1, ind_preavis: 374000, ind_conges: 810333, jours_conges: 52,
       ind_licenciement: 804100, brut_soumis: 1371333, ir: 244567, trimf: 3667, ipres: 76795, ipm: 0 }, net_a_payer: 1850405, jours_dernier_mois: 15, jours_conges_restants: 52 };
     expect(montantsDepuisSortie(stocke)).toEqual(m);
+  });
+});
+
+describe("Documents RH — ajouts GrowHub (signataire, naissance inconnue, certificat)", () => {
+  const ent = { nom: "GROWHUB SARL", adresse: "Ngor, Dakar", lieu: "Dakar", signataire: "Ibrahima CISSÉ", qualite: "Directeur Général" };
+  const sal = { prenom: "Lamine", nom: "Diatta", matricule: "GH-003", fonction: "Animateur terrain", contrat: "CDD", dateEntree: "2026-03-15", dateSortie: "2027-01-31" };
+  const brut = (h: string) => h.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+  it("le signataire nommé remplace « responsable » et signe le document", () => {
+    const t = brut(attestationHtml("presence", sal, ent, "2026-12-22"));
+    expect(t).toContain("Je soussigné(e), Ibrahima CISSÉ , Directeur Général de la société GROWHUB SARL , atteste");
+    expect(t).toContain("Signature & cachet Ibrahima CISSÉ Directeur Général");
+    expect(t).not.toContain("responsable de la société");
+  });
+  it("sans date de naissance, la mention « né(e) le — à — » est omise", () => {
+    expect(brut(attestationHtml("travail", sal, ent, "2026-12-22"))).not.toMatch(/né\(e\) le/);
+    expect(brut(attestationHtml("travail", { ...sal, dateNaissance: "1990-04-12" }, ent, "2026-12-22"))).toContain("né(e) le 12/04/1990, est");
+  });
+  it("certificat de travail : passé, dates d'entrée et de sortie", () => {
+    const t = brut(certificatHtml(sal, ent, "2026-12-22"));
+    expect(t).toContain("CERTIFICAT DE TRAVAIL");
+    expect(t).toContain("certifie que Lamine Diatta , a été employé(e) au sein de notre entreprise du 15/03/2026 au 31/01/2027 en qualité de Animateur terrain .");
   });
 });
