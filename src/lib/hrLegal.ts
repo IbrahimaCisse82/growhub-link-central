@@ -285,7 +285,7 @@ export function montantsDepuisSortie(x: { montants: Record<string, number>; net_
     anciennete: m.anciennete ?? 0, salaireReference: m.salaire_reference ?? 0,
     salaireProrata: m.salaire_prorata ?? 0, joursDernierMois: Number(x.jours_dernier_mois) || 0,
     preavisMois: m.preavis_mois ?? 0, indPreavis: m.ind_preavis ?? 0,
-    joursConges: m.jours_conges ?? Number(x.jours_conges_restants) ?? 0, indConges: m.ind_conges ?? 0,
+    joursConges: m.jours_conges ?? (Number(x.jours_conges_restants) || 0), indConges: m.ind_conges ?? 0,
     brutSoumis: m.brut_soumis ?? 0, ir: m.ir ?? 0, trimf: m.trimf ?? 0, ipres: m.ipres ?? 0, ipm: m.ipm ?? 0,
     indLicenciement: m.ind_licenciement ?? 0, netAPayer: Number(x.net_a_payer) || 0,
   };
