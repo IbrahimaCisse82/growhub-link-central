@@ -206,16 +206,16 @@ UPDATE public.applications a SET public_application_id = pa.id
 -- Ne renvoie que ce qui concerne le candidat : étape, tour, formulaire à compléter, entretien. Jamais de note ni d'évaluation.
 CREATE OR REPLACE FUNCTION public.get_candidate_portal(_token uuid)
 RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
-DECLARE pa public.public_applications%ROWTYPE; a public.applications%ROWTYPE; f record; r record; i record; deja boolean; tours jsonb;
+DECLARE pa public.public_applications%ROWTYPE; a public.applications%ROWTYPE; f record; r public.application_rounds%ROWTYPE; i public.application_interviews%ROWTYPE; deja boolean; tours jsonb;
 BEGIN
   SELECT * INTO pa FROM public.public_applications WHERE access_token = _token;
   IF NOT FOUND THEN RETURN NULL; END IF;
   SELECT f2.title, p.name AS project_name INTO f FROM public.application_funnels f2 JOIN public.projects p ON p.id = f2.project_id WHERE f2.id = pa.funnel_id;
   SELECT * INTO a FROM public.applications WHERE public_application_id = pa.id ORDER BY created_at DESC LIMIT 1;
   IF a.id IS NOT NULL THEN
-    SELECT id, name, round_number, round_type, extra_form INTO r FROM public.application_rounds WHERE id = a.current_round_id;
+    SELECT * INTO r FROM public.application_rounds WHERE id = a.current_round_id;
     SELECT EXISTS (SELECT 1 FROM public.application_round_submissions WHERE application_id = a.id AND round_id = a.current_round_id) INTO deja;
-    SELECT scheduled_at, duration_minutes, location, meeting_url INTO i FROM public.application_interviews
+    SELECT * INTO i FROM public.application_interviews
      WHERE application_id = a.id AND status = 'scheduled' AND scheduled_at > now() - interval '1 day' ORDER BY scheduled_at LIMIT 1;
     SELECT coalesce(jsonb_agg(jsonb_build_object('name', x.name, 'round_number', x.round_number) ORDER BY x.round_number), '[]'::jsonb) INTO tours
       FROM public.application_rounds x
