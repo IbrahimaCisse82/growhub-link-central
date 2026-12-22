@@ -81,6 +81,7 @@ describe("Conception du formulaire", () => {
     expect(rendreMessage("Bonjour {{nom}}, {{startup}} passe à « {{tour}} » ({{appel}})", { nom: "Awa", startup: "Sol", tour: "Comité", appel: "PAERID" })).toBe("Bonjour Awa, Sol passe à « Comité » (PAERID)");
     expect(taux(200, 50)).toBe(25);
     expect(taux(0, 5)).toBe(0);
+    expect(taux(1, 2)).toBe(100); // soumissions sans visite suivie : jamais 200 %
   });
 });
 
