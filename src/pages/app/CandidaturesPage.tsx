@@ -223,7 +223,10 @@ function RoundConfigDialog({ projectId }: { projectId?: string }) {
   const createRound = useMutation({
     mutationFn: async () => {
       // Get next round number
-      const { data: existing } = await supabase.from("application_rounds").select("round_number").eq("project_id", projectId ?? "").order("round_number", { ascending: false }).limit(1);
+      // Numéro suivant parmi les rounds du même projet (ou des rounds sans projet).
+      let q = supabase.from("application_rounds").select("round_number").order("round_number", { ascending: false }).limit(1);
+      q = projectId ? q.eq("project_id", projectId) : q.is("project_id", null);
+      const { data: existing } = await q;
       const nextNum = (existing?.[0]?.round_number ?? 0) + 1;
       const { error } = await supabase.from("application_rounds").insert({
         project_id: projectId ?? null,
