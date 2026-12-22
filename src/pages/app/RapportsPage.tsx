@@ -16,6 +16,7 @@ import { useEvents } from "@/hooks/useEvents";
 import { Triangle, Target, FolderKanban, TrendingUp, FileText, Download, Printer, Users, DollarSign, Briefcase, type LucideIcon } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, PieChart, Pie, Cell, LineChart, Line } from "recharts";
 import { useQuery } from "@tanstack/react-query";
+import { stageLabel } from "@/lib/statusLabels";
 import { supabase } from "@/integrations/supabase/client";
 
 const COLORS = ["hsl(165,100%,41%)", "hsl(199,90%,48%)", "hsl(37,91%,55%)", "hsl(258,73%,62%)", "hsl(348,90%,60%)"];
@@ -88,7 +89,7 @@ export default function RapportsPage() {
     if (!startups) return [];
     const stages = new Map<string, number>();
     startups.forEach(s => {
-      const stage = s.stage ?? "Non défini";
+      const stage = s.stage ? stageLabel(s.stage) : "Non défini";
       stages.set(stage, (stages.get(stage) ?? 0) + 1);
     });
     return Array.from(stages.entries()).map(([name, value]) => ({ name, value }));
