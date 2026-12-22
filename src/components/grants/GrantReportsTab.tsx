@@ -200,7 +200,7 @@ export default function GrantReportsTab({ grantId, budgetTotal }: { grantId: str
         </div>
       )}
 
-      <ReportFormDialog open={showForm} onOpenChange={setShowForm} grantId={grantId} editData={editReport} userId={user?.id} />
+      <ReportFormDialog open={showForm} onOpenChange={setShowForm} grantId={grantId} editData={editReport} userId={user?.id} canValidate={perms.canManageGrants} />
 
       <AlertDialog open={!!deleteReport} onOpenChange={(o) => { if (!o) setDeleteReport(null); }}>
         <AlertDialogContent className="bg-card border-border">
@@ -212,8 +212,8 @@ export default function GrantReportsTab({ grantId, budgetTotal }: { grantId: str
   );
 }
 
-function ReportFormDialog({ open, onOpenChange, grantId, editData, userId }: {
-  open: boolean; onOpenChange: (o: boolean) => void; grantId: string; editData: GrantReport | null; userId?: string;
+function ReportFormDialog({ open, onOpenChange, grantId, editData, userId, canValidate = false }: {
+  open: boolean; onOpenChange: (o: boolean) => void; grantId: string; editData: GrantReport | null; userId?: string; canValidate?: boolean;
 }) {
   const { cur, money } = useGrantCurrency();
   const qc = useQueryClient();
@@ -291,8 +291,8 @@ function ReportFormDialog({ open, onOpenChange, grantId, editData, userId }: {
             <div className="text-[11px] font-bold text-foreground mb-2 uppercase tracking-wider">Dépenses engagées</div>
             <div className="grid grid-cols-3 gap-3">
               <div className="space-y-2"><label className="text-sm font-medium text-foreground">Déclaré ({cur})</label><input type="number" value={amountDeclared} onChange={e => setAmountDeclared(e.target.value)} className={inputCls} /></div>
-              <div className="space-y-2"><label className="text-sm font-medium text-foreground">Validé ({cur})</label><input type="number" value={amountValidated} onChange={e => setAmountValidated(e.target.value)} className={inputCls} /></div>
-              <div className="space-y-2"><label className="text-sm font-medium text-foreground">Reçu ({cur})</label><input type="number" value={amountReceived} onChange={e => setAmountReceived(e.target.value)} className={inputCls} /></div>
+              <div className="space-y-2"><label className="text-sm font-medium text-foreground">Validé ({cur})</label><input type="number" value={amountValidated} onChange={e => setAmountValidated(e.target.value)} disabled={!canValidate} title={canValidate ? undefined : "Renseigné par l'équipe du programme lors de la validation"} className={inputCls + " disabled:opacity-60"} /></div>
+              <div className="space-y-2"><label className="text-sm font-medium text-foreground">Reçu ({cur})</label><input type="number" value={amountReceived} onChange={e => setAmountReceived(e.target.value)} disabled={!canValidate} title={canValidate ? undefined : "Renseigné par l'équipe du programme lors de la validation"} className={inputCls + " disabled:opacity-60"} /></div>
             </div>
           </div>
 
@@ -316,7 +316,8 @@ function ReportFormDialog({ open, onOpenChange, grantId, editData, userId }: {
 
           <div className="space-y-2"><label className="text-sm font-medium text-foreground">Statut</label>
             <select value={status} onChange={e => setStatus(e.target.value)} className={inputCls}>
-              <option value="draft">Brouillon</option><option value="submitted">Soumis</option><option value="validated">Validé</option><option value="rejected">Rejeté</option>
+              <option value="draft">Brouillon</option><option value="submitted">Soumis</option>
+              {canValidate && <><option value="validated">Validé</option><option value="rejected">Rejeté</option></>}
             </select></div>
           <div className="space-y-2"><label className="text-sm font-medium text-foreground">Notes</label><textarea value={notes} onChange={e => setNotes(e.target.value)} rows={2} className={inputCls + " h-auto"} /></div>
           <button type="submit" disabled={saveMutation.isPending} className="w-full h-10 rounded-lg bg-primary text-primary-foreground font-semibold text-sm hover:brightness-110 transition-all disabled:opacity-50">
