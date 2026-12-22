@@ -63,11 +63,12 @@ export function useHrAgreements() {
   return { agreements, isLoading, upsertAgreement, removeAgreement };
 }
 
-export function useHrSalaryCategories(agreement_id?: string) {
+/** Catégories d'une convention, ou de toutes les conventions avec { toutes: true }. */
+export function useHrSalaryCategories(agreement_id?: string, opts?: { toutes?: boolean }) {
   const qc = useQueryClient();
 
   const { data: categories = [], isLoading } = useQuery({
-    queryKey: ["hr_salary_categories", agreement_id],
+    queryKey: ["hr_salary_categories", agreement_id ?? (opts?.toutes ? "toutes" : undefined)],
     queryFn: async () => {
       let q = supabase.from("hr_salary_categories" as any).select("*").order("sort_order").order("code");
       if (agreement_id) q = q.eq("agreement_id", agreement_id);
@@ -75,7 +76,7 @@ export function useHrSalaryCategories(agreement_id?: string) {
       if (error) throw error;
       return (data ?? []) as unknown as HrSalaryCategory[];
     },
-    enabled: agreement_id !== undefined,
+    enabled: agreement_id !== undefined || !!opts?.toutes,
   });
 
   const upsertCategory = useMutation({
