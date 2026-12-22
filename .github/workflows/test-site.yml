@@ -33,7 +33,9 @@ jobs:
 
       - name: Build (base de test)
         env:
-          VITE_BASE_PATH: /${{ github.event.repository.name }}/
+          # Adresse de test dédiée (variable de dépôt TEST_SITE_DOMAIN, ex. test.growhub-managementsystem.online) :
+          # le site est alors servi à la racine ; sinon sous /<nom-du-dépôt>/ sur github.io.
+          VITE_BASE_PATH: ${{ vars.TEST_SITE_DOMAIN && '/' || format('/{0}/', github.event.repository.name) }}
           VITE_SUPABASE_URL: https://dutxuapdpdamffduukra.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_JFuiVc5aNs0sAbcIqFh_og_js_pizTG
           VITE_SUPABASE_PROJECT_ID: dutxuapdpdamffduukra
