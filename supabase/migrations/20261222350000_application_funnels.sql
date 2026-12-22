@@ -114,6 +114,14 @@ RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS
      AND public.is_round_evaluator(_user, _round)
 $$;
 
+-- Funnel publié et ouvert (utilisable par le formulaire anonyme, sans lire la table)
+CREATE OR REPLACE FUNCTION public.is_funnel_open(_funnel uuid)
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT EXISTS (SELECT 1 FROM public.application_funnels f WHERE f.id = _funnel AND f.status = 'published'
+                 AND (f.opens_at IS NULL OR f.opens_at <= now()) AND (f.closes_at IS NULL OR f.closes_at > now()))
+$$;
+GRANT EXECUTE ON FUNCTION public.is_funnel_open(uuid) TO anon, authenticated;
+
 REVOKE EXECUTE ON FUNCTION public.can_manage_funnel(uuid, uuid), public.is_round_evaluator(uuid, uuid), public.can_view_peer_evaluation(uuid, uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.can_manage_funnel(uuid, uuid), public.is_round_evaluator(uuid, uuid), public.can_view_peer_evaluation(uuid, uuid) TO authenticated;
 
@@ -157,7 +165,7 @@ DO $do$ BEGIN
   -- Événements : insertion anonyme sur un funnel publié ; lecture équipe
   IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='funnel_events' AND policyname='funnel_events_insert') THEN
     CREATE POLICY funnel_events_insert ON public.funnel_events FOR INSERT TO anon, authenticated
-      WITH CHECK (EXISTS (SELECT 1 FROM public.application_funnels f WHERE f.id = funnel_id AND f.status = 'published'));
+      WITH CHECK (public.is_funnel_open(funnel_id));
   END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='funnel_events' AND policyname='funnel_events_read') THEN
     CREATE POLICY funnel_events_read ON public.funnel_events FOR SELECT TO authenticated
@@ -367,3 +375,28 @@ BEGIN
 END $$;
 REVOKE EXECUTE ON FUNCTION public.funnel_stats(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.funnel_stats(uuid) TO authenticated;
+
+-- ═══ Dossier pour l'évaluateur : formulaire et thèse du funnel, seulement s'il peut évaluer la candidature ═══
+CREATE OR REPLACE FUNCTION public.get_application_funnel(_application uuid)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT jsonb_build_object('title', f.title, 'thesis', f.thesis, 'form_schema', f.form_schema)
+  FROM public.applications a JOIN public.application_funnels f ON f.id = a.funnel_id
+  WHERE a.id = _application AND public.can_evaluate_application(auth.uid(), _application)
+$$;
+REVOKE EXECUTE ON FUNCTION public.get_application_funnel(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.get_application_funnel(uuid) TO authenticated;
+
+-- Refus d'une candidature publique avant reprise : e-mail « non retenue » (si activé)
+CREATE OR REPLACE FUNCTION public.tg_public_application_rejected_message()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  IF NEW.status = 'rejected' AND OLD.status IS DISTINCT FROM 'rejected' THEN
+    PERFORM public.enqueue_funnel_message(NEW.funnel_id, 'rejected', NEW.email, NEW.full_name, NEW.startup_name, NULL, NULL, NEW.id);
+  END IF;
+  RETURN NEW;
+END $$;
+DO $do$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid='public.public_applications'::regclass AND tgname='trg_public_application_rejected_message') THEN
+    CREATE TRIGGER trg_public_application_rejected_message AFTER UPDATE OF status ON public.public_applications FOR EACH ROW EXECUTE FUNCTION public.tg_public_application_rejected_message();
+  END IF;
+END $do$;

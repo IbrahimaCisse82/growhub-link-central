@@ -4,6 +4,7 @@ import { toast } from "@/hooks/use-toast";
 import GhCard from "@/components/shared/GhCard";
 import GhButton from "@/components/shared/GhButton";
 import { stageLabel } from "@/lib/statusLabels";
+import { reponsesLisibles } from "@/lib/funnel";
 
 /**
  * Candidatures déposées via le formulaire public (/postuler), en attente de traitement.
@@ -14,11 +15,11 @@ export default function PublicApplicationsInbox() {
   const { data = [] } = useQuery({
     queryKey: ["public-applications", "pending"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("public_applications")
-        .select("id, full_name, email, phone, startup_name, sector, stage, pitch, created_at, projects(name)")
+      const { data, error } = await (supabase as any).from("public_applications")
+        .select("id, full_name, email, phone, startup_name, sector, stage, pitch, created_at, answers, funnel_id, projects(name), application_funnels(title, form_schema)")
         .eq("status", "pending").order("created_at", { ascending: false });
       if (error) throw error;
-      return data ?? [];
+      return (data ?? []) as any[];
     },
   });
 
@@ -61,6 +62,16 @@ export default function PublicApplicationsInbox() {
                 {" · déposée le "}{new Date(a.created_at).toLocaleDateString("fr-FR")}
               </div>
               {a.pitch && <p className="text-xs text-foreground mt-1 max-w-2xl">{a.pitch}</p>}
+              {(a as any).application_funnels?.title && <div className="text-[11px] text-primary mt-1">Funnel : {(a as any).application_funnels.title}</div>}
+              {(a as any).answers && (() => {
+                const rep = reponsesLisibles((a as any).application_funnels?.form_schema, (a as any).answers);
+                return rep.length > 0 && (
+                  <details className="mt-1 text-xs max-w-2xl">
+                    <summary className="cursor-pointer text-muted-foreground">Voir les {rep.length} réponses du formulaire</summary>
+                    <dl className="mt-1 space-y-1">{rep.map((r, i) => <div key={i}><dt className="font-medium text-foreground">{r.label}</dt><dd className="text-muted-foreground whitespace-pre-line break-words">{r.value}</dd></div>)}</dl>
+                  </details>
+                );
+              })()}
             </div>
             <div className="flex gap-2 shrink-0">
               <GhButton variant="primary" disabled={convert.isPending} onClick={() => convert.mutate(a.id)}>Retenir</GhButton>
