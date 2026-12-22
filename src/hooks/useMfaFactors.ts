@@ -9,6 +9,11 @@ export interface MfaFactor {
   created_at: string;
 }
 
+// Toutes les instances du hook (page Sécurité, carte 2FA, garde des écrans d'administration)
+// se rechargent dès qu'un facteur est ajouté ou retiré, pour ne pas afficher un état périmé.
+const MFA_CHANGED = "gh-mfa-changed";
+const notifyMfaChanged = () => window.dispatchEvent(new Event(MFA_CHANGED));
+
 export function useMfaFactors() {
   const [factors, setFactors] = useState<MfaFactor[]>([]);
   const [loading, setLoading] = useState(true);
@@ -22,7 +27,14 @@ export function useMfaFactors() {
     setLoading(false);
   }, []);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    load();
+    window.addEventListener(MFA_CHANGED, load);
+    const { data: sub } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "MFA_CHALLENGE_VERIFIED" || event === "SIGNED_IN") load();
+    });
+    return () => { window.removeEventListener(MFA_CHANGED, load); sub.subscription.unsubscribe(); };
+  }, [load]);
 
   const enroll = useCallback(async (friendlyName: string) => {
     const { data, error } = await supabase.auth.mfa.enroll({
@@ -43,6 +55,7 @@ export function useMfaFactors() {
     const { data, error } = await supabase.auth.mfa.verify({ factorId, challengeId, code });
     if (error) throw error;
     await load();
+    notifyMfaChanged();
     return data;
   }, [load]);
 
@@ -50,6 +63,7 @@ export function useMfaFactors() {
     const { error } = await supabase.auth.mfa.unenroll({ factorId });
     if (error) throw error;
     await load();
+    notifyMfaChanged();
   }, [load]);
 
   const hasActiveFactor = factors.some((f) => f.status === "verified");
