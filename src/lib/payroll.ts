@@ -37,6 +37,13 @@ export interface HrEmployee {
   conjoint_sans_revenu?: boolean;
   /** Non-résident fiscal au Sénégal : 1,5 part au maximum. */
   non_resident?: boolean;
+  /** État civil repris dans les contrats de travail */
+  numero_cni?: string | null;
+  filiation_pere?: string | null;
+  filiation_mere?: string | null;
+  /** Reprise du solde de congés à la mise en service (jours dus à cette date) */
+  conges_reprise_jours?: number | null;
+  conges_reprise_date?: string | null;
   fonction: string;
   convention: string;
   categorie: string;

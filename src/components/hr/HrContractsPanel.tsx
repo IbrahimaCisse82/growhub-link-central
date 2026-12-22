@@ -27,6 +27,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Plus, FileSignature, AlertTriangle, Trash2, Pencil, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 import { fmtXOF } from "@/lib/payroll";
+import { useOrgSettings } from "@/hooks/useOrgSettings";
+import { contratHtml, champsManquants, controlerContratGrowHub, finPeriodeEssai, modeleContrat, nomFichierContrat, periodeEssaiMaxMois, type ChampManquant } from "@/lib/hrLegal";
+import { telechargerContratWord } from "@/lib/senpaie/contratTemplates";
+import { exportBlocsToPdf } from "@/lib/senpaie/pdfExport";
+import { FileText, FileDown, Eye } from "lucide-react";
 
 interface Props {
   canManage: boolean;
@@ -46,12 +51,18 @@ const ALERT_CONFIG: Record<string, { label: string; cls: string }> = {
 
 const EMPTY: Partial<HrContract> = {
   contract_type: "CDI", start_date: "", salaire_base: 0, sursalaire: 0, is_active: true,
+  periode_essai_mois: 0, teletravail: false, lieu_signature: "Dakar", remuneration: 0,
 };
+
+const OU_LABEL: Record<ChampManquant["ou"], string> = { entreprise: "Paramètres › Entreprise", salarie: "Fiche salarié", contrat: "Ce contrat" };
 
 export default function HrContractsPanel({ canManage, restrictedEmployeeId }: Props) {
   const { employees } = useHrEmployees();
   const { contracts, upsert, remove } = useHrContracts(restrictedEmployeeId ?? undefined);
   const { alerts } = useHrContractAlerts();
+  const { data: org } = useOrgSettings();
+  const [apercu, setApercu] = useState<{ html: string; contrat: HrContract } | null>(null);
+  const [generating, setGenerating] = useState(false);
   const [dlgOpen, setDlgOpen] = useState(false);
   const [draft, setDraft] = useState<Partial<HrContract>>({ ...EMPTY, employee_id: restrictedEmployeeId ?? "" });
 
@@ -87,14 +98,51 @@ export default function HrContractsPanel({ canManage, restrictedEmployeeId }: Pr
       toast.error("Date de fin obligatoire pour ce type de contrat");
       return;
     }
+    // Contrôles légaux G-SenPaie : CDD 2 ans max, 4 ans cumulés, un renouvellement (art. 100, 101, 103) ; essai par statut (CCNI art. 23)
+    const { erreurs, alertes } = controlerContratGrowHub(draft as HrContract, empMap.get(draft.employee_id!), contracts);
+    if (erreurs.length) { erreurs.forEach(e => toast.error(e)); return; }
+    alertes.forEach(a => toast.warning(a));
+    const aEnregistrer: Partial<HrContract> = {
+      ...draft,
+      trial_end_date: draft.trial_end_date || finPeriodeEssai(draft.start_date, Number(draft.periode_essai_mois) || 0),
+    };
     try {
-      await upsert.mutateAsync(draft);
+      await upsert.mutateAsync(aEnregistrer);
       toast.success(draft.id ? "Contrat mis à jour" : "Contrat créé");
       setDlgOpen(false);
     } catch (e: any) {
       toast.error(e.message ?? "Erreur");
     }
   };
+
+  const preparer = (c: HrContract) => {
+    const emp = empMap.get(c.employee_id);
+    if (!emp) { toast.error("Salarié introuvable"); return null; }
+    if (!modeleContrat(c.contract_type)) { toast.error("Aucun modèle pour ce type : CDI, CDD et stage uniquement"); return null; }
+    return { emp, html: contratHtml(emp, c, org) };
+  };
+  const manquantsDe = (c: HrContract) => { const emp = empMap.get(c.employee_id); return emp ? champsManquants(emp, c, org) : []; };
+  const marquerGenere = (c: HrContract) => { if (c.id) upsert.mutate({ id: c.id, genere_le: new Date().toISOString() }); };
+  const ouvrirApercu = (c: HrContract) => { const r = preparer(c); if (r) setApercu({ html: r.html, contrat: c }); };
+  const genererPdf = async (c: HrContract) => {
+    const r = preparer(c); if (!r) return;
+    setGenerating(true);
+    try {
+      await exportBlocsToPdf(r.html, nomFichierContrat({ type: modeleContrat(c.contract_type)!, matricule: r.emp.matricule }, "pdf"));
+      marquerGenere(c);
+      toast.success("Contrat PDF généré");
+    } catch (e: any) { toast.error(e?.message ?? "Génération impossible"); }
+    finally { setGenerating(false); }
+  };
+  const genererWord = (c: HrContract) => {
+    const r = preparer(c); if (!r) return;
+    telechargerContratWord(r.html, nomFichierContrat({ type: modeleContrat(c.contract_type)!, matricule: r.emp.matricule }, "doc"));
+    marquerGenere(c);
+    toast.success("Contrat Word généré (modifiable)");
+  };
+  const essaiMax = periodeEssaiMaxMois(empMap.get(draft.employee_id ?? "")?.statut);
+  const isCdd = draft.contract_type === "CDD";
+  const isStage = draft.contract_type === "stage";
 
   return (
     <div className="space-y-4">
@@ -171,7 +219,19 @@ export default function HrContractsPanel({ canManage, restrictedEmployeeId }: Pr
                     {c.is_active ? <Badge className="bg-emerald-500/10 text-emerald-700 border-emerald-500/30" variant="outline">Actif</Badge>
                       : <Badge variant="outline" className="text-muted-foreground">Clôturé</Badge>}
                   </td>
-                  <td className="p-2.5 text-right space-x-1">
+                  <td className="p-2.5 text-right space-x-1 whitespace-nowrap">
+                    {modeleContrat(c.contract_type) && (() => {
+                      const manq = manquantsDe(c);
+                      return (
+                        <>
+                          {manq.length > 0 && canManage && <Badge variant="outline" className="text-amber-700 border-amber-500/40 mr-1" title={manq.map(m => `${m.libelle} (${OU_LABEL[m.ou]})`).join("\n")}>{manq.length} info. manquante{manq.length > 1 ? "s" : ""}</Badge>}
+                          {c.genere_le && <Badge variant="outline" className="mr-1 text-emerald-700 border-emerald-500/30" title={`Édité le ${new Date(c.genere_le).toLocaleString("fr-FR")}`}>Édité</Badge>}
+                          <GhButton variant="ghost" size="sm" title="Aperçu du contrat" aria-label="Aperçu du contrat" onClick={() => ouvrirApercu(c)}><Eye size={14} /></GhButton>
+                          <GhButton variant="ghost" size="sm" title="Télécharger en PDF" aria-label="Télécharger en PDF" disabled={generating} onClick={() => genererPdf(c)}><FileDown size={14} /></GhButton>
+                          <GhButton variant="ghost" size="sm" title="Télécharger en Word (modifiable)" aria-label="Télécharger en Word" onClick={() => genererWord(c)}><FileText size={14} /></GhButton>
+                        </>
+                      );
+                    })()}
                     {canManage && (
                       <>
                         <GhButton variant="ghost" size="sm" onClick={() => openEdit(c)}><Pencil size={14} /></GhButton>
@@ -192,7 +252,7 @@ export default function HrContractsPanel({ canManage, restrictedEmployeeId }: Pr
           <div className="grid grid-cols-2 gap-3">
             <div className="col-span-2">
               <Label className="text-xs">Employé *</Label>
-              <Select value={draft.employee_id} onValueChange={v => setDraft(d => ({ ...d, employee_id: v }))} disabled={!!restrictedEmployeeId || !!draft.id}>
+              <Select value={draft.employee_id} onValueChange={v => { const e = empMap.get(v); setDraft(d => ({ ...d, employee_id: v, salaire_base: d.salaire_base || Number(e?.salaire_base) || 0, sursalaire: d.sursalaire || Number(e?.sursalaire) || 0, fonction: d.fonction || e?.fonction || "" })); }} disabled={!!restrictedEmployeeId || !!draft.id}>
                 <SelectTrigger className="h-8"><SelectValue placeholder="Sélectionner..." /></SelectTrigger>
                 <SelectContent>
                   {visibleEmployees.map(e => (
@@ -254,6 +314,53 @@ export default function HrContractsPanel({ canManage, restrictedEmployeeId }: Pr
               <Label className="text-xs">Sursalaire (FCFA)</Label>
               <Input type="number" className="h-8" value={draft.sursalaire ?? 0} onChange={e => setDraft(d => ({ ...d, sursalaire: Number(e.target.value) }))} />
             </div>
+            <div>
+              <Label className="text-xs">Période d'essai (mois, max {essaiMax})</Label>
+              <Input type="number" min={0} max={essaiMax} step={0.5} className="h-8" value={draft.periode_essai_mois ?? 0}
+                onChange={e => { const m = Math.max(0, Number(e.target.value) || 0); setDraft(d => ({ ...d, periode_essai_mois: m, trial_end_date: finPeriodeEssai(d.start_date ?? "", m) })); }} />
+            </div>
+            <div>
+              <Label className="text-xs">Lieu de travail</Label>
+              <Input className="h-8" placeholder="Dakar, siège" value={draft.lieu_travail ?? ""} onChange={e => setDraft(d => ({ ...d, lieu_travail: e.target.value }))} />
+            </div>
+            {isCdd && (
+              <div className="col-span-2">
+                <Label className="text-xs">Motif du CDD * (art. 100)</Label>
+                <Input className="h-8" placeholder="Surcroît temporaire d'activité, remplacement, projet à durée limitée…" value={draft.motif ?? ""} onChange={e => setDraft(d => ({ ...d, motif: e.target.value }))} />
+              </div>
+            )}
+            {isStage && (
+              <>
+                <div>
+                  <Label className="text-xs">Diplôme préparé ou obtenu</Label>
+                  <Input className="h-8" value={draft.diplome ?? ""} onChange={e => setDraft(d => ({ ...d, diplome: e.target.value }))} />
+                </div>
+                <div>
+                  <Label className="text-xs">Mission du stagiaire</Label>
+                  <Input className="h-8" value={draft.mission ?? ""} onChange={e => setDraft(d => ({ ...d, mission: e.target.value }))} />
+                </div>
+                <div>
+                  <Label className="text-xs">Indemnité forfaitaire mensuelle (FCFA)</Label>
+                  <Input type="number" min={0} className="h-8" value={draft.remuneration ?? 0} onChange={e => setDraft(d => ({ ...d, remuneration: Math.max(0, Number(e.target.value) || 0) }))} />
+                </div>
+                <div className="flex items-end gap-2 pb-1">
+                  <input id="teletravail" type="checkbox" checked={!!draft.teletravail} onChange={e => setDraft(d => ({ ...d, teletravail: e.target.checked }))} />
+                  <Label htmlFor="teletravail" className="text-xs">Stage en télétravail</Label>
+                </div>
+              </>
+            )}
+            <div>
+              <Label className="text-xs">Horaires{isStage ? " *" : ""}</Label>
+              <Input className="h-8" placeholder="40 h par semaine, du lundi au vendredi" value={draft.horaires ?? ""} onChange={e => setDraft(d => ({ ...d, horaires: e.target.value }))} />
+            </div>
+            <div>
+              <Label className="text-xs">Lieu de signature</Label>
+              <Input className="h-8" value={draft.lieu_signature ?? ""} onChange={e => setDraft(d => ({ ...d, lieu_signature: e.target.value }))} />
+            </div>
+            <div className="col-span-2">
+              <Label className="text-xs">Clauses particulières (reprises dans le contrat)</Label>
+              <Textarea rows={2} value={draft.clauses_particulieres ?? ""} onChange={e => setDraft(d => ({ ...d, clauses_particulieres: e.target.value }))} />
+            </div>
             <div className="col-span-2">
               <Label className="text-xs">URL document signé</Label>
               <Input className="h-8" placeholder="https://..." value={draft.document_url ?? ""} onChange={e => setDraft(d => ({ ...d, document_url: e.target.value }))} />
@@ -266,6 +373,31 @@ export default function HrContractsPanel({ canManage, restrictedEmployeeId }: Pr
           <DialogFooter>
             <GhButton variant="ghost" onClick={() => setDlgOpen(false)}>Annuler</GhButton>
             <GhButton onClick={handleSave}>Enregistrer</GhButton>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!apercu} onOpenChange={o => { if (!o) setApercu(null); }}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader><DialogTitle>Aperçu du contrat</DialogTitle></DialogHeader>
+          {apercu && (() => {
+            const manq = manquantsDe(apercu.contrat);
+            return (
+              <>
+                {manq.length > 0 && (
+                  <div className="text-xs rounded border border-amber-500/40 bg-amber-500/5 p-2">
+                    <b>À compléter avant signature ({manq.length}) :</b> {manq.map(m => `${m.libelle} — ${OU_LABEL[m.ou]}`).join(" · ")}
+                  </div>
+                )}
+                {/* HTML produit par les modèles G-SenPaie : toutes les valeurs saisies y sont échappées */}
+                <div className="border rounded bg-white overflow-x-auto"><div className="mx-auto" style={{ width: 794 }} dangerouslySetInnerHTML={{ __html: apercu.html }} /></div>
+              </>
+            );
+          })()}
+          <DialogFooter>
+            <GhButton variant="ghost" onClick={() => setApercu(null)}>Fermer</GhButton>
+            {apercu && <GhButton variant="secondary" onClick={() => genererWord(apercu.contrat)}><FileText size={14} className="mr-1" />Word</GhButton>}
+            {apercu && <GhButton disabled={generating} onClick={() => genererPdf(apercu.contrat)}><FileDown size={14} className="mr-1" />PDF</GhButton>}
           </DialogFooter>
         </DialogContent>
       </Dialog>

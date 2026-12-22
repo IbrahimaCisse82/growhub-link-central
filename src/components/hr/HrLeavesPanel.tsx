@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useHrEmployees } from "@/hooks/useHrEmployees";
 import { useHrLeaveRequests, useHrLeaveBalances, calcLeaveDays, LEAVE_TYPE_LABELS, LEAVE_STATUS_LABELS, type HrLeaveRequest, type HrLeaveType, type HrLeaveStatus } from "@/hooks/useHrLeaves";
 import GhButton from "@/components/shared/GhButton";
+import { finCongeMaternite, soldeCongesGrowHub } from "@/lib/hrLegal";
 
 function MiniStat({ label, value, icon, accent }: { label: string; value: number | string; icon: React.ReactNode; accent?: "emerald" | "amber" }) {
   const cls = accent === "emerald" ? "text-emerald-600" : accent === "amber" ? "text-amber-600" : "text-primary";
@@ -54,6 +55,8 @@ export default function HrLeavesPanel({ canManage, restrictedEmployeeId }: Props
 
   const { leaves, upsert, decide, remove } = useHrLeaveRequests(filters);
   const { balances } = useHrLeaveBalances(year);
+  // Congés validés sur toute la période de cumul (36 mois) : base du droit légal
+  const { leaves: approuves } = useHrLeaveRequests(useMemo(() => ({ status: "approved" as HrLeaveStatus, ...(restrictedEmployeeId ? { employee_id: restrictedEmployeeId } : {}) }), [restrictedEmployeeId]));
 
   const visibleEmployees = useMemo(
     () => restrictedEmployeeId ? employees.filter(e => e.id === restrictedEmployeeId) : employees,
@@ -222,6 +225,40 @@ export default function HrLeavesPanel({ canManage, restrictedEmployeeId }: Props
         </table>
       </Panel>
 
+      <Panel className="p-3">
+        <h3 className="font-semibold text-sm mb-1">Droits légaux à congés payés</h3>
+        <p className="text-[11px] text-muted-foreground mb-2">2 jours ouvrables par mois de service, majorés après 10, 15, 20 et 25 ans d'ancienneté, cumul de 36 mois au plus (Code du travail, CCNI 2019 art. 70). Seuls les congés annuels approuvés sont déduits.</p>
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs">
+            <thead className="bg-muted/40">
+              <tr>
+                <th className="text-left p-2">Employé</th>
+                <th className="text-left p-2">Depuis</th>
+                <th className="text-right p-2">Acquis</th>
+                <th className="text-right p-2">Pris</th>
+                <th className="text-right p-2">Solde</th>
+              </tr>
+            </thead>
+            <tbody>
+              {visibleEmployees.length === 0 ? (
+                <tr><td colSpan={5} className="p-4 text-center text-muted-foreground">Aucun salarié</td></tr>
+              ) : visibleEmployees.map(e => {
+                const sc = soldeCongesGrowHub(e, approuves);
+                return (
+                  <tr key={e.id} className="border-t">
+                    <td className="p-2">{e.prenom} {e.nom}</td>
+                    <td className="p-2 text-muted-foreground">{sc.depuis ? sc.depuis.toLocaleDateString("fr-FR") : "—"}{sc.reprise ? ` (reprise ${sc.reprise.jours} j)` : ""}</td>
+                    <td className="p-2 text-right">{sc.acquis}</td>
+                    <td className="p-2 text-right">{sc.pris}</td>
+                    <td className={`p-2 text-right font-semibold ${sc.solde < 0 ? "text-destructive" : ""}`}>{sc.solde} j</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </Panel>
+
       {canManage && (
         <Panel className="p-3">
           <h3 className="font-semibold text-sm mb-2">Soldes annuels {year}</h3>
@@ -277,7 +314,7 @@ export default function HrLeavesPanel({ canManage, restrictedEmployeeId }: Props
             </div>
             <div>
               <Label className="text-xs">Type</Label>
-              <Select value={draft.leave_type} onValueChange={v => setDraft(d => ({ ...d, leave_type: v as HrLeaveType }))}>
+              <Select value={draft.leave_type} onValueChange={v => setDraft(d => ({ ...d, leave_type: v as HrLeaveType, ...(v === "maternite" && d.start_date ? { end_date: finCongeMaternite(d.start_date) } : {}) }))}>
                 <SelectTrigger className="h-8"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {Object.entries(LEAVE_TYPE_LABELS).map(([k, v]) => (
@@ -298,7 +335,7 @@ export default function HrLeavesPanel({ canManage, restrictedEmployeeId }: Props
             </div>
             <div>
               <Label className="text-xs">Du</Label>
-              <Input type="date" className="h-8" value={draft.start_date ?? ""} onChange={e => setDraft(d => ({ ...d, start_date: e.target.value }))} />
+              <Input type="date" className="h-8" value={draft.start_date ?? ""} onChange={e => { const v = e.target.value; setDraft(d => ({ ...d, start_date: v, ...(d.leave_type === "maternite" && v ? { end_date: finCongeMaternite(v) } : {}) })); }} />
             </div>
             <div>
               <Label className="text-xs">Au</Label>
@@ -306,6 +343,7 @@ export default function HrLeavesPanel({ canManage, restrictedEmployeeId }: Props
             </div>
             <div className="col-span-2 text-xs text-muted-foreground">
               Jours ouvrés calculés : <span className="font-semibold text-foreground">{days}</span>
+              {draft.leave_type === "maternite" && <span className="block mt-1">Maternité : 18 semaines, dont 12 après l'accouchement (Code du travail 2026, art. 277) — fin proposée automatiquement.</span>}
             </div>
             <div className="col-span-2">
               <Label className="text-xs">Motif</Label>
