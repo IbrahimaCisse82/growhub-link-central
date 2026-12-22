@@ -8,6 +8,21 @@ interface PublicFunnel { id: string; slug: string; title: string; description: s
 
 const db = supabase as any;
 
+/** Provenance : paramètres UTM de l'adresse, sinon site d'origine (conservée pour la session). */
+function provenance(): { utm_source?: string; utm_medium?: string; utm_campaign?: string; referrer?: string } {
+  try {
+    const k = "gh_funnel_source";
+    const deja = sessionStorage.getItem(k);
+    if (deja) return JSON.parse(deja);
+    const q = new URLSearchParams(window.location.search);
+    let referrer: string | undefined;
+    try { const h = document.referrer ? new URL(document.referrer).hostname : ""; if (h && h !== window.location.hostname) referrer = h.replace(/^www\./, ""); } catch { /* référent illisible */ }
+    const src = { utm_source: q.get("utm_source") || undefined, utm_medium: q.get("utm_medium") || undefined, utm_campaign: q.get("utm_campaign") || undefined, referrer };
+    sessionStorage.setItem(k, JSON.stringify(src));
+    return src;
+  } catch { return {}; }
+}
+
 function sessionId(): string {
   try {
     const k = "gh_funnel_session";
@@ -30,10 +45,12 @@ export default function PublicFunnelPage() {
   const [lienSuivi, setLienSuivi] = useState("");
   const started = useRef(false);
   const sid = useMemo(sessionId, []);
+  const source = useMemo(provenance, []);
+  const libelleSource = (source.utm_source || source.referrer || "direct").toLowerCase().slice(0, 80);
   const brouillon = `gh_funnel_draft_${slug}`;
 
   const track = (event: "view" | "start" | "submit", funnelId: string) => {
-    db.from("funnel_events").insert({ funnel_id: funnelId, event, session_id: sid }).then(() => undefined, () => undefined);
+    db.from("funnel_events").insert({ funnel_id: funnelId, event, session_id: sid, source: libelleSource }).then(() => undefined, () => undefined);
   };
 
   useEffect(() => {
@@ -78,6 +95,7 @@ export default function PublicFunnelPage() {
       phone: core.phone ?? "", sector: core.sector ?? "", stage: core.stage ?? "", website: core.website ?? "",
       pitch: core.pitch ?? "", motivation: core.motivation ?? "",
       answers: cleanAnswers(funnel.form_schema, answers),
+      source,
     } });
     setSubmitting(false);
     if (error) { setErreur(error.message?.includes("déjà") || error.message?.includes("partir du") || error.message?.includes("ouvert") ? error.message : "L'envoi a échoué. Réessayez dans un instant."); return; }
@@ -129,7 +147,7 @@ export default function PublicFunnelPage() {
         <p className="text-sm text-amber-700 bg-amber-500/10 border border-amber-500/30 rounded-lg p-3">Cet appel n'est pas ouvert aux candidatures en ce moment.</p>
       ) : (
         <>
-          <FunnelFormRenderer schema={funnel.form_schema} answers={answers} onChange={change} errors={errors} />
+          <FunnelFormRenderer schema={funnel.form_schema} answers={answers} onChange={change} errors={errors} uploadPrefix={`funnel/${funnel.id}`} />
           <p className="text-[11px] text-muted-foreground">Vos réponses sont enregistrées sur cet appareil au fur et à mesure : vous pouvez revenir plus tard pour terminer.</p>
           {erreur && <p className="text-[12.5px] text-destructive" role="alert">{erreur}</p>}
           <button type="submit" disabled={submitting} className="w-full bg-primary text-primary-foreground rounded-lg py-2.5 text-[13px] font-semibold disabled:opacity-60">

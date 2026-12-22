@@ -8,7 +8,7 @@ import { SECTORS, STARTUP_STAGES } from "./sectors";
 
 export type FieldType =
   | "short_text" | "long_text" | "email" | "phone" | "url" | "number" | "date"
-  | "single_choice" | "multiple_choice" | "dropdown" | "checkbox" | "file_link";
+  | "single_choice" | "multiple_choice" | "dropdown" | "checkbox" | "file_link" | "file_upload";
 
 export const FIELD_TYPES: { type: FieldType; label: string }[] = [
   { type: "short_text", label: "Texte court" },
@@ -23,7 +23,31 @@ export const FIELD_TYPES: { type: FieldType; label: string }[] = [
   { type: "dropdown", label: "Liste déroulante" },
   { type: "checkbox", label: "Case à cocher (accord, attestation)" },
   { type: "file_link", label: "Document (lien de partage)" },
+  { type: "file_upload", label: "Fichier déposé (PDF, Word, Excel, image — 10 Mo)" },
 ];
+
+/** Fichier déposé dans le compartiment privé « application-files » : réponse « fichier:<chemin>|<nom d'origine> ». */
+export const PREFIXE_FICHIER = "fichier:";
+export const TAILLE_MAX_FICHIER = 10 * 1024 * 1024;
+export const TYPES_FICHIER = [
+  "application/pdf", "image/png", "image/jpeg", "image/webp",
+  "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.ms-excel", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/vnd.ms-powerpoint", "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+];
+export const estFichier = (v: unknown): v is string => typeof v === "string" && v.startsWith(PREFIXE_FICHIER);
+export function lireFichier(v: string): { chemin: string; nom: string } {
+  const [chemin, nom] = v.slice(PREFIXE_FICHIER.length).split("|");
+  return { chemin, nom: nom || chemin.split("/").pop() || "fichier" };
+}
+/** Chemin de dépôt sûr : « <préfixe>/<horodatage>-<aléa>-<nom nettoyé> » (3 segments exactement). */
+export function cheminDepot(prefixe: string, nomBrut: string, maintenant = Date.now(), alea = Math.random().toString(36).slice(2, 8)): string {
+  const nomFichier = nomBrut.split(/[\\/]/).pop() ?? "";
+  const point = nomFichier.lastIndexOf(".");
+  const ext = point > 0 ? nomFichier.slice(point + 1).toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5) : "";
+  const base = (point > 0 ? nomFichier.slice(0, point) : nomFichier).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "document";
+  return `${prefixe}/${maintenant}-${alea}-${base}${ext ? "." + ext : ""}`;
+}
 
 export const CHOICE_TYPES: FieldType[] = ["single_choice", "multiple_choice", "dropdown"];
 
@@ -125,6 +149,7 @@ export function validateAnswers(schema: FunnelSchema, answers: Answers): Record<
     const s = typeof v === "string" ? v.trim() : "";
     if (f.type === "email" && !EMAIL.test(s)) errors[f.id] = "Adresse e-mail invalide.";
     else if ((f.type === "url" || f.type === "file_link") && !URL_RE.test(s)) errors[f.id] = "Lien invalide (commencez par https://).";
+    else if (f.type === "file_upload" && !estFichier(v)) errors[f.id] = "Déposez un fichier.";
     else if (f.type === "phone" && !PHONE.test(s)) errors[f.id] = "Numéro de téléphone invalide.";
     else if (f.type === "number" && (typeof v === "string" ? isNaN(Number(s)) : typeof v !== "number")) errors[f.id] = "Nombre attendu.";
     else if (CHOICE_TYPES.includes(f.type) && f.options?.length) {

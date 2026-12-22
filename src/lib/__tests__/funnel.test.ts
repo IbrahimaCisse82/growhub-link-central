@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { adressePublique, questionsManquantes, MESSAGES_FUNNEL, conditionMet, visibleFields, validateAnswers, cleanAnswers, coreValues, schemaProblems, schemaParDefaut, slugify, depuisAncienFormat, reponsesLisibles, rendreMessage, taux, type FunnelSchema } from "@/lib/funnel";
+import { cheminDepot, estFichier, lireFichier, adressePublique, questionsManquantes, MESSAGES_FUNNEL, conditionMet, visibleFields, validateAnswers, cleanAnswers, coreValues, schemaProblems, schemaParDefaut, slugify, depuisAncienFormat, reponsesLisibles, rendreMessage, taux, type FunnelSchema } from "@/lib/funnel";
 
 const schema: FunnelSchema = { sections: [
   { id: "s1", title: "Porteur", fields: [
@@ -101,5 +101,27 @@ describe("Tours : questions ouvertes, liens et messages", () => {
     expect(m.next_round).toContain("{{lien}}");
     expect(m.interview).toContain("{{entretien}}");
     expect(rendreMessage("Le {{entretien}} : {{lien}}", { entretien: "15/01/2027 à 10h00", lien: "https://x/candidature/t" })).toBe("Le 15/01/2027 à 10h00 : https://x/candidature/t");
+  });
+});
+
+describe("Fichiers déposés", () => {
+  it("chemin de dépôt en 3 segments, nom nettoyé", () => {
+    const c = cheminDepot("funnel/0c6b1c2e-0000-4000-8000-000000000001", "Plan d'affaires été 2027 (v2).PDF", 1700000000000, "ab12cd");
+    expect(c).toBe("funnel/0c6b1c2e-0000-4000-8000-000000000001/1700000000000-ab12cd-Plan-d-affaires-ete-2027-v2.pdf");
+    expect(c.split("/")).toHaveLength(3);
+    expect(cheminDepot("p/x", "../../etc/passwd", 1, "a")).toBe("p/x/1-a-passwd");
+    expect(cheminDepot("p/x", "C:\\docs\\bp.docx", 1, "a")).toBe("p/x/1-a-bp.docx");
+  });
+  it("réponse fichier lisible", () => {
+    const v = "fichier:funnel/x/1-a-bp.pdf|Business plan.pdf";
+    expect(estFichier(v)).toBe(true);
+    expect(lireFichier(v)).toEqual({ chemin: "funnel/x/1-a-bp.pdf", nom: "Business plan.pdf" });
+    expect(estFichier("https://drive.google.com/x")).toBe(false);
+  });
+  it("une question fichier obligatoire exige un dépôt", () => {
+    const s = { sections: [{ id: "s", title: "S", fields: [{ id: "f", type: "file_upload" as const, label: "BP", required: true }] }] };
+    expect(validateAnswers(s, {}).f).toBe("Réponse obligatoire.");
+    expect(validateAnswers(s, { f: "https://x.y" }).f).toBe("Déposez un fichier.");
+    expect(validateAnswers(s, { f: "fichier:funnel/x/1-a-bp.pdf|bp.pdf" }).f).toBeUndefined();
   });
 });
