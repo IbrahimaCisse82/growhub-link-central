@@ -11,6 +11,7 @@ import { useHrLeaveRequests } from "@/hooks/useHrLeaves";
 import { useHrExits, useHrDocumentsLog, type HrExit } from "@/hooks/useHrLegal";
 import { useOrgSettings } from "@/hooks/useOrgSettings";
 import HrDocumentPreview from "./HrDocumentPreview";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { certificatGrowHub, calculerSoldeToutCompte, montantsDepuisResultat, montantsDepuisSortie, soldeToutCompteGrowHub, MOTIFS_SORTIE, type MotifSortie } from "@/lib/hrLegal";
 import { fmtXOF, type HrEmployee, type PayrollParams } from "@/lib/payroll";
 
@@ -25,6 +26,8 @@ export default function HrExitsPanel({ employees, params, canManage }: { employe
   const [motif, setMotif] = useState<MotifSortie>("demission");
   const [dernierMoisPaye, setDernierMoisPaye] = useState(false);
   const [archiver, setArchiver] = useState(true);
+  // Confirmation dans l'application (les fenêtres natives confirm() sont bloquées par certains navigateurs)
+  const [aConfirmer, setAConfirmer] = useState(false);
   const [notes, setNotes] = useState("");
   const { data: org } = useOrgSettings();
   const { log } = useHrDocumentsLog(canManage);
@@ -54,7 +57,6 @@ export default function HrExitsPanel({ employees, params, canManage }: { employe
 
   const enregistrer = async () => {
     if (!emp || !res) return;
-    if (!confirm(`Enregistrer la sortie de ${emp.prenom} ${emp.nom} au ${new Date(dateSortie).toLocaleDateString("fr-FR")}${archiver ? " et archiver sa fiche (elle sortira des calculs de paie)" : ""} ?`)) return;
     try {
       await record.mutateAsync({
         archiver,
@@ -131,7 +133,7 @@ export default function HrExitsPanel({ employees, params, canManage }: { employe
             <div className="md:col-span-2 flex flex-wrap justify-end gap-2">
               <GhButton variant="secondary" onClick={recuCalcule}><FileText size={14} className="mr-1" />Reçu pour solde de tout compte</GhButton>
               <GhButton variant="secondary" onClick={() => certificat(emp, dateSortie)}><FileBadge size={14} className="mr-1" />Certificat de travail</GhButton>
-              <GhButton onClick={enregistrer} disabled={record.isPending}><LogOut size={14} className="mr-1" />Enregistrer la sortie</GhButton>
+              <GhButton onClick={() => emp && res && setAConfirmer(true)} disabled={record.isPending || !emp || !res}><LogOut size={14} className="mr-1" />Enregistrer la sortie</GhButton>
             </div>
           </div>
         )}
@@ -164,6 +166,21 @@ export default function HrExitsPanel({ employees, params, canManage }: { employe
           </tbody>
         </table>
       </GhCard>
+      <AlertDialog open={aConfirmer} onOpenChange={setAConfirmer}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Enregistrer la sortie ?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {emp ? `${emp.prenom} ${emp.nom} — sortie au ${new Date(dateSortie).toLocaleDateString("fr-FR")}, net du solde de tout compte ${fmtXOF(res?.net.netAPayer ?? 0)} F.` : ""}
+              {archiver ? " Sa fiche sera archivée : elle sortira des calculs de paie." : " Sa fiche reste active."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Annuler</AlertDialogCancel>
+            <AlertDialogAction onClick={() => { setAConfirmer(false); void enregistrer(); }}>Enregistrer la sortie</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <HrDocumentPreview doc={doc} onClose={() => setDoc(null)}
         onGenerated={format => doc && log.mutate({ employee_id: doc.employee_id, type: doc.type, format, reference_id: doc.reference_id ?? null })} />
     </div>
