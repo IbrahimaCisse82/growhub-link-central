@@ -6,6 +6,10 @@ import GhButton from "@/components/shared/GhButton";
 import { supabase } from "@/integrations/supabase/client";
 import { useAssignableUsers } from "@/hooks/useAssignableUsers";
 import { useCreateRound, useProjectRounds, useRoundEvaluators, useUpdateRound, type RoundRow } from "@/hooks/useFunnels";
+import { uid, type EvaluationQuestion, type FunnelSchema } from "@/lib/funnel";
+import FunnelSchemaEditor from "./FunnelSchemaEditor";
+import FunnelFormRenderer from "./FunnelFormRenderer";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 const input = "bg-background border border-border rounded-lg px-2.5 py-1.5 text-[12px] text-foreground";
 const db = supabase as any;
@@ -52,6 +56,61 @@ function Criteres({ round }: { round: RoundRow }) {
         <input className={`${input} flex-1`} placeholder="Nouveau critère (ex. Équipe, Marché, Impact)" value={nom} onChange={e => setNom(e.target.value)} />
         <GhButton size="sm" variant="secondary" disabled={!nom.trim()} onClick={() => { save.mutate({ name: nom.trim() }); setNom(""); }}><Plus size={12} /></GhButton>
       </div>
+    </div>
+  );
+}
+
+/** Questions ouvertes posées aux évaluateurs (en plus de la grille notée). */
+function QuestionsOuvertes({ round, onSave }: { round: RoundRow; onSave: (q: EvaluationQuestion[]) => void }) {
+  const qs = round.evaluation_questions ?? [];
+  const [texte, setTexte] = useState("");
+  return (
+    <div className="space-y-1.5">
+      <div className="text-[11px] font-semibold text-muted-foreground">Questions ouvertes aux évaluateurs</div>
+      {qs.map(q => (
+        <div key={q.id} className="flex items-center gap-1.5">
+          <input className={`${input} flex-1`} defaultValue={q.label} onBlur={e => e.target.value.trim() && e.target.value !== q.label && onSave(qs.map(x => x.id === q.id ? { ...x, label: e.target.value.trim() } : x))} />
+          <label className="text-[10px] flex items-center gap-1"><input type="checkbox" checked={q.required} onChange={e => onSave(qs.map(x => x.id === q.id ? { ...x, required: e.target.checked } : x))} />obligatoire</label>
+          <GhButton variant="ghost" size="sm" aria-label="Supprimer la question" onClick={() => onSave(qs.filter(x => x.id !== q.id))}><Trash2 size={12} /></GhButton>
+        </div>
+      ))}
+      <div className="flex gap-1.5">
+        <input className={`${input} flex-1`} placeholder="Ex. Points forts du projet ? Risques principaux ?" value={texte} onChange={e => setTexte(e.target.value)} />
+        <GhButton size="sm" variant="secondary" disabled={!texte.trim()} onClick={() => { onSave([...qs, { id: uid("q"), label: texte.trim(), required: false }]); setTexte(""); }}><Plus size={12} /></GhButton>
+      </div>
+    </div>
+  );
+}
+
+/** Formulaire complémentaire demandé au candidat à l'entrée dans le tour (rempli depuis son espace candidat). */
+function FormulaireComplementaire({ round, onSave }: { round: RoundRow; onSave: (f: FunnelSchema | null) => void }) {
+  const [ouvert, setOuvert] = useState(false);
+  const [brouillon, setBrouillon] = useState<FunnelSchema>(round.extra_form ?? { sections: [{ id: uid("s"), title: "Complément de dossier", fields: [] }] });
+  const nb = (round.extra_form?.sections ?? []).reduce((t, s) => t + s.fields.length, 0);
+  const [apercu, setApercu] = useState<Record<string, any>>({});
+  return (
+    <div className="space-y-1.5">
+      <div className="text-[11px] font-semibold text-muted-foreground">Formulaire complémentaire au candidat</div>
+      <div className="flex flex-wrap items-center gap-2 text-[12px]">
+        {nb > 0 ? <span>{nb} question(s) demandée(s) à l'entrée dans ce tour</span> : <span className="text-muted-foreground">Aucun : le candidat n'a rien à remplir à ce tour.</span>}
+        <GhButton size="sm" variant="secondary" onClick={() => { setBrouillon(round.extra_form ?? { sections: [{ id: uid("s"), title: "Complément de dossier", fields: [] }] }); setOuvert(true); }}>{nb > 0 ? "Modifier" : "Demander un formulaire"}</GhButton>
+        {nb > 0 && <GhButton size="sm" variant="ghost" onClick={() => { if (confirm("Retirer le formulaire complémentaire de ce tour ?")) onSave(null); }}>Retirer</GhButton>}
+      </div>
+      <p className="text-[10.5px] text-muted-foreground">Le candidat le remplit dans son espace personnel (lien {"{{lien}}"} des e-mails). Ses réponses apparaissent dans le dossier d'évaluation.</p>
+      <Dialog open={ouvert} onOpenChange={setOuvert}>
+        <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader><DialogTitle>Formulaire complémentaire — {round.name}</DialogTitle></DialogHeader>
+          <FunnelSchemaEditor schema={brouillon} onChange={setBrouillon} />
+          <details className="mt-3"><summary className="cursor-pointer text-[12px] font-semibold">Aperçu côté candidat</summary>
+            <div className="max-w-2xl mt-2"><FunnelFormRenderer schema={brouillon} answers={apercu} onChange={(id, v) => setApercu(a => ({ ...a, [id]: v }))} /></div>
+          </details>
+          <DialogFooter>
+            <GhButton variant="ghost" onClick={() => setOuvert(false)}>Annuler</GhButton>
+            <GhButton disabled={!brouillon.sections.some(x => x.fields.length) || brouillon.sections.some(x => x.fields.some(f => !f.label.trim()))}
+              onClick={() => { onSave({ sections: brouillon.sections.filter(x => x.fields.length) }); setOuvert(false); toast.success("Formulaire complémentaire enregistré"); }}>Enregistrer</GhButton>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
@@ -114,7 +173,11 @@ export default function FunnelRoundsPanel({ projectId }: { projectId: string | n
                   <textarea rows={2} className={`${input} w-full`} defaultValue={r.instructions ?? ""} onBlur={e => update.mutate({ id: r.id, patch: { instructions: e.target.value || null } })} />
                 </label>
               </div>
-              <Criteres round={r} />
+              <div className="space-y-4">
+                <Criteres round={r} />
+                <QuestionsOuvertes round={r} onSave={q => update.mutate({ id: r.id, patch: { evaluation_questions: q } })} />
+                <FormulaireComplementaire round={r} onSave={f => update.mutate({ id: r.id, patch: { extra_form: f } })} />
+              </div>
             </div>
           </div>
         );

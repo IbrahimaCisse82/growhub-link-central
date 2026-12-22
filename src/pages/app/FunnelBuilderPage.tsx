@@ -13,7 +13,7 @@ import { useFunnels, useSaveFunnel, useFunnelStats, useFunnelEmailJobs, type App
 import FunnelSchemaEditor from "@/components/funnel/FunnelSchemaEditor";
 import FunnelFormRenderer from "@/components/funnel/FunnelFormRenderer";
 import FunnelRoundsPanel from "@/components/funnel/FunnelRoundsPanel";
-import { depuisAncienFormat, MESSAGES_FUNNEL, rendreMessage, schemaParDefaut, schemaProblems, slugify, taux, validateAnswers, type Answers } from "@/lib/funnel";
+import { adressePublique, depuisAncienFormat, MESSAGES_FUNNEL, rendreMessage, schemaParDefaut, schemaProblems, slugify, taux, validateAnswers, type Answers } from "@/lib/funnel";
 
 const input = "w-full bg-background border border-border rounded-lg px-3 py-2 text-[12.5px] text-foreground";
 const STATUT: Record<string, { label: string; cls: string }> = {
@@ -59,13 +59,14 @@ function Emails({ funnel, onChange }: { funnel: ApplicationFunnel; onChange: (p:
   const { jobs, cancel, dispatch } = useFunnelEmailJobs(funnel.id);
   const enAttente = (jobs.data ?? []).filter(j => j.status === "queued").length;
   const msg = (k: string) => funnel.messages?.[k] ?? { ...MESSAGES_FUNNEL.find(m => m.kind === k)!.defaut, enabled: true };
+  const exemple = { nom: "Awa Diop", startup: "Sol Énergie", appel: funnel.title, tour: "Comité", entretien: "15/01/2027 à 10h00 — GROW HUB, Dakar", lien: `${adressePublique(window.location.origin, import.meta.env.BASE_URL)}/candidature/…` };
   return (
     <div className="space-y-4">
       <label className="flex items-center gap-2 text-[12.5px]">
         <input type="checkbox" checked={funnel.notifications_enabled} onChange={e => onChange({ notifications_enabled: e.target.checked, messages: Object.fromEntries(MESSAGES_FUNNEL.map(m => [m.kind, msg(m.kind)])) })} />
         Préparer automatiquement les e-mails aux candidats à chaque étape
       </label>
-      <p className="text-[11px] text-muted-foreground">Les e-mails sont mis en file d'attente, adressés à l'e-mail du dossier (jamais saisi à l'envoi), sans aucun montant ni note. Rien ne part tant qu'un coordinateur ne clique pas sur « Envoyer les e-mails en attente ». Variables : {"{{nom}}"}, {"{{startup}}"}, {"{{appel}}"}, {"{{tour}}"}.</p>
+      <p className="text-[11px] text-muted-foreground">Les e-mails sont mis en file d'attente, adressés à l'e-mail du dossier (jamais saisi à l'envoi), sans aucun montant ni note. Rien ne part tant qu'un coordinateur ne clique pas sur « Envoyer les e-mails en attente ». Variables : {"{{nom}}"}, {"{{startup}}"}, {"{{appel}}"}, {"{{tour}}"}, {"{{entretien}}"} (date, lieu, lien visio) et {"{{lien}}"} (espace personnel du candidat : suivi, formulaire complémentaire, entretien).</p>
       {MESSAGES_FUNNEL.map(m => {
         const v = msg(m.kind);
         const set = (p: Partial<typeof v>) => onChange({ messages: { ...Object.fromEntries(MESSAGES_FUNNEL.map(x => [x.kind, msg(x.kind)])), [m.kind]: { ...v, ...p } } });
@@ -75,7 +76,7 @@ function Emails({ funnel, onChange }: { funnel: ApplicationFunnel; onChange: (p:
             <input className={input} value={v.subject} onChange={e => set({ subject: e.target.value })} />
             <textarea className={input} rows={4} value={v.body} onChange={e => set({ body: e.target.value })} />
             <details className="text-[11px] text-muted-foreground"><summary className="cursor-pointer">Aperçu</summary>
-              <div className="mt-1 whitespace-pre-line border rounded p-2 bg-muted/30 text-foreground"><b>{rendreMessage(v.subject, { nom: "Awa Diop", startup: "Sol Énergie", appel: funnel.title, tour: "Comité" })}</b>{"\n\n"}{rendreMessage(v.body, { nom: "Awa Diop", startup: "Sol Énergie", appel: funnel.title, tour: "Comité" })}</div>
+              <div className="mt-1 whitespace-pre-line border rounded p-2 bg-muted/30 text-foreground"><b>{rendreMessage(v.subject, exemple)}</b>{"\n\n"}{rendreMessage(v.body, exemple)}</div>
             </details>
           </div>
         );
@@ -161,6 +162,8 @@ export default function FunnelBuilderPage() {
         thesis: aEnregistrer.thesis, form_schema: aEnregistrer.form_schema, status: aEnregistrer.status, opens_at: aEnregistrer.opens_at, closes_at: aEnregistrer.closes_at,
         allow_reapply: aEnregistrer.allow_reapply, reapply_after_days: aEnregistrer.allow_reapply ? aEnregistrer.reapply_after_days : null,
         notifications_enabled: aEnregistrer.notifications_enabled, messages: aEnregistrer.messages,
+        // Adresse de la plateforme pour le lien {{lien}} des e-mails (https uniquement)
+        ...(window.location.protocol === "https:" ? { public_base_url: adressePublique(window.location.origin, import.meta.env.BASE_URL) } : {}),
       });
       setDirty(false);
       toast.success(patch.status === "published" ? "Funnel publié : le formulaire est en ligne" : patch.status === "closed" ? "Funnel clôturé" : "Funnel enregistré");
