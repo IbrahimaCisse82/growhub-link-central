@@ -104,12 +104,15 @@ export function useFunnelEmailJobs(funnelId?: string) {
 
 export interface RoundRow { id: string; project_id: string | null; round_number: number; name: string; round_type: string; is_active: boolean; peer_visibility: boolean; pass_threshold: number | null; instructions: string | null }
 
-export function useProjectRounds(projectId?: string) {
+/** Tours d'un appel (projectId) ou tours communs sans projet (projectId = null). */
+export function useProjectRounds(projectId?: string | null) {
   return useQuery({
-    queryKey: ["application-rounds", "project", projectId],
-    enabled: !!projectId,
+    queryKey: ["application-rounds", "project", projectId ?? "communs"],
+    enabled: projectId !== undefined,
     queryFn: async () => {
-      const { data, error } = await db.from("application_rounds").select("*").eq("project_id", projectId).order("round_number");
+      let q = db.from("application_rounds").select("*");
+      q = projectId ? q.eq("project_id", projectId) : q.is("project_id", null);
+      const { data, error } = await q.order("round_number");
       if (error) throw error;
       return (data ?? []) as RoundRow[];
     },
@@ -159,7 +162,7 @@ export function useUpdateRound() {
 export function useCreateRound() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ project_id, name, round_type, round_number }: { project_id: string; name: string; round_type: string; round_number: number }) => {
+    mutationFn: async ({ project_id, name, round_type, round_number }: { project_id: string | null; name: string; round_type: string; round_number: number }) => {
       const { error } = await db.from("application_rounds").insert({ project_id, name, round_type, round_number, is_active: true });
       if (error) throw error;
     },

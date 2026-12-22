@@ -19,6 +19,7 @@ import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { reponsesLisibles, type FunnelSchema } from "@/lib/funnel";
+import FunnelRoundsPanel from "@/components/funnel/FunnelRoundsPanel";
 import { useAuth } from "@/hooks/useAuth";
 import { useAssignableUsers } from "@/hooks/useAssignableUsers";
 import { Inbox, Search, Mic, BarChart3 as BarChartIcon, CheckCircle2, XCircle, type LucideIcon } from "lucide-react";
@@ -229,7 +230,7 @@ function EvaluationDialog({ application, rounds }: { application: any; rounds: a
           </div>
         ) : (
           <div className="text-center text-muted-foreground text-sm py-6">
-            Aucun critère défini pour ce round. Configurez les critères dans les paramètres du round.
+            Aucun critère défini pour ce round. Configurez la grille dans Candidatures › Builder (paramètres avancés) ou dans Funnels › Tours & évaluateurs.
           </div>
         )}
 
@@ -559,6 +560,12 @@ export default function CandidaturesPage() {
                   </div>
                 ))}
               </div>
+            )}
+            {pagePerms.isProgramTeam && (
+              <details className="mt-3">
+                <summary className="cursor-pointer text-[12px] font-semibold">Paramètres avancés des rounds : évaluateurs attribués, grille pondérée, visibilité entre évaluateurs, seuil, consignes</summary>
+                <div className="mt-3"><FunnelRoundsPanel projectId={projectFilter ?? null} /></div>
+              </details>
             )}
           </div>
         </GhCard>
