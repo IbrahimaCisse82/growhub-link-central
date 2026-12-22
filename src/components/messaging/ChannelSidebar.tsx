@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import GhButton from "@/components/shared/GhButton";
+import NewDirectMessageDialog from "@/components/messaging/NewDirectMessageDialog";
 import { Hash, Lock, MessageSquare, Plus, Search, ChevronDown, ChevronRight } from "lucide-react";
 
 type Props = {
@@ -24,6 +25,7 @@ export default function ChannelSidebar({ channels, selectedId, onSelect, onCreat
   const [expandPublic, setExpandPublic] = useState(true);
   const [expandPrivate, setExpandPrivate] = useState(true);
   const [expandDM, setExpandDM] = useState(true);
+  const [showDM, setShowDM] = useState(false);
 
   const publicChannels = channels.filter(c => c.channel_type === "public" && myChannelIds.has(c.id));
   const privateChannels = channels.filter(c => c.channel_type === "private" && myChannelIds.has(c.id));
@@ -73,10 +75,10 @@ export default function ChannelSidebar({ channels, selectedId, onSelect, onCreat
       <div className="px-3 py-3 border-b border-border flex items-center justify-between">
         <h2 className="font-display text-sm font-bold text-foreground">GrowHub Chat</h2>
         <div className="flex items-center gap-1">
-          <button onClick={onSearch} className="p-1.5 rounded-md hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors">
+          <button onClick={onSearch} title="Rechercher dans les messages" aria-label="Rechercher dans les messages" className="p-1.5 rounded-md hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors">
             <Search className="w-4 h-4" />
           </button>
-          <button onClick={() => setShowCreate(true)} className="p-1.5 rounded-md hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors">
+          <button onClick={() => setShowCreate(true)} title="Créer un canal" aria-label="Créer un canal" className="p-1.5 rounded-md hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors">
             <Plus className="w-4 h-4" />
           </button>
         </div>
@@ -97,7 +99,13 @@ export default function ChannelSidebar({ channels, selectedId, onSelect, onCreat
         )}
 
         {/* Direct messages */}
-        <SectionHeader label="Messages directs" expanded={expandDM} toggle={() => setExpandDM(!expandDM)} count={directChannels.length} />
+        <div className="flex items-center">
+          <div className="flex-1"><SectionHeader label="Messages directs" expanded={expandDM} toggle={() => setExpandDM(!expandDM)} count={directChannels.length} /></div>
+          <button type="button" aria-label="Nouveau message direct" title="Nouveau message direct" onClick={() => setShowDM(true)}
+            className="mr-2 p-1 rounded-md hover:bg-secondary text-muted-foreground hover:text-foreground">
+            <Plus className="w-3.5 h-3.5" />
+          </button>
+        </div>
         {expandDM && directChannels.map(c => <ChannelItem key={c.id} channel={c} />)}
 
         {/* Browse channels */}
@@ -118,6 +126,8 @@ export default function ChannelSidebar({ channels, selectedId, onSelect, onCreat
           </div>
         )}
       </div>
+
+      <NewDirectMessageDialog open={showDM} onOpenChange={setShowDM} onOpened={onSelect} />
 
       {/* Create channel dialog */}
       <Dialog open={showCreate} onOpenChange={setShowCreate}>
