@@ -11,7 +11,7 @@ import { controlerContrat, periodeEssaiMaxMois, soldeConges, calculerSTC, calcul
 import { calculerDADS, type BulletinArchive, type LigneDADS } from "./senpaie/dads";
 import { retenueDuMois, type Avance } from "./senpaie/avances";
 import { trouverSursalaire } from "./senpaie/netInverse";
-import { attestationHtml, corpsAttestation, soldeToutCompteHtml, TITRES_ATTESTATION, type TypeAttestation, type EntrepriseDoc, type SalarieDoc, type MontantsSTC } from "./senpaie/documentsRH";
+import { attestationHtml, certificatHtml, corpsAttestation, corpsCertificat, soldeToutCompteHtml, TITRES_ATTESTATION, TITRE_CERTIFICAT, type TypeAttestation, type EntrepriseDoc, type SalarieDoc, type MontantsSTC } from "./senpaie/documentsRH";
 
 export { periodeEssaiMaxMois, dureePreavisMois, finCongeMaternite, nomFichierContrat };
 export type { ChampManquant, SoldeConges, SoldeToutCompte, STCNet, LigneDADS };
@@ -239,7 +239,8 @@ export { TITRES_ATTESTATION, type TypeAttestation };
 export function entrepriseDoc(org: OrgPourContrat | null | undefined): EntrepriseDoc {
   const o = org ?? {};
   const adresse = [o.address, o.city].filter(Boolean).join(", ");
-  return { nom: o.company_name || "", adresse, telephone: o.phone || undefined, ninea: o.ninea || undefined, lieu: o.signatory_city || o.city || adresse || "Dakar" };
+  return { nom: o.company_name || "", adresse, telephone: o.phone || undefined, ninea: o.ninea || undefined, lieu: o.signatory_city || o.city || adresse || "Dakar",
+    signataire: o.signatory_name && o.signatory_name !== "La Direction" ? o.signatory_name : undefined, qualite: o.signatory_role || undefined };
 }
 
 export function salarieDoc(emp: HrEmployee, dateSortie?: string | null): SalarieDoc {
@@ -258,6 +259,13 @@ export function salaireMensuelContractuel(emp: HrEmployee, params: PayrollParams
     avance_tabaski: 0, avance_caisse: 0, avance_financiere: 0, ret_cooperative: 0, frais_medicaux: 0, gratification: 0, regul_ir: 0, retenue_echeances: 0 };
   const p = calculerPaie(neutre, params, finMois);
   return { brut: Math.round(p.brut), net: Math.round(p.net) };
+}
+
+/** Certificat de travail remis à la sortie du salarié. */
+export function certificatGrowHub(emp: HrEmployee, org: OrgPourContrat | null | undefined, dateSortie: string, dateDoc?: string) {
+  const ent = entrepriseDoc(org);
+  const s = salarieDoc(emp, dateSortie);
+  return { titre: TITRE_CERTIFICAT, corps: corpsCertificat(s, ent), html: certificatHtml(s, ent, dateDoc || aujourdhui()) };
 }
 
 export function attestationGrowHub(type: TypeAttestation, emp: HrEmployee, params: PayrollParams, org: OrgPourContrat | null | undefined, opts: { dateDoc?: string; dateSortie?: string | null } = {}) {

@@ -11,7 +11,7 @@ import { useHrLeaveRequests } from "@/hooks/useHrLeaves";
 import { useHrExits, useHrDocumentsLog, type HrExit } from "@/hooks/useHrLegal";
 import { useOrgSettings } from "@/hooks/useOrgSettings";
 import HrDocumentPreview from "./HrDocumentPreview";
-import { attestationGrowHub, calculerSoldeToutCompte, montantsDepuisResultat, montantsDepuisSortie, soldeToutCompteGrowHub, MOTIFS_SORTIE, type MotifSortie } from "@/lib/hrLegal";
+import { certificatGrowHub, calculerSoldeToutCompte, montantsDepuisResultat, montantsDepuisSortie, soldeToutCompteGrowHub, MOTIFS_SORTIE, type MotifSortie } from "@/lib/hrLegal";
 import { fmtXOF, type HrEmployee, type PayrollParams } from "@/lib/payroll";
 
 const r = (n: number) => Math.round(n || 0);
@@ -46,7 +46,7 @@ export default function HrExitsPanel({ employees, params, canManage }: { employe
     setDoc({ titre: "Reçu pour solde de tout compte", html: soldeToutCompteGrowHub(e, org, x.date_sortie, x.motif, montantsDepuisSortie(x)), fichier: `STC_${mat(e)}`, employee_id: e.id!, type: "solde_tout_compte", reference_id: x.id });
   };
   const certificat = (e: HrEmployee, dateFin: string) => {
-    const a = attestationGrowHub("travail", e, params, org, { dateSortie: dateFin });
+    const a = certificatGrowHub(e, org, dateFin);
     setDoc({ titre: "Certificat de travail", html: a.html, fichier: `certificat_travail_${mat(e)}`, employee_id: e.id!, type: "attestation_travail" });
   };
 
