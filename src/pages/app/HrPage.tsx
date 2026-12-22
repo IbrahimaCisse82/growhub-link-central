@@ -1186,15 +1186,17 @@ export default function HrPage() {
         title="Gestion RH & Paie"
         subtitle="Module complet de paie conforme au droit sénégalais — Barème fiscal, cotisations sociales et bulletins"
         actions={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2 max-w-full">
             <Select value={String(payrollMonth)} onValueChange={v => setPayrollMonth(Number(v))}>
               <SelectTrigger className="w-[132px] h-9"><SelectValue /></SelectTrigger>
               <SelectContent>{MOIS.map((m, i) => <SelectItem key={m} value={String(i)}>{m}</SelectItem>)}</SelectContent>
             </Select>
             <Input className="w-24 h-9" type="number" value={payrollYear} onChange={e => setPayrollYear(Number(e.target.value))} />
-            {canManageHr && <GhButton size="sm" variant="secondary" onClick={handleCalculatePayroll} disabled={isPeriodClosed}>
+            {canManageHr && <GhButton size="sm" variant="secondary" onClick={handleCalculatePayroll} disabled={isPeriodClosed}
+              title={isPeriodClosed ? "Paie de ce mois déjà validée : période clôturée" : undefined}>
               <Calculator size={14} className="mr-1" /> Calculer la paie
             </GhButton>}
+            {isPeriodClosed && <span className="text-[11px] px-2 py-1 rounded-md bg-primary/10 text-primary font-medium">🔒 Période clôturée</span>}
             {canManageHr && <GhButton size="sm" variant="secondary" onClick={() => setBulkConfirm(true)} disabled={exportTargets.length === 0 || !!bulkProgress}>
               <FileDown size={14} className="mr-1" />
               {selectedIds.size > 0 ? `Bulletins PDF (${selectedIds.size} sél.)` : "Bulletins PDF du mois"}
