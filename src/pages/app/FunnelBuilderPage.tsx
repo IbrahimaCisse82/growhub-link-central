@@ -9,6 +9,7 @@ import GhCard from "@/components/shared/GhCard";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { useProjects } from "@/hooks/useProjects";
+import { useAuth } from "@/hooks/useAuth";
 import { useFunnels, useSaveFunnel, useFunnelStats, useFunnelEmailJobs, type ApplicationFunnel } from "@/hooks/useFunnels";
 import FunnelSchemaEditor from "@/components/funnel/FunnelSchemaEditor";
 import FunnelFormRenderer from "@/components/funnel/FunnelFormRenderer";
@@ -88,6 +89,7 @@ function Statistiques({ funnelId, slug }: { funnelId: string; slug: string }) {
 
 function Emails({ funnel, onChange }: { funnel: ApplicationFunnel; onChange: (p: Partial<ApplicationFunnel>) => void }) {
   const { jobs, cancel, dispatch } = useFunnelEmailJobs(funnel.id);
+  const { isAdmin } = useAuth();
   const enAttente = (jobs.data ?? []).filter(j => j.status === "queued").length;
   const msg = (k: string) => funnel.messages?.[k] ?? { ...MESSAGES_FUNNEL.find(m => m.kind === k)!.defaut, enabled: true };
   const exemple = { nom: "Awa Diop", startup: "Sol Énergie", appel: funnel.title, tour: "Comité", entretien: "15/01/2027 à 10h00 — GROW HUB, Dakar", lien: `${adressePublique(window.location.origin, import.meta.env.BASE_URL)}/candidature/…` };
@@ -114,10 +116,11 @@ function Emails({ funnel, onChange }: { funnel: ApplicationFunnel; onChange: (p:
       })}
       <GhCard title={`File d'attente (${enAttente} en attente)`}>
         <div className="flex justify-end mb-2">
+          {!isAdmin ? <p className="text-[11px] text-muted-foreground">L'envoi des e-mails est réservé à la coordination (accès protégé par double authentification).</p> :
           <GhButton size="sm" disabled={!enAttente || dispatch.isPending} onClick={() => {
             if (!confirm(`Envoyer réellement ${enAttente} e-mail(s) aux candidats ? Cette action est définitive.`)) return;
             dispatch.mutate(undefined, { onSuccess: r => toast.success(`${r?.sent ?? 0} e-mail(s) envoyé(s), ${r?.failed ?? 0} en échec`), onError: (e: any) => toast.error(e?.message ?? "Envoi impossible") });
-          }}><Send size={13} className="mr-1" />Envoyer les e-mails en attente</GhButton>
+          }}><Send size={13} className="mr-1" />Envoyer les e-mails en attente</GhButton>}
         </div>
         <table className="w-full text-[11.5px]">
           <tbody>

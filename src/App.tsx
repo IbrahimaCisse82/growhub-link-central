@@ -175,7 +175,8 @@ const App = () => (
                 <Route path="budgets" element={<BudgetsPage />} />
                 <Route path="evenements" element={<EvenementsPage />} />
                 <Route path="evenements/:id" element={<EventDetailPage />} />
-                <Route path="funnel-builder" element={<AdminRoute><FunnelBuilderPage /></AdminRoute>} />
+                {/* Chefs de projet : accès limité par la base aux funnels de leurs projets (can_manage_funnel) */}
+                <Route path="funnel-builder" element={<RoleRoute allow={["project_manager"]}><FunnelBuilderPage /></RoleRoute>} />
                 <Route path="messagerie" element={<MessagingPage />} />
                 <Route path="ressources" element={<ResourcesPage />} />
                 <Route path="analytics" element={<AnalyticsPage />} />

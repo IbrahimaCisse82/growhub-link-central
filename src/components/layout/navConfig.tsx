@@ -180,7 +180,7 @@ export const PERSONA_ALLOWED_PATHS: Record<string, string[] | null> = {
     "/app/portefeuilles", "/app/programmes", "/app/projets", "/app/jalons",
     "/app/taches", "/app/gantt", "/app/risques",
     "/app/budgets", "/app/grants", "/app/grants-analytics",
-    "/app/cohortes", "/app/entreprises", "/app/candidatures",
+    "/app/cohortes", "/app/entreprises", "/app/candidatures", "/app/funnel-builder",
     "/app/rdv", "/app/messagerie", "/app/ressources",
     "/app/analytics", "/app/analytics/impact", "/app/rapports/bailleurs", "/app/me", "/app/terrain",
     "/app/parametres/securite",
