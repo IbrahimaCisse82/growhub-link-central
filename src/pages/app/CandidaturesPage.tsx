@@ -18,7 +18,8 @@ import { toast } from "@/hooks/use-toast";
 import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { reponsesLisibles, type FunnelSchema } from "@/lib/funnel";
+import { questionsManquantes, reponsesLisibles, type EvaluationQuestion, type FunnelSchema } from "@/lib/funnel";
+import ApplicationInterviewsPanel, { ComplementsCandidat } from "@/components/applications/ApplicationInterviewsPanel";
 import FunnelRoundsPanel from "@/components/funnel/FunnelRoundsPanel";
 import { useAuth } from "@/hooks/useAuth";
 import { useAssignableUsers } from "@/hooks/useAssignableUsers";
@@ -96,6 +97,8 @@ function EvaluationDialog({ application, rounds }: { application: any; rounds: a
   const [scores, setScores] = useState<Record<string, number>>({});
   const [notes, setNotes] = useState("");
   const [recommendation, setRecommendation] = useState("hold");
+  const [reponsesOuvertes, setReponsesOuvertes] = useState<Record<string, string>>({});
+  const permsDialog = usePermissions();
 
   const myEval = evaluations?.find(e => e.evaluator_id === user?.id);
   const roundCourant = rounds.find(r => r.id === selectedRound);
@@ -113,16 +116,20 @@ function EvaluationDialog({ application, rounds }: { application: any; rounds: a
   const soumises = (evaluations ?? []).filter(e => e.submitted_at && Object.keys((e.scores as object) ?? {}).length);
   const moyenne = soumises.length ? soumises.reduce((t, e) => t + Number(e.total_score ?? 0), 0) / soumises.length : null;
   const reco = (k: string) => soumises.filter(e => e.recommendation === k).length;
+  const questions: EvaluationQuestion[] = (roundCourant as any)?.evaluation_questions ?? [];
 
   // Reprend ma propre évaluation du round pour la compléter plutôt que l'écraser.
   useEffect(() => {
     setScores((myEval?.scores as Record<string, number>) ?? {});
     setNotes(myEval?.notes ?? "");
     setRecommendation(myEval?.recommendation ?? "hold");
+    setReponsesOuvertes(((myEval as any)?.answers as Record<string, string>) ?? {});
   }, [myEval?.id, selectedRound]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const submitEval = useMutation({
     mutationFn: async () => {
+      const manquantes = questionsManquantes(questions, reponsesOuvertes);
+      if (manquantes.length) throw new Error(`Répondez aux questions obligatoires : ${manquantes.map(q => q.label).join(" ; ")}`);
       const totalScore = criteria?.reduce((sum, c) => {
         const score = scores[c.id] ?? 0;
         return sum + (score * Number(c.weight));
@@ -135,14 +142,16 @@ function EvaluationDialog({ application, rounds }: { application: any; rounds: a
         notes,
         recommendation,
         total_score: totalScore,
+        answers: questions.length ? reponsesOuvertes : null,
         submitted_at: new Date().toISOString(),
-      }, { onConflict: "application_id,round_id,evaluator_id" });
+      } as any, { onConflict: "application_id,round_id,evaluator_id" });
       if (error) throw error;
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["application-evaluations"] });
       toast({ title: "✓ Évaluation soumise" });
     },
+    onError: (e: Error) => toast({ title: "Évaluation non soumise", description: e.message, variant: "destructive" }),
   });
 
   return (
@@ -209,6 +218,21 @@ function EvaluationDialog({ application, rounds }: { application: any; rounds: a
           </div>
         )}
 
+        {questions.length > 0 && soumises.some(e => (e as any).answers && e.evaluator_id !== user?.id) && (
+          <details className="rounded-lg border border-border p-2.5 mb-3">
+            <summary className="cursor-pointer text-[12px] font-semibold">Réponses ouvertes des autres évaluateurs</summary>
+            <div className="mt-2 space-y-2">{questions.map(q => (
+              <div key={q.id} className="text-[12px]"><div className="font-medium">{q.label}</div>
+                {soumises.filter(e => e.evaluator_id !== user?.id && (e as any).answers?.[q.id]).map(e => <p key={e.id} className="text-muted-foreground whitespace-pre-line">— {(e as any).answers[q.id]}</p>)}
+              </div>
+            ))}</div>
+          </details>
+        )}
+        <div className="space-y-2 mb-3">
+          <ComplementsCandidat applicationId={application.id} rounds={rounds} />
+          <ApplicationInterviewsPanel application={application} roundId={selectedRound} canManage={permsDialog.canManageApplications || permsDialog.isProgramTeam} />
+        </div>
+
         {/* Scoring form */}
         {criteria && criteria.length > 0 ? (
           <div className="space-y-3 max-h-[300px] overflow-y-auto">
@@ -234,6 +258,13 @@ function EvaluationDialog({ application, rounds }: { application: any; rounds: a
           </div>
         )}
 
+        {questions.map(q => (
+          <div key={q.id} className="mt-2">
+            <label className="text-[12px] font-semibold text-foreground">{q.label}{q.required && <span className="text-destructive"> *</span>}</label>
+            <textarea value={reponsesOuvertes[q.id] ?? ""} onChange={e => setReponsesOuvertes(r => ({ ...r, [q.id]: e.target.value }))}
+              className="w-full bg-surface-2 border border-border rounded-lg p-2.5 text-[12px] text-foreground resize-y h-16 mt-1" />
+          </div>
+        ))}
         <textarea
           placeholder="Notes d'évaluation…"
           value={notes}

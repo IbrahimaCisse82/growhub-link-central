@@ -27,6 +27,7 @@ export default function PublicFunnelPage() {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [erreur, setErreur] = useState("");
+  const [lienSuivi, setLienSuivi] = useState("");
   const started = useRef(false);
   const sid = useMemo(sessionId, []);
   const brouillon = `gh_funnel_draft_${slug}`;
@@ -70,17 +71,19 @@ export default function PublicFunnelPage() {
     }
     setSubmitting(true); setErreur("");
     const core = coreValues(funnel.form_schema, answers);
-    const { error } = await db.from("public_applications").insert({
+    // La fonction renvoie le lien personnel du candidat (espace de suivi)
+    const { data: jeton, error } = await db.rpc("submit_public_application", { _payload: {
       funnel_id: funnel.id,
       full_name: core.full_name, email: core.email, startup_name: core.startup_name,
-      phone: core.phone ?? null, sector: core.sector ?? null, stage: core.stage ?? null, website: core.website ?? null,
-      pitch: core.pitch ?? null, motivation: core.motivation ?? null,
+      phone: core.phone ?? "", sector: core.sector ?? "", stage: core.stage ?? "", website: core.website ?? "",
+      pitch: core.pitch ?? "", motivation: core.motivation ?? "",
       answers: cleanAnswers(funnel.form_schema, answers),
-    });
+    } });
     setSubmitting(false);
     if (error) { setErreur(error.message?.includes("déjà") || error.message?.includes("partir du") || error.message?.includes("ouvert") ? error.message : "L'envoi a échoué. Réessayez dans un instant."); return; }
     track("submit", funnel.id);
     try { localStorage.removeItem(brouillon); } catch { /* rien */ }
+    setLienSuivi(jeton ? `${window.location.origin}${(import.meta.env.BASE_URL ?? "/").replace(/\/$/, "")}/candidature/${jeton}` : "");
     setSubmitted(true);
   };
 
@@ -97,6 +100,17 @@ export default function PublicFunnelPage() {
       <div className="text-4xl">✓</div>
       <h1 className="text-lg font-semibold">Candidature envoyée</h1>
       <p className="text-sm text-muted-foreground">Merci. Votre candidature à « {funnel.title} » a bien été reçue. L'équipe vous recontactera à chaque étape de la sélection.</p>
+      {lienSuivi && (
+        <div className="text-left mt-4 rounded-lg border border-primary/30 bg-primary/5 p-3 space-y-2">
+          <p className="text-[13px] font-semibold">Votre espace candidat</p>
+          <p className="text-[12px] text-muted-foreground">Conservez ce lien personnel : il vous permet de suivre votre dossier, de compléter les documents demandés et de voir vos rendez-vous. Ne le partagez pas.</p>
+          <div className="flex gap-2">
+            <input readOnly value={lienSuivi} className="flex-1 text-[12px] bg-background border border-border rounded-lg px-2 py-1.5" onFocus={e => e.target.select()} aria-label="Lien de votre espace candidat" />
+            <button type="button" className="text-[12px] px-3 rounded-lg bg-primary text-primary-foreground" onClick={() => { navigator.clipboard?.writeText(lienSuivi); }}>Copier</button>
+          </div>
+          <a href={lienSuivi} className="text-[12px] text-primary underline">Ouvrir mon espace</a>
+        </div>
+      )}
     </div>
   );
   const fmt = (d: string | null) => d ? new Date(d).toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" }) : null;

@@ -232,14 +232,17 @@ export function reponsesLisibles(schema: FunnelSchema | null | undefined, answer
   return out;
 }
 
-export type FunnelMessageKind = "submitted" | "next_round" | "accepted" | "rejected";
+export type FunnelMessageKind = "submitted" | "next_round" | "interview" | "accepted" | "rejected";
 export const MESSAGES_FUNNEL: { kind: FunnelMessageKind; label: string; quand: string; defaut: { subject: string; body: string } }[] = [
   { kind: "submitted", label: "Candidature reçue", quand: "dès la soumission du formulaire public", defaut: {
     subject: "Votre candidature à {{appel}} a bien été reçue",
-    body: "Bonjour {{nom}},\n\nNous avons bien reçu la candidature de {{startup}} à l'appel {{appel}}. Notre équipe l'examinera et reviendra vers vous à chaque étape.\n\nCordialement,\nL'équipe GROW HUB" } },
+    body: "Bonjour {{nom}},\n\nNous avons bien reçu la candidature de {{startup}} à l'appel {{appel}}. Notre équipe l'examinera et reviendra vers vous à chaque étape.\n\nSuivez votre dossier à tout moment : {{lien}}\n\nCordialement,\nL'équipe GROW HUB" } },
   { kind: "next_round", label: "Passage au tour suivant", quand: "quand la candidature entre dans un nouveau tour", defaut: {
     subject: "{{startup}} passe à l'étape « {{tour}} »",
-    body: "Bonjour {{nom}},\n\nBonne nouvelle : la candidature de {{startup}} à l'appel {{appel}} passe à l'étape « {{tour}} ». Nous vous contacterons pour la suite.\n\nCordialement,\nL'équipe GROW HUB" } },
+    body: "Bonjour {{nom}},\n\nBonne nouvelle : la candidature de {{startup}} à l'appel {{appel}} passe à l'étape « {{tour}} ». Si un complément vous est demandé, vous le trouverez dans votre espace candidat : {{lien}}\n\nCordialement,\nL'équipe GROW HUB" } },
+  { kind: "interview", label: "Entretien planifié", quand: "quand un entretien est planifié ou déplacé", defaut: {
+    subject: "Entretien pour {{startup}} — {{appel}}",
+    body: "Bonjour {{nom}},\n\nVotre entretien dans le cadre de l'appel {{appel}} est prévu le {{entretien}}.\n\nDétails et suivi de votre dossier : {{lien}}\n\nCordialement,\nL'équipe GROW HUB" } },
   { kind: "accepted", label: "Candidature retenue", quand: "quand la candidature est acceptée", defaut: {
     subject: "Félicitations : {{startup}} est retenue pour {{appel}}",
     body: "Bonjour {{nom}},\n\nNous avons le plaisir de vous annoncer que {{startup}} est retenue pour {{appel}}. Vous recevrez prochainement les informations de démarrage.\n\nCordialement,\nL'équipe GROW HUB" } },
@@ -249,8 +252,22 @@ export const MESSAGES_FUNNEL: { kind: FunnelMessageKind; label: string; quand: s
 ];
 
 /** Même rendu que la fonction SQL funnel_message_render (aperçu dans le constructeur). */
-export function rendreMessage(tpl: string, v: { nom?: string; startup?: string; appel?: string; tour?: string }): string {
-  return (tpl ?? "").split("{{nom}}").join(v.nom ?? "").split("{{startup}}").join(v.startup ?? "").split("{{appel}}").join(v.appel ?? "").split("{{tour}}").join(v.tour ?? "");
+export function rendreMessage(tpl: string, v: { nom?: string; startup?: string; appel?: string; tour?: string; lien?: string; entretien?: string }): string {
+  return (tpl ?? "").split("{{nom}}").join(v.nom ?? "").split("{{startup}}").join(v.startup ?? "").split("{{appel}}").join(v.appel ?? "")
+    .split("{{tour}}").join(v.tour ?? "").split("{{lien}}").join(v.lien ?? "").split("{{entretien}}").join(v.entretien ?? "");
+}
+
+/** Question ouverte posée aux évaluateurs d'un tour (en plus de la grille notée). */
+export interface EvaluationQuestion { id: string; label: string; required: boolean }
+
+/** Réponses obligatoires manquantes d'une évaluation. */
+export function questionsManquantes(questions: EvaluationQuestion[] | null | undefined, answers: Record<string, string> | null | undefined): EvaluationQuestion[] {
+  return (questions ?? []).filter(q => q.required && !(answers?.[q.id] ?? "").trim());
+}
+
+/** Adresse publique de la plateforme (pour les liens des e-mails), sans barre finale. */
+export function adressePublique(origin: string, base: string | undefined): string {
+  return `${origin}${(base ?? "/").replace(/\/$/, "")}`;
 }
 
 /** Taux de passage entre deux étapes du funnel (en %, arrondi). */

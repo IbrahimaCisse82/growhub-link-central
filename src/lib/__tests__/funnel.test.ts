@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { conditionMet, visibleFields, validateAnswers, cleanAnswers, coreValues, schemaProblems, schemaParDefaut, slugify, depuisAncienFormat, reponsesLisibles, rendreMessage, taux, type FunnelSchema } from "@/lib/funnel";
+import { adressePublique, questionsManquantes, MESSAGES_FUNNEL, conditionMet, visibleFields, validateAnswers, cleanAnswers, coreValues, schemaProblems, schemaParDefaut, slugify, depuisAncienFormat, reponsesLisibles, rendreMessage, taux, type FunnelSchema } from "@/lib/funnel";
 
 const schema: FunnelSchema = { sections: [
   { id: "s1", title: "Porteur", fields: [
@@ -81,5 +81,25 @@ describe("Conception du formulaire", () => {
     expect(rendreMessage("Bonjour {{nom}}, {{startup}} passe à « {{tour}} » ({{appel}})", { nom: "Awa", startup: "Sol", tour: "Comité", appel: "PAERID" })).toBe("Bonjour Awa, Sol passe à « Comité » (PAERID)");
     expect(taux(200, 50)).toBe(25);
     expect(taux(0, 5)).toBe(0);
+  });
+});
+
+describe("Tours : questions ouvertes, liens et messages", () => {
+  it("questions obligatoires sans réponse", () => {
+    const q = [{ id: "a", label: "Points forts", required: true }, { id: "b", label: "Risques", required: false }];
+    expect(questionsManquantes(q, { a: "  " }).map(x => x.id)).toEqual(["a"]);
+    expect(questionsManquantes(q, { a: "Équipe solide" })).toEqual([]);
+    expect(questionsManquantes(null, {})).toEqual([]);
+  });
+  it("adresse publique sans barre finale (site à la racine ou sous un chemin)", () => {
+    expect(adressePublique("https://test.growhub-managementsystem.online", "/")).toBe("https://test.growhub-managementsystem.online");
+    expect(adressePublique("https://ibrahimacisse82.github.io", "/growhub-link-central/")).toBe("https://ibrahimacisse82.github.io/growhub-link-central");
+  });
+  it("les messages par défaut donnent le lien de l'espace candidat et la date d'entretien", () => {
+    const m = Object.fromEntries(MESSAGES_FUNNEL.map(x => [x.kind, x.defaut.body]));
+    expect(m.submitted).toContain("{{lien}}");
+    expect(m.next_round).toContain("{{lien}}");
+    expect(m.interview).toContain("{{entretien}}");
+    expect(rendreMessage("Le {{entretien}} : {{lien}}", { entretien: "15/01/2027 à 10h00", lien: "https://x/candidature/t" })).toBe("Le 15/01/2027 à 10h00 : https://x/candidature/t");
   });
 });

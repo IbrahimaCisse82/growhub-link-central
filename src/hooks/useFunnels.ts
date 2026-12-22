@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import type { FunnelSchema } from "@/lib/funnel";
+import type { EvaluationQuestion, FunnelSchema } from "@/lib/funnel";
 
 export interface FunnelMessage { enabled?: boolean; subject: string; body: string }
 export interface ApplicationFunnel {
@@ -18,6 +18,7 @@ export interface ApplicationFunnel {
   reapply_after_days: number | null;
   notifications_enabled: boolean;
   messages: Record<string, FunnelMessage>;
+  public_base_url?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -102,7 +103,14 @@ export function useFunnelEmailJobs(funnelId?: string) {
   return { jobs, cancel, dispatch };
 }
 
-export interface RoundRow { id: string; project_id: string | null; round_number: number; name: string; round_type: string; is_active: boolean; peer_visibility: boolean; pass_threshold: number | null; instructions: string | null }
+export interface RoundRow {
+  id: string; project_id: string | null; round_number: number; name: string; round_type: string; is_active: boolean;
+  peer_visibility: boolean; pass_threshold: number | null; instructions: string | null;
+  /** Formulaire complémentaire demandé au candidat quand il entre dans ce tour */
+  extra_form: FunnelSchema | null;
+  /** Questions ouvertes posées aux évaluateurs de ce tour */
+  evaluation_questions: EvaluationQuestion[];
+}
 
 /** Tours d'un appel (projectId) ou tours communs sans projet (projectId = null). */
 export function useProjectRounds(projectId?: string | null) {
