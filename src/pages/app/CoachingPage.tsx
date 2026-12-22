@@ -388,9 +388,9 @@ export default function CoachingPage() {
                       <td className="px-3.5 py-2.5 border-b border-border">
                         <div className="flex gap-1 flex-wrap">
                           <SessionDetailDialog session={s} />
-                          {s.status === "planned" && <GhButton variant="primary" size="sm" onClick={() => updateStatus.mutate({ id: s.id, status: "confirmed" })}>Confirmer</GhButton>}
-                          {s.status === "confirmed" && <GhButton variant="accent" size="sm" onClick={() => updateStatus.mutate({ id: s.id, status: "completed" })}>Terminer</GhButton>}
-                          {(s.status === "planned" || s.status === "confirmed") && <GhButton variant="ghost" size="sm" onClick={() => updateStatus.mutate({ id: s.id, status: "cancelled" })}>Annuler</GhButton>}
+                          {canPlan && s.status === "planned" && <GhButton variant="primary" size="sm" onClick={() => updateStatus.mutate({ id: s.id, status: "confirmed" })}>Confirmer</GhButton>}
+                          {canPlan && s.status === "confirmed" && new Date(s.scheduled_at).getTime() <= Date.now() && <GhButton variant="accent" size="sm" onClick={() => updateStatus.mutate({ id: s.id, status: "completed" })}>Terminer</GhButton>}
+                          {canPlan && (s.status === "planned" || s.status === "confirmed") && <GhButton variant="ghost" size="sm" onClick={() => { if (window.confirm("Annuler cette séance ?")) updateStatus.mutate({ id: s.id, status: "cancelled" }); }}>Annuler</GhButton>}
                         </div>
                       </td>
                     </tr>
