@@ -28,6 +28,7 @@ import { Plus, FileSignature, AlertTriangle, Trash2, Pencil, CheckCircle2 } from
 import { toast } from "sonner";
 import { fmtXOF } from "@/lib/payroll";
 import { useOrgSettings } from "@/hooks/useOrgSettings";
+import { useHrDocumentsLog } from "@/hooks/useHrLegal";
 import { contratHtml, champsManquants, controlerContratGrowHub, finPeriodeEssai, modeleContrat, nomFichierContrat, periodeEssaiMaxMois, type ChampManquant } from "@/lib/hrLegal";
 import { telechargerContratWord } from "@/lib/senpaie/contratTemplates";
 import { exportBlocsToPdf } from "@/lib/senpaie/pdfExport";
@@ -61,6 +62,7 @@ export default function HrContractsPanel({ canManage, restrictedEmployeeId }: Pr
   const { contracts, upsert, remove } = useHrContracts(restrictedEmployeeId ?? undefined);
   const { alerts } = useHrContractAlerts();
   const { data: org } = useOrgSettings();
+  const { log } = useHrDocumentsLog(canManage);
   const [apercu, setApercu] = useState<{ html: string; contrat: HrContract } | null>(null);
   const [generating, setGenerating] = useState(false);
   const [dlgOpen, setDlgOpen] = useState(false);
@@ -122,7 +124,11 @@ export default function HrContractsPanel({ canManage, restrictedEmployeeId }: Pr
     return { emp, html: contratHtml(emp, c, org) };
   };
   const manquantsDe = (c: HrContract) => { const emp = empMap.get(c.employee_id); return emp ? champsManquants(emp, c, org) : []; };
-  const marquerGenere = (c: HrContract) => { if (c.id) upsert.mutate({ id: c.id, genere_le: new Date().toISOString() }); };
+  const marquerGenere = (c: HrContract, format: "pdf" | "word" = "pdf") => {
+    if (!c.id || !canManage) return;
+    upsert.mutate({ id: c.id, genere_le: new Date().toISOString() });
+    log.mutate({ employee_id: c.employee_id, type: "contrat", format, reference_id: c.id });
+  };
   const ouvrirApercu = (c: HrContract) => { const r = preparer(c); if (r) setApercu({ html: r.html, contrat: c }); };
   const genererPdf = async (c: HrContract) => {
     const r = preparer(c); if (!r) return;
@@ -137,7 +143,7 @@ export default function HrContractsPanel({ canManage, restrictedEmployeeId }: Pr
   const genererWord = (c: HrContract) => {
     const r = preparer(c); if (!r) return;
     telechargerContratWord(r.html, nomFichierContrat({ type: modeleContrat(c.contract_type)!, matricule: r.emp.matricule }, "doc"));
-    marquerGenere(c);
+    marquerGenere(c, "word");
     toast.success("Contrat Word généré (modifiable)");
   };
   const essaiMax = periodeEssaiMaxMois(empMap.get(draft.employee_id ?? "")?.statut);

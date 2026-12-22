@@ -23,6 +23,7 @@ import { Plus, FileText, Users, DollarSign, TrendingUp, Trash2, Pencil, Eye, Dow
 import HrLeavesPanel from "@/components/hr/HrLeavesPanel";
 import HrContractsPanel from "@/components/hr/HrContractsPanel";
 import HrExitsPanel from "@/components/hr/HrExitsPanel";
+import HrAttestationsPanel from "@/components/hr/HrAttestationsPanel";
 import HrAdvancesPanel from "@/components/hr/HrAdvancesPanel";
 import HrSimulatorPanel from "@/components/hr/HrSimulatorPanel";
 import HrDadsPanel from "@/components/hr/HrDadsPanel";
@@ -1580,6 +1581,7 @@ export default function HrPage() {
             canManage={canManageHr}
             restrictedEmployeeId={!canManageHr && employees[0]?.id ? employees[0].id : null}
           />
+          <div className="mt-4"><HrAttestationsPanel employees={employees} params={params} canManage={canManageHr} /></div>
         </TabsContent>
 
         {/* ═══ NOTES DE FRAIS ═══ */}
