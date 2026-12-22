@@ -8,6 +8,8 @@ import Pill from "@/components/shared/Pill";
 import EmptyState from "@/components/shared/EmptyState";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMilestones } from "@/hooks/useMilestones";
+import { useAuth } from "@/hooks/useAuth";
+import AddMilestoneDialog from "@/components/projects/AddMilestoneDialog";
 
 const statusColor: Record<string, "green" | "blue" | "amber" | "gray"> = {
   completed: "green", pending: "amber", in_progress: "blue", cancelled: "gray",
@@ -63,6 +65,9 @@ function TimelineView({ milestones }: { milestones: any[] }) {
 export default function JalonsPage() {
   const { data: milestones, isLoading } = useMilestones();
   const [viewMode, setViewMode] = useState<"table" | "timeline">("table");
+  const [addOpen, setAddOpen] = useState(false);
+  const { isAdmin, roles } = useAuth();
+  const canAdd = isAdmin || roles.includes("coordinator") || roles.includes("project_manager");
 
   return (
     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
@@ -70,6 +75,8 @@ export default function JalonsPage() {
         title="Jalons"
         subtitle="Jalons rattachés aux projets"
         actions={
+          <div className="flex items-center gap-2">
+          {canAdd && <GhButton variant="primary" onClick={() => setAddOpen(true)}>+ Jalon</GhButton>}
           <div className="flex bg-surface-2 border border-border rounded-lg p-0.5">
             <button onClick={() => setViewMode("table")} className={`px-2.5 py-1 text-[11px] rounded-md transition-colors ${viewMode === "table" ? "bg-primary/10 text-primary font-medium" : "text-muted-foreground hover:text-foreground"}`}>
               ☰ Tableau
@@ -78,8 +85,10 @@ export default function JalonsPage() {
               ⏳ Timeline
             </button>
           </div>
+          </div>
         }
       />
+      <AddMilestoneDialog open={addOpen} onOpenChange={setAddOpen} />
       {isLoading ? (
         <div className="space-y-3">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-14 rounded-xl" />)}</div>
       ) : !milestones || milestones.length === 0 ? (
