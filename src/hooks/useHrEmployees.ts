@@ -21,7 +21,10 @@ export interface HrPayrollVariable {
   ret_cooperative: number;
   frais_medicaux: number;
   ind_kilometrique: number;
+  /** Gratification / 13e mois du mois (soumise aux cotisations, imposée sans annualisation). */
   primes_exceptionnelles: number;
+  /** Régularisation d'IR du mois : + complément, − remboursement. */
+  regul_ir?: number;
   notes?: string | null;
   validated_at?: string | null;
 }
@@ -29,7 +32,7 @@ export interface HrPayrollVariable {
 export const EMPTY_PAYROLL_VARIABLE = {
   hs_115: 0, hs_140: 0, hs_160: 0, hs_200: 0, heures_absence: 0, heures_abs_maladie: 0,
   taux_maladie: 0, nb_paniers: 0, avance_tabaski: 0, avance_caisse: 0, avance_financiere: 0,
-  ret_cooperative: 0, frais_medicaux: 0, ind_kilometrique: 0, primes_exceptionnelles: 0, notes: "",
+  ret_cooperative: 0, frais_medicaux: 0, ind_kilometrique: 0, primes_exceptionnelles: 0, regul_ir: 0, notes: "",
 };
 
 export function useHrEmployees() {
