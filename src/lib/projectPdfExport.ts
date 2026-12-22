@@ -3,6 +3,7 @@
  * Colors: H1 bg=#1B3A6B text=white, H2 text=#1B3A6B border-bottom=#2E7D6F, H3 text=#2E7D6F
  * Font: Arial 11pt, Header: gray #5D6D7E + green #2E7D6F, Footer: gray + navy #1B3A6B
  */
+import { readTargets, regionColumns } from "@/lib/regionalTargets";
 
 interface ProjectPdfData {
   project: Record<string, any>;
@@ -269,7 +270,7 @@ export function exportProjectPdf({ project, logFrame, toc, indicators, budgetLin
   html += `<div class="cover">`;
   html += `<div class="doc-type">DOCUMENT DE PROJET</div>`;
   html += `<div class="project-name">Projet d'Appui à l'Entrepreneuriat Rural<br/>Innovant et Durable</div>`;
-  html += `<div class="project-code">${e(project.code || "PAERID")}</div>`;
+  html += `<div class="project-code">${e(project.code || "")}</div>`;
   html += `<hr class="separator"/>`;
   html += `<table class="cover-table">`;
   const coverFields: [string, string | undefined][] = [
@@ -428,10 +429,11 @@ export function exportProjectPdf({ project, logFrame, toc, indicators, budgetLin
   // 7.1 Indicateurs KPI
   if (indicators.length > 0) {
     html += `<h3>7.1 Tableau des indicateurs KPIs</h3>`;
-    html += `<table><thead><tr><th>Indicateur</th><th>Catégorie</th><th>Réf.</th><th>Cible</th><th>Unité</th><th>Fréq.</th><th>Kédougou</th><th>Kolda</th><th>Ziguinchor</th></tr></thead><tbody>`;
+    const rcols = regionColumns(project.locations, indicators.map(ind => readTargets(ind.metadata?.regional_targets)));
+    html += `<table><thead><tr><th>Indicateur</th><th>Catégorie</th><th>Réf.</th><th>Cible</th><th>Unité</th><th>Fréq.</th>${rcols.map(c => `<th>${e(c.label)}</th>`).join("")}</tr></thead><tbody>`;
     indicators.forEach(ind => {
-      const rt = (ind.metadata?.regional_targets) || {};
-      html += `<tr><td>${e(ind.name)}</td><td>${e(ind.category ?? "")}</td><td>${ind.baseline_value ?? "—"}</td><td>${ind.target_value ?? "—"}</td><td>${e(ind.unit ?? "")}</td><td>${e(ind.frequency ?? "")}</td><td>${rt.kedougou ?? "—"}</td><td>${rt.kolda ?? "—"}</td><td>${rt.ziguinchor ?? "—"}</td></tr>`;
+      const rt = readTargets(ind.metadata?.regional_targets);
+      html += `<tr><td>${e(ind.name)}</td><td>${e(ind.category ?? "")}</td><td>${ind.baseline_value ?? "—"}</td><td>${ind.target_value ?? "—"}</td><td>${e(ind.unit ?? "")}</td><td>${e(ind.frequency ?? "")}</td>${rcols.map(c => `<td>${rt[c.key] ?? "—"}</td>`).join("")}</tr>`;
     });
     html += `</tbody></table>`;
   }

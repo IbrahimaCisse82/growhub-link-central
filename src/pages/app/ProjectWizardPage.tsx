@@ -1,3 +1,4 @@
+import { readTargets, regionColumns, type RegionalTargets } from "@/lib/regionalTargets";
 import { useState, useEffect, useRef } from "react";
 import { risksToInsert } from "@/lib/wizardRisks";
 import { convertFromXof, fixedXofRate } from "@/lib/currency";
@@ -38,8 +39,8 @@ interface WpDraft { title: string; objective: string; activities: string[]; resu
 const emptyWp = (): WpDraft => ({ title: "", objective: "", activities: [""], results: [""], osMapping: "" });
 
 // --- KPI per WP ---
-interface KpiRow { name: string; category: string; unit: string; baseline: number; target: number; frequency: string; source: string; responsible: string; wpIndex: number; regionalTargets: { kedougou: number; kolda: number; ziguinchor: number } }
-const emptyKpi = (wpIndex: number): KpiRow => ({ name: "", category: "output", unit: "", baseline: 0, target: 0, frequency: "quarterly", source: "", responsible: "", wpIndex, regionalTargets: { kedougou: 0, kolda: 0, ziguinchor: 0 } });
+interface KpiRow { name: string; category: string; unit: string; baseline: number; target: number; frequency: string; source: string; responsible: string; wpIndex: number; regionalTargets: RegionalTargets }
+const emptyKpi = (wpIndex: number): KpiRow => ({ name: "", category: "output", unit: "", baseline: 0, target: 0, frequency: "quarterly", source: "", responsible: "", wpIndex, regionalTargets: {} });
 
 // --- Milestone per WP ---
 interface MilestoneDraft { title: string; dueDate: string; wpIndex: number }
@@ -245,6 +246,7 @@ export default function ProjectWizardPage() {
   const [endDate, setEndDate] = useState("");
   const [country, setCountry] = useState("");
   const [locations, setLocations] = useState<string[]>([""]);
+  const regionCols = regionColumns(locations);
   const [durationMonths, setDurationMonths] = useState("");
   const [secteurs, setSecteurs] = useState("");
   const [porteur, setPorteur] = useState("");
@@ -477,7 +479,7 @@ export default function ProjectWizardPage() {
         const wpIdx = match ? parseInt(match[1]) - 1 : 0;
         const meta = (k as any).metadata || {};
         const rt = meta.regional_targets || {};
-        return { name: k.name.replace(/^I\d+\.\d+\s*/i, "").trim(), category: k.category || "output", unit: k.unit || "", baseline: Number(k.baseline_value) || 0, target: Number(k.target_value) || 0, frequency: k.frequency || "quarterly", source: k.data_source || "", responsible: k.responsible || "", wpIndex: wpIdx, regionalTargets: { kedougou: Number(rt.kedougou) || 0, kolda: Number(rt.kolda) || 0, ziguinchor: Number(rt.ziguinchor) || 0 } };
+        return { name: k.name.replace(/^I\d+\.\d+\s*/i, "").trim(), category: k.category || "output", unit: k.unit || "", baseline: Number(k.baseline_value) || 0, target: Number(k.target_value) || 0, frequency: k.frequency || "quarterly", source: k.data_source || "", responsible: k.responsible || "", wpIndex: wpIdx, regionalTargets: readTargets(rt) };
       }));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -935,11 +937,15 @@ export default function ProjectWizardPage() {
                               </div>
                               <div className="pt-2 border-t border-border">
                                 <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1.5">Cibles régionales</p>
+                                {regionCols.length === 0 ? (
+                                  <p className="text-[11px] text-muted-foreground">Renseignez les zones d'intervention (étape 1) pour saisir des cibles par zone.</p>
+                                ) : (
                                 <div className="grid grid-cols-3 gap-2">
-                                  <div><label className="text-[10px] text-muted-foreground">Kédougou</label><input type="number" value={kpi.regionalTargets.kedougou} onChange={e => { const n = [...kpis]; n[globalIdx] = { ...n[globalIdx], regionalTargets: { ...n[globalIdx].regionalTargets, kedougou: Number(e.target.value) } }; setKpis(n); }} className={inputCls} placeholder="0" /></div>
-                                  <div><label className="text-[10px] text-muted-foreground">Kolda</label><input type="number" value={kpi.regionalTargets.kolda} onChange={e => { const n = [...kpis]; n[globalIdx] = { ...n[globalIdx], regionalTargets: { ...n[globalIdx].regionalTargets, kolda: Number(e.target.value) } }; setKpis(n); }} className={inputCls} placeholder="0" /></div>
-                                  <div><label className="text-[10px] text-muted-foreground">Ziguinchor</label><input type="number" value={kpi.regionalTargets.ziguinchor} onChange={e => { const n = [...kpis]; n[globalIdx] = { ...n[globalIdx], regionalTargets: { ...n[globalIdx].regionalTargets, ziguinchor: Number(e.target.value) } }; setKpis(n); }} className={inputCls} placeholder="0" /></div>
+                                  {regionCols.map((rc) => (
+                                    <div key={rc.key}><label className="text-[10px] text-muted-foreground">{rc.label}</label><input type="number" value={kpi.regionalTargets[rc.key] ?? 0} onChange={e => { const n = [...kpis]; n[globalIdx] = { ...n[globalIdx], regionalTargets: { ...n[globalIdx].regionalTargets, [rc.key]: Number(e.target.value) } }; setKpis(n); }} className={inputCls} placeholder="0" /></div>
+                                  ))}
                                 </div>
+                                )}
                               </div>
                             </div>
                           );

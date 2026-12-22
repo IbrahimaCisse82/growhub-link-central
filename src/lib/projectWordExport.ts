@@ -5,6 +5,7 @@
  * - Police Arial 11pt
  * - Tableaux pour Indicateurs / Budget / Risques / Partenaires / Cadre logique
  */
+import { readTargets, regionColumns } from "@/lib/regionalTargets";
 import {
   Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell,
   AlignmentType, HeadingLevel, LevelFormat, ShadingType, WidthType, BorderStyle,
@@ -153,7 +154,7 @@ export async function exportProjectWord(data: ProjectWordData) {
   children.push(new Paragraph({ spacing: { before: 240 }, alignment: AlignmentType.CENTER,
     children: [new TextRun({ text: project.name || "Projet", bold: true, size: 36, font: "Arial", color: GREEN })] }));
   children.push(new Paragraph({ spacing: { before: 160 }, alignment: AlignmentType.CENTER,
-    children: [new TextRun({ text: project.code || "PAERID", bold: true, size: 56, font: "Arial", color: GOLD })] }));
+    children: [new TextRun({ text: project.code || "", bold: true, size: 56, font: "Arial", color: GOLD })] }));
   children.push(new Paragraph({ spacing: { before: 200 }, alignment: AlignmentType.CENTER, border: { bottom: { style: BorderStyle.SINGLE, size: 16, color: NAVY, space: 2 } }, children: [new TextRun({ text: "" })] }));
 
   // Tableau d'identification
@@ -264,6 +265,7 @@ export async function exportProjectWord(data: ProjectWordData) {
   }
   if (indicators.length) {
     children.push(h2("7.1 Tableau des indicateurs KPIs"));
+    const rcols = regionColumns(project.locations, indicators.map(ind => readTargets(ind.metadata?.regional_targets)));
     children.push(buildTable(
       [
         { text: "Indicateur", width: 2200 },
@@ -272,12 +274,10 @@ export async function exportProjectWord(data: ProjectWordData) {
         { text: "Cible", width: 700 },
         { text: "Unité", width: 700 },
         { text: "Fréq.", width: 900 },
-        { text: "Kédougou", width: 900 },
-        { text: "Kolda", width: 800 },
-        { text: "Ziguinchor", width: 900 },
+        ...rcols.map(c => ({ text: c.label, width: 900 })),
       ],
       indicators.map(ind => {
-        const rt = (ind.metadata?.regional_targets) || {};
+        const rt = readTargets(ind.metadata?.regional_targets);
         return [
           ind.name ?? "",
           ind.category ?? "",
@@ -285,9 +285,7 @@ export async function exportProjectWord(data: ProjectWordData) {
           String(ind.target_value ?? "—"),
           ind.unit ?? "",
           ind.frequency ?? "",
-          String(rt.kedougou ?? "—"),
-          String(rt.kolda ?? "—"),
-          String(rt.ziguinchor ?? "—"),
+          ...rcols.map(c => String(rt[c.key] ?? "—")),
         ];
       }),
     ));
