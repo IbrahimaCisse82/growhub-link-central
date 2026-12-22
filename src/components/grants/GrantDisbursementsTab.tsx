@@ -35,6 +35,19 @@ export default function GrantDisbursementsTab({ grantId, grantTotal }: { grantId
   const totalRequested = disbursements?.reduce((s, d) => s + (d.amount_requested ?? 0), 0) ?? 0;
   const totalApproved = disbursements?.reduce((s, d) => s + (d.amount_approved ?? 0), 0) ?? 0;
   const totalReceived = disbursements?.reduce((s, d) => s + (d.amount_received ?? 0), 0) ?? 0;
+  // Plafond : somme des tranches non rejetées ≤ montant de la subvention (contrôlé aussi en base).
+  const committedExcept = (exceptId?: string) => (disbursements ?? [])
+    .filter((d) => d.status !== "rejected" && d.id !== exceptId)
+    .reduce((s, d) => s + Number(d.amount_received ?? d.amount_approved ?? d.amount_requested ?? 0), 0);
+
+  const rejectMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("grant_disbursements").update({ status: "rejected" }).eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["grant_disbursements", grantId] }); toast({ title: "Demande rejetée" }); },
+    onError: (e: Error) => toast({ title: "Erreur", description: e.message, variant: "destructive" }),
+  });
 
   const approveMutation = useMutation({
     mutationFn: async ({ id, amount }: { id: string; amount: number }) => {
@@ -120,7 +133,8 @@ export default function GrantDisbursementsTab({ grantId, grantTotal }: { grantId
                 <div className="flex justify-between text-[9px] font-mono text-muted-foreground mt-1"><span>Demande</span><span>Approbation</span><span>Réception</span></div>
                 <div className="mt-3 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                   {perms.canManageGrants && d.status === "pending" && <button onClick={() => approveMutation.mutate({ id: d.id, amount: d.amount_requested })} className="text-[11px] px-2 py-1 rounded bg-primary/10 text-primary hover:bg-primary/20 transition-colors font-medium">✓ Approuver</button>}
-                  {d.status === "approved" && <button onClick={() => receiveMutation.mutate({ id: d.id, amount: d.amount_approved ?? 0 })} className="text-[11px] px-2 py-1 rounded bg-green-500/10 text-green-500 hover:bg-green-500/20 transition-colors font-medium">✓ Confirmer réception</button>}
+                  {perms.canManageGrants && d.status === "pending" && <button onClick={() => rejectMutation.mutate(d.id)} className="text-[11px] px-2 py-1 rounded bg-secondary text-muted-foreground hover:text-destructive transition-colors font-medium">✕ Rejeter</button>}
+                  {perms.canManageGrants && d.status === "approved" && <button onClick={() => receiveMutation.mutate({ id: d.id, amount: d.amount_approved ?? 0 })} className="text-[11px] px-2 py-1 rounded bg-green-500/10 text-green-500 hover:bg-green-500/20 transition-colors font-medium">✓ Confirmer réception</button>}
                   {perms.canManageGrants && <button onClick={() => { setEditItem(d); setShowForm(true); }} className="text-[11px] px-2 py-1 rounded bg-secondary text-muted-foreground hover:text-foreground transition-colors">✏️ Modifier</button>}
                   {perms.canManageGrants && <button onClick={() => setDeleteItem(d)} className="text-[11px] px-2 py-1 rounded bg-secondary text-muted-foreground hover:text-destructive transition-colors">🗑</button>}
                 </div>
@@ -130,7 +144,7 @@ export default function GrantDisbursementsTab({ grantId, grantTotal }: { grantId
         </div>
       )}
 
-      <DisbursementFormDialog open={showForm} onOpenChange={setShowForm} grantId={grantId} editData={editItem} userId={user?.id} nextTranche={(disbursements?.length ?? 0) + 1} />
+      <DisbursementFormDialog open={showForm} onOpenChange={setShowForm} grantId={grantId} editData={editItem} userId={user?.id} nextTranche={(disbursements?.length ?? 0) + 1} grantTotal={grantTotal} committedExcept={committedExcept} />
 
       <AlertDialog open={!!deleteItem} onOpenChange={(o) => { if (!o) setDeleteItem(null); }}>
         <AlertDialogContent className="bg-card border-border">
@@ -142,8 +156,9 @@ export default function GrantDisbursementsTab({ grantId, grantTotal }: { grantId
   );
 }
 
-function DisbursementFormDialog({ open, onOpenChange, grantId, editData, userId, nextTranche }: {
+function DisbursementFormDialog({ open, onOpenChange, grantId, editData, userId, nextTranche, grantTotal, committedExcept }: {
   open: boolean; onOpenChange: (o: boolean) => void; grantId: string; editData: GrantDisbursement | null; userId?: string; nextTranche: number;
+  grantTotal: number; committedExcept: (exceptId?: string) => number;
 }) {
   const { cur, money } = useGrantCurrency();
   const qc = useQueryClient();
@@ -162,8 +177,12 @@ function DisbursementFormDialog({ open, onOpenChange, grantId, editData, userId,
     onOpenChange(o);
   };
 
+  const remaining = Math.max((grantTotal ?? 0) - committedExcept(editData?.id), 0);
+  const overCeiling = (grantTotal ?? 0) > 0 && (parseFloat(amountRequested) || 0) > remaining;
+
   const saveMutation = useMutation({
     mutationFn: async () => {
+      if (overCeiling) throw new Error(`Montant trop élevé : il reste ${money(remaining)} disponibles sur cette subvention.`);
       const payload = { grant_id: grantId, label, tranche_number: parseInt(trancheNumber) || 1, amount_requested: parseFloat(amountRequested) || 0, justification: justification || null, notes: notes || null, requested_by: userId ?? null };
       if (isEdit) { const { error } = await supabase.from("grant_disbursements").update(payload).eq("id", editData.id); if (error) throw error; }
       else { const { error } = await supabase.from("grant_disbursements").insert(payload); if (error) throw error; }
@@ -181,10 +200,11 @@ function DisbursementFormDialog({ open, onOpenChange, grantId, editData, userId,
             <div className="space-y-2"><label className="text-sm font-medium text-foreground">N° tranche</label><input type="number" value={trancheNumber} onChange={e => setTrancheNumber(e.target.value)} className={inputCls} /></div>
             <div className="col-span-2 space-y-2"><label className="text-sm font-medium text-foreground">Libellé *</label><input value={label} onChange={e => setLabel(e.target.value)} required className={inputCls} placeholder="Ex: Tranche initiale" /></div>
           </div>
-          <div className="space-y-2"><label className="text-sm font-medium text-foreground">Montant demandé ({cur}) *</label><input type="number" value={amountRequested} onChange={e => setAmountRequested(e.target.value)} required className={inputCls} /></div>
+          <div className="space-y-2"><label className="text-sm font-medium text-foreground">Montant demandé ({cur}) *</label><input type="number" min="0" value={amountRequested} onChange={e => setAmountRequested(e.target.value)} required className={inputCls} />
+            {(grantTotal ?? 0) > 0 && <p className={`text-[11px] ${overCeiling ? "text-destructive" : "text-muted-foreground"}`}>Reste disponible sur la subvention : {money(remaining)}</p>}</div>
           <div className="space-y-2"><label className="text-sm font-medium text-foreground">Justification</label><textarea value={justification} onChange={e => setJustification(e.target.value)} rows={2} className={inputCls + " h-auto"} /></div>
           <div className="space-y-2"><label className="text-sm font-medium text-foreground">Notes</label><textarea value={notes} onChange={e => setNotes(e.target.value)} rows={2} className={inputCls + " h-auto"} /></div>
-          <button type="submit" disabled={saveMutation.isPending} className="w-full h-10 rounded-lg bg-primary text-primary-foreground font-semibold text-sm hover:brightness-110 transition-all disabled:opacity-50">
+          <button type="submit" disabled={saveMutation.isPending || overCeiling} className="w-full h-10 rounded-lg bg-primary text-primary-foreground font-semibold text-sm hover:brightness-110 transition-all disabled:opacity-50">
             {saveMutation.isPending ? "Enregistrement…" : isEdit ? "Enregistrer" : "Soumettre la demande"}
           </button>
         </form>
