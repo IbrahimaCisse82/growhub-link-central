@@ -33,16 +33,16 @@ jobs:
 
       - name: Build (base de test)
         env:
-          # Adresse de test dédiée (variable de dépôt TEST_SITE_DOMAIN, ex. test.growhub-managementsystem.online) :
-          # le site est alors servi à la racine ; sinon sous /<nom-du-dépôt>/ sur github.io.
-          VITE_BASE_PATH: ${{ vars.TEST_SITE_DOMAIN && '/' || format('/{0}/', github.event.repository.name) }}
+          # Site de test servi à la racine de https://test.growhub-managementsystem.online
+          # (domaine personnalisé GitHub Pages, enregistrement CNAME chez LWS).
+          VITE_BASE_PATH: /
           VITE_SUPABASE_URL: https://dutxuapdpdamffduukra.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_JFuiVc5aNs0sAbcIqFh_og_js_pizTG
           VITE_SUPABASE_PROJECT_ID: dutxuapdpdamffduukra
           VITE_DASHBOARD_VIEW_SWITCH: "true"
         run: npm run build
 
-      # Liens profonds (/growhub-link-central/app/...) : GitHub Pages sert 404.html,
+      # Liens profonds (/app/...) : GitHub Pages sert 404.html,
       # qui charge l'application, puis le routeur affiche la bonne page.
       - name: SPA fallback
         run: cp dist/index.html dist/404.html
