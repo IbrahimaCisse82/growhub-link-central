@@ -13,6 +13,8 @@ interface Props {
   mois: number;
   annee: number;
   canManageHr: boolean;
+  /** Fige bulletins, historique et échéances d'avances avant validation ou clôture. */
+  onFreeze?: (statutActuel: string) => Promise<void>;
 }
 
 const STATUS_LABEL: Record<Status, string> = {
@@ -38,7 +40,7 @@ const STEPS: { key: Status; label: string }[] = [
   { key: "closed", label: "Clôturée" },
 ];
 
-export default function PayrollValidationPanel({ mois, annee, canManageHr }: Props) {
+export default function PayrollValidationPanel({ mois, annee, canManageHr, onFreeze }: Props) {
   const { runs, updateRunStatus } = useHrPayrollRuns();
   const run = useMemo(
     () => (runs as any[]).find((r) => r.mois === mois && r.annee === annee),
@@ -60,6 +62,8 @@ export default function PayrollValidationPanel({ mois, annee, canManageHr }: Pro
 
   const advance = async (next: Status) => {
     try {
+      // Avant de verrouiller : bulletins, historique et échéances d'avances figés (comme « Clôturer le mois »)
+      if ((next === "validated" || next === "closed") && onFreeze) await onFreeze(status);
       await updateRunStatus.mutateAsync({ id: run.id, status: next });
       toast.success(`Paie ${MOIS[mois]} ${annee} → ${STATUS_LABEL[next]}`);
     } catch (e: any) {

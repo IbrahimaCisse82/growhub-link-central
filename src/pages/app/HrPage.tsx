@@ -1127,22 +1127,14 @@ export default function HrPage() {
     toast.success("Employé archivé");
   };
 
-  const handleCloseMonth = async () => {
-    if (!canManageHr) { toast.error("Accès RH non autorisé"); return; }
-    if (isPeriodClosed) { toast.error("Cette période est déjà clôturée"); return; }
+  // Figer la paie du mois : totaux, bulletins, historique, échéances d'avances. Idempotent (upserts).
+  // Utilisé par « Clôturer le mois » ET par le workflow (Valider / Clôturer définitivement),
+  // pour que les deux chemins produisent les mêmes bulletins, déclarations et écritures.
+  const figerPaie = async (statut: string) => {
     const run = await payrollRuns.upsertRun.mutateAsync({
-      mois: payrollMonth,
-      annee: payrollYear,
-      status: "closed",
-      settings_snapshot: params as any,
-      total_brut: totaux.brut,
-      total_net: totaux.net,
-      total_charges: totaux.charges,
-      total_masse: totaux.masse,
-      nb_employes: employees.length,
-      accounting_totals: accountingTotals,
-      calculated_at: new Date().toISOString(),
-      closed_at: new Date().toISOString(),
+      mois: payrollMonth, annee: payrollYear, status: statut, settings_snapshot: params as any,
+      total_brut: totaux.brut, total_net: totaux.net, total_charges: totaux.charges, total_masse: totaux.masse,
+      nb_employes: employees.length, accounting_totals: accountingTotals, calculated_at: new Date().toISOString(),
     }) as any;
     await payrollRuns.savePayslips.mutateAsync(allPaies.map(emp => ({
       payroll_run_id: run.id,
@@ -1155,19 +1147,27 @@ export default function HrPage() {
       calculation_snapshot: emp.paie,
       gross_total: Math.round(emp.paie.brut),
       net_total: Math.round(emp.paie.net),
-      employer_charges: emp.paie.chargesPat,
+      employer_charges: Math.round(emp.paie.chargesPat),
     })));
     await saveSnapshot.mutateAsync({
-      mois: payrollMonth,
-      annee: payrollYear,
-      total_brut: totaux.brut,
-      total_net: totaux.net,
-      total_charges: totaux.charges,
-      total_masse: totaux.masse,
+      mois: payrollMonth, annee: payrollYear,
+      total_brut: totaux.brut, total_net: totaux.net, total_charges: totaux.charges, total_masse: totaux.masse,
       nb_employes: employees.length,
     });
     const echeances = await hrAdvances.solderMois.mutateAsync({ mois: payrollMonth, annee: payrollYear });
-    toast.success(`${MOIS[payrollMonth]} ${payrollYear} clôturé : ${allPaies.length} bulletin(s) figé(s)${echeances ? `, ${echeances} échéance(s) d'avance soldée(s)` : ""}`);
+    return { run, echeances };
+  };
+
+  const handleCloseMonth = async () => {
+    if (!canManageHr) { toast.error("Accès RH non autorisé"); return; }
+    if (isPeriodClosed) { toast.error("Cette période est déjà clôturée"); return; }
+    try {
+      const { run, echeances } = await figerPaie(currentRun?.status === "calculated" ? "calculated" : "draft");
+      // Passage par « validée » : c'est cette étape qui génère l'écriture comptable de paie (journal PA)
+      await payrollRuns.updateRunStatus.mutateAsync({ id: run.id, status: "validated" });
+      await payrollRuns.updateRunStatus.mutateAsync({ id: run.id, status: "closed" });
+      toast.success(`${MOIS[payrollMonth]} ${payrollYear} clôturé : ${allPaies.length} bulletin(s) figé(s), écriture de paie générée${echeances ? `, ${echeances} échéance(s) d'avance soldée(s)` : ""}`);
+    } catch (e: any) { toast.error(e?.message ?? "Clôture impossible"); }
   };
 
   const handleCalculatePayroll = async () => {
@@ -1386,7 +1386,7 @@ export default function HrPage() {
 
           {/* Workflow validation paie */}
           {canManageHr && (
-            <PayrollValidationPanel mois={payrollMonth} annee={payrollYear} canManageHr={canManageHr} />
+            <PayrollValidationPanel mois={payrollMonth} annee={payrollYear} canManageHr={canManageHr} onFreeze={async (statut) => { await figerPaie(statut); }} />
           )}
 
           {/* Payroll History — filterable */}
