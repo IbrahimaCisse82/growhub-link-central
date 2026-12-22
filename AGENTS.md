@@ -8,3 +8,4 @@
 - Page-level phrase translations use `tr()` from `src/lib/phrases.ts`; I18nProvider remounts children on locale change — avoids threading hooks through every sub-component.
 - Fixed assets: register in `accounting_fixed_assets`; acquisition/depreciation/disposal entries created as drafts by DB functions (journal OD), depreciation tracked per FY in `accounting_depreciations` — prevents double dotations.
 - SYSCOHADA annexes combine live accounting/organisation data with structured overrides in `accounting_annex_data`; the complete 57-document package exports through one Unicode PDF pipeline — keeps screen and delivered statements aligned.
+- Payroll calculation is delegated to the G-SenPaie engine copied in `src/lib/senpaie` (pure TS, its regression tests kept in `src/lib/senpaie/__tests__`); `src/lib/payroll.ts` only adapts the snake_case HR record — one validated engine instead of two diverging ones. Only local change: 1.5-part cap for non-residents.

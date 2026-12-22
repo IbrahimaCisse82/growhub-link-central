@@ -9,7 +9,7 @@ import { EMPTY_PAYROLL_VARIABLE, useHrEmployees, useHrPayrollHistory, useHrPayro
 import { useAuth } from "@/hooks/useAuth";
 import { useAssignableUsers } from "@/hooks/useAssignableUsers";
 import { useOrgSettings } from "@/hooks/useOrgSettings";
-import { normaliserSituation, partsFiscales, payrollAccountingTotals, calculerPaie, fmtXOF, DEFAULT_PAYROLL_PARAMS, MOIS, type HrEmployee, type PayrollParams, type PayrollResult } from "@/lib/payroll";
+import { normaliserSituation, partsFiscales, payrollAccountingTotals, calculerPaie, parametresPaie, MODES_TRANSPORT, type ModeTransport, fmtXOF, DEFAULT_PAYROLL_PARAMS, MOIS, type HrEmployee, type PayrollParams, type PayrollResult } from "@/lib/payroll";
 import { exportPayrollPayslipPdf } from "@/lib/payrollPdfExport";
 import { exportLivreDePaieXlsx, exportBankCsv, exportRegistrePersonnelXlsx } from "@/lib/hrExports";
 import {
@@ -580,7 +580,7 @@ function EmployeeFormDialog({ emp, onSave, onClose, existingMats, conventions, u
 // ═══════════════════════════════════════════════════════════════════════════
 
 function ParametresTab({ params, onSave }: { params: PayrollParams; onSave: (p: PayrollParams) => void }) {
-  const [local, setLocal] = useState<PayrollParams>(JSON.parse(JSON.stringify(params)));
+  const [local, setLocal] = useState<PayrollParams>(parametresPaie(JSON.parse(JSON.stringify(params))));
   const setP = (key: string, field: string, value: string | number) => {
     setLocal(prev => ({ ...prev, [key]: { ...(prev as any)[key], [field]: isNaN(+value) ? value : +value } }));
   };
@@ -648,7 +648,25 @@ function ParametresTab({ params, onSave }: { params: PayrollParams; onSave: (p: 
             <Label className="text-[11px]">Montant mensuel (FCFA)</Label>
             <Input type="number" step="500" min={0} value={local.transport.valeur} onChange={e => setP("transport", "valeur", e.target.value)} className="w-48" />
           </div>
+          <div>
+            <Label className="text-[11px]">En cas d'absence</Label>
+            <Select value={local.transport.mode ?? "entiere"} onValueChange={v => setLocal(prev => ({ ...prev, transport: { ...prev.transport, mode: v as ModeTransport } }))}>
+              <SelectTrigger className="w-80"><SelectValue /></SelectTrigger>
+              <SelectContent>{MODES_TRANSPORT.map(m => <SelectItem key={m.id} value={m.id}>{m.label}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
           <div className="text-xl font-bold text-primary">{fmtXOF(local.transport.valeur)} FCFA</div>
+        </div>
+        <p className="text-[11px] text-muted-foreground mt-2">Non soumise aux cotisations ; non due aux prestataires. Jours d'absence = (heures d'absence + heures de maladie) ÷ 8.</p>
+      </GhCard>
+
+      <GhCard title="🍽️ Prime de panier">
+        <div className="flex items-center gap-4">
+          <div>
+            <Label className="text-[11px]">Montant par panier (FCFA)</Label>
+            <Input type="number" step="500" min={0} value={local.panier?.valeur ?? 3000} onChange={e => setLocal(prev => ({ ...prev, panier: { label: "Prime de panier", valeur: Math.max(0, +e.target.value || 0) } }))} className="w-48" />
+          </div>
+          <p className="text-[11px] text-muted-foreground">Versée en plus du net, sans cotisation : nombre de paniers saisi dans les variables × ce montant.</p>
         </div>
       </GhCard>
 
@@ -657,7 +675,7 @@ function ParametresTab({ params, onSave }: { params: PayrollParams; onSave: (p: 
         <table className="w-full text-[12px]">
           <thead><tr className="border-b border-border"><th className="py-2 px-3 text-left text-muted-foreground font-semibold">Tranche annuelle (FCFA)</th><th className="py-2 px-3 text-left text-muted-foreground font-semibold">Taux</th></tr></thead>
           <tbody>
-            {[["0 – 630 000", "0 %"], ["630 001 – 1 500 000", "20 %"], ["1 500 001 – 4 000 000", "30 %"], ["4 000 001 – 8 000 000", "35 %"], ["8 000 001 – 13 500 000", "37 %"], ["Au-delà de 13 500 000", "40 %"]].map(([t, r], i) => (
+            {[["0 – 630 000", "0 %"], ["630 001 – 1 500 000", "20 %"], ["1 500 001 – 4 000 000", "30 %"], ["4 000 001 – 8 000 000", "35 %"], ["8 000 001 – 13 500 000", "37 %"], ["13 500 001 – 50 000 000", "40 %"], ["Au-delà de 50 000 000", "43 %"]].map(([t, r], i) => (
               <tr key={i} className="border-b border-border/50"><td className="py-2 px-3">{t}</td><td className="py-2 px-3 font-bold text-amber-600">{r}</td></tr>
             ))}
           </tbody>
@@ -742,7 +760,10 @@ function applyPayrollVariable(emp: HrEmployee, variable?: HrPayrollVariable): Hr
     avance_financiere: variable.avance_financiere,
     ret_cooperative: variable.ret_cooperative,
     frais_medicaux: variable.frais_medicaux,
-    ind_kilometrique: variable.ind_kilometrique + variable.primes_exceptionnelles,
+    ind_kilometrique: variable.ind_kilometrique,
+    // La prime exceptionnelle est une gratification : soumise aux cotisations et à l'IR (sans annualisation).
+    gratification: variable.primes_exceptionnelles,
+    regul_ir: variable.regul_ir ?? 0,
   };
 }
 
@@ -754,10 +775,13 @@ function VariablesTab({ employees, variables, onSave }: { employees: HrEmployee[
     setEditing(emp.id!);
     setForm({ ...EMPTY_PAYROLL_VARIABLE, ...(variable ?? {}) });
   };
-  const set = (k: string, v: string) => setForm(prev => ({ ...prev, [k]: k === "notes" ? v : Number(v || 0) }));
+  // Valeurs négatives ramenées à zéro, sauf la régularisation d'IR (négative = remboursement).
+  const set = (k: string, v: string) => setForm(prev => ({ ...prev, [k]: k === "notes" ? v : k === "regul_ir" ? Number(v || 0) : Math.max(0, Number(v || 0)) }));
   const fields = [
-    ["HS 115%", "hs_115"], ["HS 140%", "hs_140"], ["Absences", "heures_absence"], ["Paniers", "nb_paniers"],
-    ["Avance caisse", "avance_caisse"], ["Avance financière", "avance_financiere"], ["Ret. coopérative", "ret_cooperative"], ["Prime exceptionnelle", "primes_exceptionnelles"],
+    ["HS 115 % (h)", "hs_115"], ["HS 140 % (h)", "hs_140"], ["HS 160 % (h)", "hs_160"], ["HS 200 % (h)", "hs_200"],
+    ["Heures d'absence", "heures_absence"], ["Heures de maladie", "heures_abs_maladie"], ["Taux de maintien maladie (0–1, vide = 100 %)", "taux_maladie"], ["Paniers (nombre)", "nb_paniers"],
+    ["Gratification / 13e mois", "primes_exceptionnelles"], ["Indemnité kilométrique", "ind_kilometrique"], ["Régularisation IR (+/−)", "regul_ir"], ["Avance Tabaski", "avance_tabaski"],
+    ["Avance caisse", "avance_caisse"], ["Avance financière", "avance_financiere"], ["Ret. coopérative", "ret_cooperative"], ["Frais médicaux", "frais_medicaux"],
   ];
 
   return (
@@ -765,7 +789,7 @@ function VariablesTab({ employees, variables, onSave }: { employees: HrEmployee[
       <div className="space-y-2">
         {employees.map(emp => {
           const variable = variables.find(v => v.employee_id === emp.id);
-          const hasValues = variable && fields.some(([, k]) => Number((variable as any)[k] ?? 0) > 0);
+          const hasValues = variable && fields.some(([, k]) => Number((variable as any)[k] ?? 0) !== 0);
           return (
             <div key={emp.id} className="rounded-lg border border-border p-3">
               <div className="flex items-center justify-between gap-3">
@@ -994,7 +1018,7 @@ export default function HrPage() {
   const [activeTab, setActiveTab] = useState("dashboard");
 
   useEffect(() => {
-    if (payrollSettings.setting?.settings) setParams(payrollSettings.setting.settings as unknown as PayrollParams);
+    if (payrollSettings.setting?.settings) setParams(parametresPaie(payrollSettings.setting.settings as unknown as Partial<PayrollParams>));
   }, [payrollSettings.setting]);
 
   useEffect(() => {

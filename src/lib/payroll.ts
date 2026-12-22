@@ -1,6 +1,20 @@
 // ══════════════════════════════════════════════════════════════════════════════
-// Types & Interfaces for HR Payroll Module (adapted from G-SENPAIE)
+// Module RH & Paie — le calcul est délégué au moteur G-SenPaie (src/lib/senpaie),
+// protégé par ses tests de non-régression (classeur de référence SENEXCELPAIE).
+// Ce fichier adapte la fiche salarié GrowHub (snake_case) au moteur.
 // ══════════════════════════════════════════════════════════════════════════════
+import {
+  calculerPaie as calculerPaieSenPaie,
+  normaliserParams,
+  getAnciennete as getAncienneteSenPaie,
+  getTauxAnciennete as getTauxAncienneteSenPaie,
+  type Employee as SenEmployee,
+  type PayrollParams as SenParams,
+  type CotisationParam as SenCotisation,
+  type PayrollResult as SenResult,
+} from "./senpaie/payroll";
+
+export { MODES_TRANSPORT, getRegime, type ModeTransport, type RegimePaie } from "./senpaie/payroll";
 
 export interface HrEmployee {
   id?: string;
@@ -45,72 +59,19 @@ export interface HrEmployee {
   ret_cooperative: number;
   frais_medicaux: number;
   ind_kilometrique: number;
+  /** Gratification / 13e mois / prime exceptionnelle du mois : soumise aux cotisations, imposée sans annualisation. */
+  gratification?: number;
+  /** Régularisation de l'IR du mois : positif = complément retenu, négatif = trop-perçu remboursé. */
+  regul_ir?: number;
+  /** Échéances d'avances ou de prêts retenues ce mois sur le net. */
+  retenue_echeances?: number;
   is_active: boolean;
 }
 
-export interface PayrollParams {
-  CFCE: CotisationParam;
-  BRS: CotisationParam;
-  IPRES_RG: CotisationParam;
-  IPRES_RCC: CotisationParam;
-  CSS_AF: CotisationParam;
-  CSS_AT: CotisationParam;
-  IPM: CotisationParam;
-  transport: { label: string; valeur: number };
-}
-
-export interface CotisationParam {
-  label: string;
-  taux: number;
-  tauxSalarial: number;
-  tauxPatronal: number;
-  plafond: number | null;
-}
-
-export interface PayrollResult {
-  salaireBase: number;
-  sursalaire: number;
-  primeAnc: number;
-  brut: number;
-  ir: number;
-  trimf: number;
-  brs: number;
-  ipresRG_s: number;
-  ipresRC_s: number;
-  ipm_s: number;
-  totalRet: number;
-  cfce: number;
-  ipresRG_p: number;
-  ipresRC_p: number;
-  css_af: number;
-  css_at: number;
-  ipm_p: number;
-  chargesPat: number;
-  transport: number;
-  net: number;
-  masse: number;
-  anc: number;
-  ancRate: number;
-  baseCSS: number;
-  partsIR: number;
-  partsTRIMFCap: number;
-  tauxHoraire: number;
-  retAbsence: number;
-  indMaladie: number;
-  mtHS115: number;
-  mtHS140: number;
-  mtHS160: number;
-  mtHS200: number;
-  totalHS: number;
-  primePanier: number;
-  indKilometrique: number;
-  totalAvances: number;
-  avanceTabaski: number;
-  avanceCaisse: number;
-  avanceFinanciere: number;
-  retCooperative: number;
-  fraisMedicaux: number;
-}
+// Paramètres et résultat : ceux du moteur G-SenPaie (src/lib/senpaie/payroll.ts).
+export type PayrollParams = SenParams;
+export type CotisationParam = SenCotisation;
+export type PayrollResult = SenResult;
 
 // ══════════════════════════════════════════════════════════════════════════════
 // Default Payroll Params (Senegal)
@@ -118,14 +79,20 @@ export interface PayrollResult {
 
 export const DEFAULT_PAYROLL_PARAMS: PayrollParams = {
   CFCE: { label: "CFCE", taux: 0.03, tauxSalarial: 0, tauxPatronal: 1, plafond: null },
-  BRS: { label: "BRS", taux: 0, tauxSalarial: 1, tauxPatronal: 0, plafond: null },
+  BRS: { label: "BRS (prestataires)", taux: 0.05, tauxSalarial: 1, tauxPatronal: 0, plafond: null },
   IPRES_RG: { label: "IPRES R.G.", taux: 0.14, tauxSalarial: 0.4, tauxPatronal: 0.6, plafond: 432000 },
   IPRES_RCC: { label: "IPRES R.C.C.", taux: 0.06, tauxSalarial: 0.4, tauxPatronal: 0.6, plafond: 1296000 },
   CSS_AF: { label: "CSS Alloc. Fam.", taux: 0.07, tauxSalarial: 0, tauxPatronal: 1, plafond: 63000 },
   CSS_AT: { label: "CSS Acc. Trav.", taux: 0.01, tauxSalarial: 0, tauxPatronal: 1, plafond: 63000 },
   IPM: { label: "IPM", taux: 0, tauxSalarial: 0.5, tauxPatronal: 0.5, plafond: null },
-  transport: { label: "Ind. Transport", valeur: 26000 },
+  transport: { label: "Ind. Transport", valeur: 26000, mode: "entiere" },
+  panier: { label: "Prime de panier", valeur: 3000 },
 };
+
+/** Paramètres enregistrés fusionnés avec les valeurs par défaut (un paramètre ajouté plus tard ne casse rien). */
+export function parametresPaie(saved: Partial<PayrollParams> | null | undefined): PayrollParams {
+  return normaliserParams(saved, DEFAULT_PAYROLL_PARAMS);
+}
 
 export const MOIS = ["Janvier","Février","Mars","Avril","Mai","Juin","Juillet","Août","Septembre","Octobre","Novembre","Décembre"];
 
@@ -133,27 +100,9 @@ export const MOIS = ["Janvier","Février","Mars","Avril","Mai","Juin","Juillet",
 // Payroll Calculation Engine
 // ══════════════════════════════════════════════════════════════════════════════
 
-export function getAnciennete(dateEntree: string, refDate?: Date): number {
-  if (!dateEntree) return 0;
-  const ref = refDate || new Date();
-  return Math.max(0, Math.floor((ref.getTime() - new Date(dateEntree).getTime()) / (365.25 * 86400000)));
-}
-
-export function getTauxAnciennete(anc: number): number {
-  if (anc < 2) return 0;
-  return anc / 100;
-}
-
-function calculerTRIMF(brut: number, part: number): number {
-  const ba = brut * 12;
-  let t = 900;
-  if (ba >= 12000000) t = part * 36000;
-  else if (ba >= 7000000) t = part * 18000;
-  else if (ba >= 2000000) t = part * 12000;
-  else if (ba >= 1000000) t = part * 4800;
-  else if (ba >= 600000) t = part * 3600;
-  return t / 12;
-}
+/** Ancienneté en années complètes au dernier jour du mois de paie (règle G-SenPaie). */
+export const getAnciennete = getAncienneteSenPaie;
+export const getTauxAnciennete = getTauxAncienneteSenPaie;
 
 // ══════════════════════════════════════════════════════════════════════════════
 // Impôt sur le revenu — CGI du Sénégal (art. 173 barème, art. 174 réduction pour
@@ -241,77 +190,31 @@ export function impotSurRevenuAnnuel(brutAnnuel: number, parts: number): number 
   return Math.min(impot, revenuImposable * 0.43);
 }
 
-export function calculerPaie(emp: HrEmployee, p: PayrollParams, refDate?: Date): PayrollResult {
-  const anc = getAnciennete(emp.date_entree, refDate);
-  const ancRate = getTauxAnciennete(anc);
-  const primeAnc = (emp.salaire_base || 0) * ancRate;
-
-  const TH = 173.33;
-  const tauxHoraire = (emp.salaire_base || 0) / TH;
-
-  const mtHS115 = (emp.hs_115 || 0) * tauxHoraire * 1.15;
-  const mtHS140 = (emp.hs_140 || 0) * tauxHoraire * 1.40;
-  const mtHS160 = (emp.hs_160 || 0) * tauxHoraire * 1.60;
-  const mtHS200 = (emp.hs_200 || 0) * tauxHoraire * 2.00;
-  const totalHS = mtHS115 + mtHS140 + mtHS160 + mtHS200;
-
-  const retAbsence = (emp.heures_absence || 0) * tauxHoraire;
-  const indMaladie = (emp.heures_abs_maladie || 0) * tauxHoraire * (emp.taux_maladie || 0);
-  const primePanier = (emp.nb_paniers || 0) * 3000;
-  const indKilometrique = emp.ind_kilometrique || 0;
-
-  const brut = (emp.salaire_base || 0) + (emp.sursalaire || 0) + primeAnc + totalHS - retAbsence + indMaladie;
-
-  const partsIR = partsFiscales(emp);
-  const ir = impotSurRevenuAnnuel(brut * 12, partsIR) / 12;
-
-  const partsTRIMFCap = Math.min(1 + (emp.femmes || 0), 5);
-  const trimf = calculerTRIMF(brut, partsTRIMFCap);
-
-  const baseRG = p.IPRES_RG.plafond ? Math.min(brut, p.IPRES_RG.plafond) : brut;
-  const ipresRG_s = baseRG * p.IPRES_RG.taux * p.IPRES_RG.tauxSalarial;
-  const ipresRG_p = baseRG * p.IPRES_RG.taux * p.IPRES_RG.tauxPatronal;
-
-  const baseRC = emp.statut === "cadres"
-    ? (p.IPRES_RCC.plafond ? Math.min(brut, p.IPRES_RCC.plafond) : brut)
-    : 0;
-  const ipresRC_s = baseRC * p.IPRES_RCC.taux * p.IPRES_RCC.tauxSalarial;
-  const ipresRC_p = baseRC * p.IPRES_RCC.taux * p.IPRES_RCC.tauxPatronal;
-
-  const baseCSS = p.CSS_AF.plafond ? Math.min(brut, p.CSS_AF.plafond) : brut;
-  const css_af = baseCSS * p.CSS_AF.taux;
-  const css_at = baseCSS * p.CSS_AT.taux;
-
-  const cfce = brut * p.CFCE.taux;
-
-  const ipm_s = brut * p.IPM.taux * p.IPM.tauxSalarial;
-  const ipm_p = brut * p.IPM.taux * p.IPM.tauxPatronal;
-
-  // BRS : retenue sur prestations de services non salariées — sans objet sur un salaire (taux 0 par défaut).
-  const brs = brut * p.BRS.taux * p.BRS.tauxSalarial;
-
-  const avanceTabaski = emp.avance_tabaski || 0;
-  const avanceCaisse = emp.avance_caisse || 0;
-  const avanceFinanciere = emp.avance_financiere || 0;
-  const retCooperative = emp.ret_cooperative || 0;
-  const fraisMedicaux = emp.frais_medicaux || 0;
-  const totalAvances = avanceTabaski + avanceCaisse + avanceFinanciere + retCooperative + fraisMedicaux;
-
-  const totalRet = ir + trimf + brs + ipresRG_s + ipresRC_s + ipm_s;
-  const chargesPat = cfce + ipresRG_p + ipresRC_p + css_af + css_at + ipm_p;
-  const transport = p.transport.valeur || 0;
-  const net = brut - totalRet + transport + primePanier + indKilometrique - totalAvances;
-  const masse = brut + chargesPat;
-
+/** Fiche GrowHub → entrée du moteur G-SenPaie. */
+export function versEmployeSenPaie(emp: HrEmployee): SenEmployee {
   return {
-    salaireBase: emp.salaire_base, sursalaire: emp.sursalaire,
-    primeAnc, brut, ir, trimf, brs, ipresRG_s, ipresRC_s, ipm_s, totalRet,
-    cfce, ipresRG_p, ipresRC_p, css_af, css_at, ipm_p, chargesPat,
-    transport, net, masse, anc, ancRate, baseCSS, partsIR, partsTRIMFCap,
-    tauxHoraire, retAbsence, indMaladie, mtHS115, mtHS140, mtHS160, mtHS200, totalHS,
-    primePanier, indKilometrique, totalAvances,
-    avanceTabaski, avanceCaisse, avanceFinanciere, retCooperative, fraisMedicaux,
+    matricule: emp.matricule, prenom: emp.prenom, nom: emp.nom, sexe: emp.sexe,
+    dateNaissance: emp.date_naissance, lieuNaissance: emp.lieu_naissance, nationalite: emp.nationalite,
+    adresse: emp.adresse, telephone: emp.telephone, email: emp.email,
+    situationFamille: emp.situation_famille, femmes: emp.femmes || 0, enfants: emp.enfants || 0,
+    conjointSansRevenu: !!emp.conjoint_sans_revenu, nonResident: !!emp.non_resident,
+    fonction: emp.fonction, convention: emp.convention, categorie: emp.categorie,
+    statut: emp.statut, contrat: emp.contrat, dateEntree: emp.date_entree,
+    salaireBase: Number(emp.salaire_base) || 0, sursalaire: Number(emp.sursalaire) || 0,
+    heuresAbsence: Number(emp.heures_absence) || 0, heuresAbsMaladie: Number(emp.heures_abs_maladie) || 0,
+    tauxMaladie: Number(emp.taux_maladie) || 0, nbPaniers: Number(emp.nb_paniers) || 0,
+    hs115: Number(emp.hs_115) || 0, hs140: Number(emp.hs_140) || 0, hs160: Number(emp.hs_160) || 0, hs200: Number(emp.hs_200) || 0,
+    avanceTabaski: Number(emp.avance_tabaski) || 0, avanceCaisse: Number(emp.avance_caisse) || 0,
+    avanceFinanciere: Number(emp.avance_financiere) || 0, retCooperative: Number(emp.ret_cooperative) || 0,
+    fraisMedicaux: Number(emp.frais_medicaux) || 0, indKilometrique: Number(emp.ind_kilometrique) || 0,
+    gratification: Number(emp.gratification) || 0, regulIR: Number(emp.regul_ir) || 0,
+    retenueEcheances: Number(emp.retenue_echeances) || 0,
   };
+}
+
+/** Bulletin du mois se terminant à refDate (dernier jour du mois de paie). */
+export function calculerPaie(emp: HrEmployee, p: PayrollParams, refDate?: Date): PayrollResult {
+  return calculerPaieSenPaie(versEmployeSenPaie(emp), parametresPaie(p), refDate);
 }
 
 export const fmtXOF = (n: number): string => new Intl.NumberFormat("fr-FR").format(Math.round(n || 0));
@@ -337,7 +240,7 @@ export function payrollAccountingTotals(paies: PayrollResult[]): PayrollAccounti
   return {
     brut: sum((p) => p.brut),
     indemnites: sum((p) => (p.transport || 0) + (p.primePanier || 0) + (p.indKilometrique || 0)),
-    impots: sum((p) => p.ir + p.trimf + p.brs),
+    impots: sum((p) => p.ir + (p.regulIR || 0) + p.trimf + p.brs),
     ipres_s: sum((p) => p.ipresRG_s + p.ipresRC_s),
     ipm_s: sum((p) => p.ipm_s),
     avances: sum((p) => p.totalAvances || 0),
