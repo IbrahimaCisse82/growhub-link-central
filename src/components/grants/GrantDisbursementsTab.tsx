@@ -1,5 +1,5 @@
 import { committedAmount } from "@/lib/disbursements";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useGrantCurrency } from "@/components/grants/GrantCurrencyContext";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -177,6 +177,9 @@ function DisbursementFormDialog({ open, onOpenChange, grantId, editData, userId,
     } else if (o) { setLabel(""); setTrancheNumber(String(nextTranche)); setAmountRequested(""); setJustification(""); setNotes(""); }
     onOpenChange(o);
   };
+  // Dialogue ouvert par le parent (bouton ✏️ / +) : les champs sont (ré)initialisés à l'ouverture.
+  // Sans cela, le formulaire de modification s'ouvrait vide et l'enregistrement effaçait la fiche.
+  useEffect(() => { if (open) handleOpenChange(true); }, [open, editData?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const remaining = Math.max((grantTotal ?? 0) - committedExcept(editData?.id), 0);
   const overCeiling = (grantTotal ?? 0) > 0 && (parseFloat(amountRequested) || 0) > remaining;

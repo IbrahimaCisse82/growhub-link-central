@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -112,6 +112,9 @@ function DocumentFormDialog({ open, onOpenChange, grantId, userId }: {
     if (o) { setTitle(""); setCategory("convention"); setDescription(""); setFileUrl(null); setFileName(null); setFileSize(null); }
     onOpenChange(o);
   };
+  // Dialogue ouvert par le parent (bouton ✏️ / +) : les champs sont (ré)initialisés à l'ouverture.
+  // Sans cela, le formulaire de modification s'ouvrait vide et l'enregistrement effaçait la fiche.
+  useEffect(() => { if (open) handleOpenChange(true); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
