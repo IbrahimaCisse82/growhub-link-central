@@ -19,6 +19,10 @@ export interface HrEmployee {
   situation_famille: string;
   femmes: number;
   enfants: number;
+  /** Conjoint(e) sans revenus imposables : demi-part supplémentaire (CGI). Non déclaré = pas de demi-part. */
+  conjoint_sans_revenu?: boolean;
+  /** Non-résident fiscal au Sénégal : 1,5 part au maximum. */
+  non_resident?: boolean;
   fonction: string;
   convention: string;
   categorie: string;
@@ -151,6 +155,83 @@ function calculerTRIMF(brut: number, part: number): number {
   return t / 12;
 }
 
+// ══════════════════════════════════════════════════════════════════════════════
+// Impôt sur le revenu — CGI du Sénégal (art. 173 barème, art. 174 réduction pour
+// charges de famille). Depuis la réforme de 2012, le revenu n'est PLUS divisé par
+// le nombre de parts : le barème s'applique au revenu imposable entier, puis une
+// réduction (taux borné par un minimum et un maximum) est déduite selon les parts.
+// ══════════════════════════════════════════════════════════════════════════════
+
+/** Barème progressif annuel (art. 173). */
+export const BAREME_IR: Array<{ de: number; a: number; taux: number }> = [
+  { de: 0, a: 630_000, taux: 0 },
+  { de: 630_000, a: 1_500_000, taux: 0.2 },
+  { de: 1_500_000, a: 4_000_000, taux: 0.3 },
+  { de: 4_000_000, a: 8_000_000, taux: 0.35 },
+  { de: 8_000_000, a: 13_500_000, taux: 0.37 },
+  { de: 13_500_000, a: 50_000_000, taux: 0.4 },
+  { de: 50_000_000, a: Infinity, taux: 0.43 },
+];
+
+/** Réduction pour charges de famille (art. 174) : taux, minimum et maximum annuels. */
+export const REDUCTION_CHARGES_FAMILLE: Record<string, { taux: number; min: number; max: number }> = {
+  "1": { taux: 0, min: 0, max: 0 },
+  "1.5": { taux: 0.10, min: 100_000, max: 300_000 },
+  "2": { taux: 0.15, min: 200_000, max: 650_000 },
+  "2.5": { taux: 0.20, min: 300_000, max: 1_100_000 },
+  "3": { taux: 0.25, min: 400_000, max: 1_650_000 },
+  "3.5": { taux: 0.30, min: 500_000, max: 2_030_000 },
+  "4": { taux: 0.35, min: 600_000, max: 2_490_000 },
+  "4.5": { taux: 0.40, min: 700_000, max: 2_755_000 },
+  "5": { taux: 0.45, min: 800_000, max: 3_180_000 },
+};
+
+/** Abattement forfaitaire pour frais professionnels : 30 % du brut, plafonné à 900 000 FCFA par an. */
+export const ABATTEMENT_TAUX = 0.3;
+export const ABATTEMENT_PLAFOND = 900_000;
+
+/**
+ * Nombre de parts fiscales (CGI) :
+ * célibataire, divorcé ou veuf sans enfant à charge : 1 ; marié sans enfant : 1,5 ;
+ * célibataire ou divorcé avec 1 enfant : 1,5 ; marié ou veuf avec 1 enfant : 2 ;
+ * + 0,5 par enfant supplémentaire ; + 0,5 si le conjoint n'a pas de revenus imposables ;
+ * 5 parts au maximum, 1,5 pour un non-résident.
+ */
+export function partsFiscales(emp: Pick<HrEmployee, "situation_famille" | "enfants" | "conjoint_sans_revenu" | "non_resident">): number {
+  const enfants = Math.max(0, Math.floor(emp.enfants || 0));
+  const sit = (emp.situation_famille || "").toLowerCase();
+  const marie = sit.startsWith("mari");
+  const veuf = sit.startsWith("veu");
+  let parts: number;
+  if (marie) parts = 1.5 + 0.5 * enfants + (emp.conjoint_sans_revenu ? 0.5 : 0);
+  else if (veuf) parts = enfants > 0 ? 1.5 + 0.5 * enfants : 1;
+  else parts = 1 + 0.5 * enfants; // célibataire / divorcé
+  parts = Math.min(parts, 5);
+  if (emp.non_resident) parts = Math.min(parts, 1.5);
+  return parts;
+}
+
+/** Impôt brut annuel selon le barème (art. 173). */
+export function baremeIR(revenuImposableAnnuel: number): number {
+  return BAREME_IR.reduce((t, b) => t + Math.max(0, Math.min(revenuImposableAnnuel, b.a) - b.de) * b.taux, 0);
+}
+
+/**
+ * Impôt sur le revenu annuel d'un salarié : brut annuel − abattement 30 % (≤ 900 000),
+ * arrondi au millier inférieur, barème, puis réduction pour charges de famille ;
+ * l'impôt ne peut excéder 43 % du revenu imposable.
+ */
+export function impotSurRevenuAnnuel(brutAnnuel: number, parts: number): number {
+  const abattement = Math.min(brutAnnuel * ABATTEMENT_TAUX, ABATTEMENT_PLAFOND);
+  const revenuImposable = Math.max(0, Math.floor((brutAnnuel - abattement) / 1000) * 1000);
+  const impotBrut = baremeIR(revenuImposable);
+  const cle = String(Math.min(5, Math.max(1, Math.round(parts * 2) / 2)));
+  const r = REDUCTION_CHARGES_FAMILLE[cle] ?? REDUCTION_CHARGES_FAMILLE["1"];
+  const reduction = r.taux === 0 ? 0 : Math.min(Math.max(impotBrut * r.taux, r.min), r.max);
+  const impot = Math.max(0, impotBrut - reduction);
+  return Math.min(impot, revenuImposable * 0.43);
+}
+
 export function calculerPaie(emp: HrEmployee, p: PayrollParams, refDate?: Date): PayrollResult {
   const anc = getAnciennete(emp.date_entree, refDate);
   const ancRate = getTauxAnciennete(anc);
@@ -172,21 +253,8 @@ export function calculerPaie(emp: HrEmployee, p: PayrollParams, refDate?: Date):
 
   const brut = (emp.salaire_base || 0) + (emp.sursalaire || 0) + primeAnc + totalHS - retAbsence + indMaladie;
 
-  const partsIR = emp.situation_famille === "Marié(e)"
-    ? 1.5 + (emp.enfants || 0) * 0.5
-    : 1 + (emp.enfants || 0) * 0.5;
-
-  const brutAnnuel = brut * 12;
-  const abatt = Math.min(brutAnnuel * 0.3, 900000);
-  const baseImposable = brutAnnuel - abatt;
-  const baseArr = Math.floor((baseImposable / partsIR) / 1000) * 1000;
-  let irParPart = 0;
-  if (baseArr > 13500000) irParPart = 4359000 + (baseArr - 13500000) * 0.40;
-  else if (baseArr > 8000000) irParPart = 2324000 + (baseArr - 8000000) * 0.37;
-  else if (baseArr > 4000000) irParPart = 924000 + (baseArr - 4000000) * 0.35;
-  else if (baseArr > 1500000) irParPart = 174000 + (baseArr - 1500000) * 0.30;
-  else if (baseArr > 630000) irParPart = (baseArr - 630000) * 0.20;
-  const ir = Math.max(0, (irParPart * partsIR) / 12);
+  const partsIR = partsFiscales(emp);
+  const ir = impotSurRevenuAnnuel(brut * 12, partsIR) / 12;
 
   const partsTRIMFCap = Math.min(1 + (emp.femmes || 0), 5);
   const trimf = calculerTRIMF(brut, partsTRIMFCap);
@@ -210,7 +278,7 @@ export function calculerPaie(emp: HrEmployee, p: PayrollParams, refDate?: Date):
   const ipm_s = brut * p.IPM.taux * p.IPM.tauxSalarial;
   const ipm_p = brut * p.IPM.taux * p.IPM.tauxPatronal;
 
-  // BRS (Bordereau de Retenue à la Source) – 5% salarial
+  // BRS : retenue sur prestations de services non salariées — sans objet sur un salaire (taux 0 par défaut).
   const brs = brut * p.BRS.taux * p.BRS.tauxSalarial;
 
   const avanceTabaski = emp.avance_tabaski || 0;
