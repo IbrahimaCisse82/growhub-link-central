@@ -9,7 +9,7 @@ import { EMPTY_PAYROLL_VARIABLE, useHrEmployees, useHrPayrollHistory, useHrPayro
 import { useAuth } from "@/hooks/useAuth";
 import { useAssignableUsers } from "@/hooks/useAssignableUsers";
 import { useOrgSettings } from "@/hooks/useOrgSettings";
-import { partsFiscales, payrollAccountingTotals, calculerPaie, fmtXOF, DEFAULT_PAYROLL_PARAMS, MOIS, type HrEmployee, type PayrollParams, type PayrollResult } from "@/lib/payroll";
+import { normaliserSituation, partsFiscales, payrollAccountingTotals, calculerPaie, fmtXOF, DEFAULT_PAYROLL_PARAMS, MOIS, type HrEmployee, type PayrollParams, type PayrollResult } from "@/lib/payroll";
 import { exportPayrollPayslipPdf } from "@/lib/payrollPdfExport";
 import { exportLivreDePaieXlsx, exportBankCsv, exportRegistrePersonnelXlsx } from "@/lib/hrExports";
 import {
@@ -125,7 +125,7 @@ function genererBulletinHTML(rawEmp: HrEmployee, p: PayrollResult, mois: number,
     ["Nom & Prénom", `${emp.prenom} ${emp.nom}`], ["Catégorie", emp.categorie || "—"],
     ["Convention", emp.convention || "—"], ["Contrat", emp.contrat],
     ["Date d'entrée", emp.date_entree || "—"], ["Ancienneté", `${p.anc} an${p.anc > 1 ? "s" : ""}`],
-    ["Situation fam.", emp.situation_famille || "—"], ["Enfants à charge", String(emp.enfants || 0)], ["Parts fiscales", String(partsFiscales(emp))],
+    ["Situation fam.", normaliserSituation(emp.situation_famille)], ["Enfants à charge", String(emp.enfants || 0)], ["Parts fiscales", String(partsFiscales(emp))],
   ];
 
   const footerItems = [
@@ -461,7 +461,7 @@ function EmployeeFormDialog({ emp, onSave, onClose, existingMats, conventions, u
             <div className="grid grid-cols-3 gap-3">
               <div>
                 <Label className="text-[11px]">Situation familiale</Label>
-                <Select value={form.situation_famille || "Célibataire"} onValueChange={v => set("situation_famille", v)}>
+                <Select value={normaliserSituation(form.situation_famille)} onValueChange={v => { set("situation_famille", v); if (!v.startsWith("Mari")) set("conjoint_sans_revenu", false); }}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {["Célibataire", "Marié(e)", "Divorcé(e)", "Veuf(ve)"].map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}
@@ -473,7 +473,7 @@ function EmployeeFormDialog({ emp, onSave, onClose, existingMats, conventions, u
             </div>
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[12px]">
               <label className="flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" checked={!!form.conjoint_sans_revenu} disabled={!String(form.situation_famille || "").startsWith("Mari")}
+                <input type="checkbox" checked={!!form.conjoint_sans_revenu} disabled={normaliserSituation(form.situation_famille) !== "Marié(e)"}
                   onChange={e => set("conjoint_sans_revenu", e.target.checked)} />
                 Conjoint(e) sans revenus imposables (+ ½ part)
               </label>
