@@ -12,9 +12,10 @@ const db = supabase as any;
 function provenance(): { utm_source?: string; utm_medium?: string; utm_campaign?: string; referrer?: string } {
   try {
     const k = "gh_funnel_source";
-    const deja = sessionStorage.getItem(k);
-    if (deja) return JSON.parse(deja);
     const q = new URLSearchParams(window.location.search);
+    // Un lien de canal (utm_source) l'emporte toujours ; sinon on garde la provenance déjà connue de la session
+    const deja = sessionStorage.getItem(k);
+    if (deja && !q.get("utm_source")) return JSON.parse(deja);
     let referrer: string | undefined;
     try { const h = document.referrer ? new URL(document.referrer).hostname : ""; if (h && h !== window.location.hostname) referrer = h.replace(/^www\./, ""); } catch { /* référent illisible */ }
     const src = { utm_source: q.get("utm_source") || undefined, utm_medium: q.get("utm_medium") || undefined, utm_campaign: q.get("utm_campaign") || undefined, referrer };
