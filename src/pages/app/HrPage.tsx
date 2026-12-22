@@ -9,7 +9,7 @@ import { EMPTY_PAYROLL_VARIABLE, useHrEmployees, useHrPayrollHistory, useHrPayro
 import { useAuth } from "@/hooks/useAuth";
 import { useAssignableUsers } from "@/hooks/useAssignableUsers";
 import { useOrgSettings } from "@/hooks/useOrgSettings";
-import { calculerPaie, fmtXOF, DEFAULT_PAYROLL_PARAMS, MOIS, type HrEmployee, type PayrollParams, type PayrollResult } from "@/lib/payroll";
+import { payrollAccountingTotals, calculerPaie, fmtXOF, DEFAULT_PAYROLL_PARAMS, MOIS, type HrEmployee, type PayrollParams, type PayrollResult } from "@/lib/payroll";
 import { exportPayrollPayslipPdf } from "@/lib/payrollPdfExport";
 import { exportLivreDePaieXlsx, exportBankCsv, exportRegistrePersonnelXlsx } from "@/lib/hrExports";
 import {
@@ -1020,6 +1020,8 @@ export default function HrPage() {
     charges: allPaies.reduce((s, e) => s + e.paie.chargesPat, 0),
     masse: allPaies.reduce((s, e) => s + e.paie.masse, 0),
   }), [allPaies]);
+  // Ventilation comptable mémorisée avec la paie (écriture SYSCOHADA détaillée à la validation).
+  const accountingTotals = useMemo(() => payrollAccountingTotals(allPaies.map(e => e.paie)), [allPaies]);
 
   // Charts data
   const statutData = useMemo(() => {
@@ -1074,6 +1076,7 @@ export default function HrPage() {
       total_charges: totaux.charges,
       total_masse: totaux.masse,
       nb_employes: employees.length,
+      accounting_totals: accountingTotals,
       calculated_at: new Date().toISOString(),
       closed_at: new Date().toISOString(),
     }) as any;
@@ -1108,6 +1111,7 @@ export default function HrPage() {
     await payrollRuns.upsertRun.mutateAsync({
       mois: payrollMonth, annee: payrollYear, status: "draft", settings_snapshot: params as any,
       total_brut: totaux.brut, total_net: totaux.net, total_charges: totaux.charges, total_masse: totaux.masse,
+      accounting_totals: accountingTotals as any,
       nb_employes: employees.length, calculated_at: new Date().toISOString(),
     });
     toast.success(`Paie brouillon calculée pour ${MOIS[payrollMonth]} ${payrollYear}`);
