@@ -214,7 +214,8 @@ function BulletinModal({ emp, params, entreprise, orgSettings, defaultMois, defa
   const refDate = new Date(annee, mois + 1, 0);
   const paie = calculerPaie(emp, params, refDate);
   const periodeLabel = `${MOIS[mois]} ${annee}`;
-  const years = Array.from({ length: 10 }, (_, i) => now.getFullYear() - i);
+  // Année suivante incluse (paie de janvier préparée en décembre) et année de la paie affichée toujours présente
+  const years = Array.from(new Set([defaultAnnee, ...Array.from({ length: 11 }, (_, i) => now.getFullYear() + 1 - i)])).sort((a, b) => b - a);
 
   const openPDF = () => {
     const html = genererBulletinHTML(emp, paie, mois, annee, entreprise);
