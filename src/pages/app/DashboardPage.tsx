@@ -159,7 +159,7 @@ function GeneralDashboard({ mode }: { mode?: "admin" | "mentor" | "entrepreneur"
                 { key: "name", label: t("table.project") }, { key: "status", label: t("table.status") }, { key: "progress", label: "%" },
               ]);
             }}>⤓ {t("dash.export")}</GhButton>
-            <GhButton variant="primary" onClick={() => navigate("/app/entreprises")}>+ {t("dash.create")}</GhButton>
+            {isAdmin && <GhButton variant="primary" onClick={() => navigate("/app/entreprises")}>+ {t("dash.create")}</GhButton>}
           </>
         }
       />

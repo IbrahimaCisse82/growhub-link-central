@@ -12,7 +12,7 @@ import CreateEventDialog from "@/components/dialogs/CreateEventDialog";
 import { exportToCSV } from "@/lib/exportUtils";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, startOfWeek, endOfWeek, isSameMonth, isSameDay, addMonths, subMonths, addWeeks, subWeeks, isToday } from "date-fns";
 import { fr } from "date-fns/locale";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "@/hooks/use-toast";
@@ -34,13 +34,37 @@ export default function EvenementsPage() {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedEvent, setSelectedEvent] = useState<any | null>(null);
 
+  const { data: myRegistrations } = useQuery({
+    queryKey: ["my-event-registrations", user?.id],
+    enabled: !!user,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("event_registrations").select("event_id").eq("user_id", user!.id);
+      if (error) throw error;
+      return new Set((data ?? []).map((r: { event_id: string }) => r.event_id));
+    },
+  });
+
   const register = useMutation({
     mutationFn: async (eventId: string) => {
       const { error } = await supabase.from("event_registrations").insert({ event_id: eventId, user_id: user!.id });
       if (error) throw error;
     },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["events"] }); toast({ title: "✓ Inscrit à l'événement" }); },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["events"] });
+      qc.invalidateQueries({ queryKey: ["my-event-registrations"] });
+      toast({ title: "✓ Inscrit à l'événement" });
+    },
+    onError: (e) => toast({ title: "Inscription impossible", description: (e as Error).message, variant: "destructive" }),
   });
+
+  // Inscription : déjà inscrit → « Inscrit » ; événement passé → plus d'inscription.
+  const registerButton = (e: { id: string; start_at: string }, size: "sm" | "md") => {
+    const past = new Date(e.start_at) < new Date();
+    const done = myRegistrations?.has(e.id);
+    if (done) return <GhButton variant="secondary" size={size} disabled>✓ Inscrit</GhButton>;
+    if (past) return <GhButton variant="ghost" size={size} disabled>Terminé</GhButton>;
+    return <GhButton variant="secondary" size={size} disabled={register.isPending} onClick={(ev) => { ev.stopPropagation(); register.mutate(e.id); }}>S'inscrire</GhButton>;
+  };
 
   // Calendar data
   const monthStart = startOfMonth(currentDate);
@@ -130,7 +154,7 @@ export default function EvenementsPage() {
                     {e.max_attendees && <span className="text-[10px] text-muted-foreground font-mono">{e.max_attendees} places</span>}
                   </div>
                 </div>
-                <GhButton variant="secondary" size="sm" onClick={(ev) => { ev.stopPropagation(); register.mutate(e.id); }}>S'inscrire</GhButton>
+                {registerButton(e, "sm")}
               </div>
             );
           })}
@@ -242,7 +266,7 @@ export default function EvenementsPage() {
               )}
             </div>
             <div className="mt-6 flex flex-col gap-3">
-              <GhButton size="md" onClick={() => register.mutate(selectedEvent.id)}>S'inscrire</GhButton>
+              {registerButton(selectedEvent, "md")}
               <div className="text-[10px] font-mono text-muted-foreground uppercase tracking-wider">Ajouter au calendrier</div>
               <div className="flex gap-2">
                 <a href={googleCalendarUrl(selectedEvent)} target="_blank" rel="noopener noreferrer" className="flex-1">
