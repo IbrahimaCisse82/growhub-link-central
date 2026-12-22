@@ -1,3 +1,4 @@
+import { supabase } from "@/integrations/supabase/client";
 import { statusLabel } from "@/lib/statusLabels";
 import { escapeStrings } from "@/lib/escapeHtml";
 import { useEffect, useState, useMemo } from "react";
@@ -1131,6 +1132,12 @@ export default function HrPage() {
   // Utilisé par « Clôturer le mois » ET par le workflow (Valider / Clôturer définitivement),
   // pour que les deux chemins produisent les mêmes bulletins, déclarations et écritures.
   const figerPaie = async (statut: string) => {
+    if (statut !== "validated") {
+      // L'écriture comptable de paie naît à la validation : il faut un exercice ouvert couvrant le mois
+      const { data: ouvert, error } = await (supabase as any).rpc("payroll_fiscal_year_open", { _mois: payrollMonth, _annee: payrollYear });
+      if (error) throw error;
+      if (!ouvert) throw new Error(`Aucun exercice comptable ouvert ne couvre ${MOIS[payrollMonth]} ${payrollYear} : ouvrez l'exercice dans Comptabilité avant de valider ou clôturer la paie (sinon aucune écriture de paie ne serait générée).`);
+    }
     const run = await payrollRuns.upsertRun.mutateAsync({
       mois: payrollMonth, annee: payrollYear, status: statut, settings_snapshot: params as any,
       total_brut: totaux.brut, total_net: totaux.net, total_charges: totaux.charges, total_masse: totaux.masse,
