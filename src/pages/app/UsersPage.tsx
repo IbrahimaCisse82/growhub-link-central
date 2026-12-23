@@ -39,7 +39,8 @@ const allRoles = [
 ];
 
 export default function UsersPage() {
-  const { user } = useAuth();
+  const { user, roles: mesRoles } = useAuth();
+  const peutModifierRoles = mesRoles.includes("super_admin");
   const { data: users, isLoading } = useAdminUsers();
   const { data: invitations, isLoading: isLoadingInvitations } = useInvitations();
   const approve = useApproveUser();
@@ -145,12 +146,19 @@ export default function UsersPage() {
                       <td className="px-3.5 py-2.5 border-b border-border">
                         {editingRole === u.user_id ? (
                           <select defaultValue={u.roles[0] || "entrepreneur"} onChange={e => {
-                            changeRole.mutate({ userId: u.user_id, newRole: e.target.value }, { onSuccess: () => { toast({ title: `✓ Rôle mis à jour` }); setEditingRole(null); } });
+                            changeRole.mutate({ userId: u.user_id, newRole: e.target.value }, {
+                              onSuccess: () => { toast({ title: `✓ Rôle mis à jour` }); setEditingRole(null); },
+                              onError: (err) => { toast({ title: "Rôle non modifié", description: err instanceof Error ? err.message : String(err), variant: "destructive" }); setEditingRole(null); },
+                            });
                           }} className="text-xs bg-secondary border border-border rounded px-2 py-1 text-foreground">
                             {allRoles.map(r => <option key={r} value={r}>{roleLabels[r]}</option>)}
                           </select>
                         ) : (
-                          <div className="flex gap-1 flex-wrap cursor-pointer" onClick={() => u.user_id !== user?.id && setEditingRole(u.user_id)}>
+                          <div
+                            className={`flex gap-1 flex-wrap ${peutModifierRoles && u.user_id !== user?.id ? "cursor-pointer" : ""}`}
+                            title={peutModifierRoles ? undefined : "Seul le super administrateur peut modifier les rôles"}
+                            onClick={() => peutModifierRoles && u.user_id !== user?.id && setEditingRole(u.user_id)}>
+                            {u.roles.length === 0 && <span className="text-muted-foreground">—</span>}
                             {u.roles.map((r) => <Pill key={r} color={roleColors[r] ?? "gray"}>{roleLabels[r] ?? r}</Pill>)}
                           </div>
                         )}
