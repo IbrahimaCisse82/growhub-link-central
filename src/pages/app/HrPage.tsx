@@ -30,8 +30,8 @@ import HrAttestationsPanel from "@/components/hr/HrAttestationsPanel";
 import HrAdvancesPanel from "@/components/hr/HrAdvancesPanel";
 import HrSimulatorPanel from "@/components/hr/HrSimulatorPanel";
 import HrDadsPanel from "@/components/hr/HrDadsPanel";
-import { useHrAdvances } from "@/hooks/useHrLegal";
-import { retenueAvancesDuMois } from "@/lib/hrLegal";
+import { useHrAdvances, useHrExits } from "@/hooks/useHrLegal";
+import { retenueAvancesDuMois, salariesPayables } from "@/lib/hrLegal";
 import HrAgreementsPanel from "@/components/hr/HrAgreementsPanel";
 import { CONVENTION_COMMERCE_2023 } from "@/lib/conventions/commerce2023";
 import { useHrAgreements, useHrSalaryCategories } from "@/hooks/useHrAgreements";
@@ -1115,12 +1115,15 @@ export default function HrPage() {
   const isPeriodClosed = currentRun?.status === "closed" || currentRun?.status === "validated";
 
   const hrAdvances = useHrAdvances(canManageHr);
-  const allPaies = useMemo(() => employees.map(e => {
+  // Paie du mois : sans les salariés sortis (sortie enregistrée), même si leur fiche n'est pas archivée
+  const hrExits = useHrExits(canManageHr);
+  const employesPaie = useMemo(() => salariesPayables(employees, hrExits.exits, payrollMonth, payrollYear), [employees, hrExits.exits, payrollMonth, payrollYear]);
+  const allPaies = useMemo(() => employesPaie.map(e => {
     const avecVariables = applyPayrollVariable(e, variablesByEmployee.get(e.id!));
     // Échéance d'avance ou de prêt du mois, retenue sur le net (module Avances & prêts)
     const empWithVariables = { ...avecVariables, retenue_echeances: retenueAvancesDuMois(hrAdvances.advances, e.id!, payrollMonth, payrollYear) };
     return { ...empWithVariables, paie: calculerPaie(empWithVariables, params, new Date(payrollYear, payrollMonth + 1, 0)) };
-  }), [employees, params, payrollMonth, payrollYear, variablesByEmployee, hrAdvances.advances]);
+  }), [employesPaie, params, payrollMonth, payrollYear, variablesByEmployee, hrAdvances.advances]);
   const filtered = allPaies.filter(e =>
     `${e.prenom} ${e.nom} ${e.matricule} ${e.fonction}`.toLowerCase().includes(search.toLowerCase())
   );
@@ -1190,7 +1193,7 @@ export default function HrPage() {
     const run = await payrollRuns.upsertRun.mutateAsync({
       mois: payrollMonth, annee: payrollYear, status: statut, settings_snapshot: params as any,
       total_brut: totaux.brut, total_net: totaux.net, total_charges: totaux.charges, total_masse: totaux.masse,
-      nb_employes: employees.length, accounting_totals: accountingTotals, calculated_at: new Date().toISOString(),
+      nb_employes: employesPaie.length, accounting_totals: accountingTotals, calculated_at: new Date().toISOString(),
     }) as any;
     await payrollRuns.savePayslips.mutateAsync(allPaies.map(emp => ({
       payroll_run_id: run.id,
@@ -1208,7 +1211,7 @@ export default function HrPage() {
     await saveSnapshot.mutateAsync({
       mois: payrollMonth, annee: payrollYear,
       total_brut: totaux.brut, total_net: totaux.net, total_charges: totaux.charges, total_masse: totaux.masse,
-      nb_employes: employees.length,
+      nb_employes: employesPaie.length,
     });
     const echeances = await hrAdvances.solderMois.mutateAsync({ mois: payrollMonth, annee: payrollYear });
     return { run, echeances };
@@ -1233,7 +1236,7 @@ export default function HrPage() {
       mois: payrollMonth, annee: payrollYear, status: "draft", settings_snapshot: params as any,
       total_brut: totaux.brut, total_net: totaux.net, total_charges: totaux.charges, total_masse: totaux.masse,
       accounting_totals: accountingTotals as any,
-      nb_employes: employees.length, calculated_at: new Date().toISOString(),
+      nb_employes: employesPaie.length, calculated_at: new Date().toISOString(),
     });
     toast.success(`Paie brouillon calculée pour ${MOIS[payrollMonth]} ${payrollYear}`);
   };
