@@ -4,6 +4,7 @@ import SectionHeader from "@/components/shared/SectionHeader";
 import GhButton from "@/components/shared/GhButton";
 import Pill from "@/components/shared/Pill";
 import GdprDataPanel from "@/components/profile/GdprDataPanel";
+import CalendarSubscriptionCard from "@/components/profile/CalendarSubscriptionCard";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
@@ -160,6 +161,10 @@ export default function ProfilePage() {
             </div>
           </div>
         </div>
+      </div>
+
+      <div className="mt-8">
+        <CalendarSubscriptionCard />
       </div>
 
       <div className="mt-8">
