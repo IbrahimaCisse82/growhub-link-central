@@ -20,3 +20,4 @@
 - Paie : validation/clôture refusée si aucun exercice comptable ouvert ne couvre le mois (RPC payroll_fiscal_year_open), car acc_auto_payroll_entry ne génère alors aucune écriture.
 - Coordonnées bancaires salariés : hr_employees.banque / rib / titulaire_compte / banque_pays / banque_adresse / swift (migration 20261223010000, SWIFT contrôlé ISO 9362) (migration 20261223000000, effacées à l'anonymisation) ; contrôle RIB UEMOA 24 car. ou IBAN modulo 97 (src/lib/rib.ts) ; utilisées par le CSV de virement et l'ordre de virement, avertissement si RIB manquant.
 - Paie : salariesPayables (hrLegal) retire de la paie et du virement les salariés dont la sortie est enregistrée (avant le mois ; ou dans le mois si le STC paie ce mois), même fiche non archivée.
+- API publique : clés créées/modifiées par admin/coordination seulement ; /v1/grants et /v1/startups filtrés par api_visible_grants / api_visible_startups (mêmes règles que la base), migration 20261223020000.
