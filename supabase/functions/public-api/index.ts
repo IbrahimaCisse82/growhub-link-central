@@ -1,12 +1,16 @@
 // Public REST API v1 — Bearer auth via api_keys (lv_<prefix>_<secret>)
-// Endpoints (GET): /v1/projects, /v1/grants, /v1/startups, /v1/me
-// Scopes: "read" (all GET), "write" (reserved for future)
+// Endpoints (GET, portée « read ») : /v1/me, /v1/projects, /v1/grants, /v1/startups,
+//   /v1/events?event=<nom>&limit=n (derniers événements, pour les échantillons et l'interrogation Zapier).
+// Abonnements REST Hooks (portée « write », compatibles Zapier) :
+//   POST /v1/hooks {"target_url": "https://…", "event": "application.submitted" | "*"} → {"id": "…"}
+//   DELETE /v1/hooks/<id>   GET /v1/hooks
+// Les événements sont ensuite poussés vers target_url par dispatch-domain-webhooks (chaque minute).
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
 };
 
 async function sha256Hex(input: string): Promise<string> {
@@ -57,13 +61,62 @@ Deno.serve(async (req) => {
   const limit = Math.min(Number(url.searchParams.get("limit") ?? "50"), 200);
 
   if (seg[0] !== "v1") return jsonResponse({ error: "Use /v1/<resource>" }, 404);
+  const resource = seg[1];
+
+  // ── Abonnements REST Hooks (Zapier) ──
+  if (resource === "hooks") {
+    if (!scopes.includes("write") && !scopes.includes("*")) return jsonResponse({ error: "Missing 'write' scope" }, 403);
+    try {
+      if (req.method === "GET") {
+        const { data, error } = await admin.from("webhook_configs").select("id, url, event_type, is_active, created_at")
+          .eq("created_by", userId).eq("source", "api").order("created_at", { ascending: false });
+        if (error) throw error;
+        return jsonResponse({ data });
+      }
+      if (req.method === "POST") {
+        const body = await req.json().catch(() => ({}));
+        const target = String(body?.target_url ?? body?.hookUrl ?? "").trim();
+        const event = String(body?.event ?? "*").trim() || "*";
+        let u: URL;
+        try { u = new URL(target); } catch { return jsonResponse({ error: "target_url invalide" }, 400); }
+        if (u.protocol !== "https:") return jsonResponse({ error: "target_url doit être en https" }, 400);
+        if (!/^[a-z_]+(\.[a-z_]+)*$|^\*$/.test(event)) return jsonResponse({ error: "event invalide" }, 400);
+        const { data, error } = await admin.from("webhook_configs").insert({
+          name: `API · ${event}`.slice(0, 120), url: u.toString(), event_type: event, created_by: userId, source: "api", is_active: true,
+        }).select("id").single();
+        if (error) throw error;
+        return jsonResponse({ id: data.id }, 201);
+      }
+      if (req.method === "DELETE" && seg[2]) {
+        const { error } = await admin.from("webhook_configs").delete().eq("id", seg[2]).eq("created_by", userId).eq("source", "api");
+        if (error) throw error;
+        return jsonResponse({ deleted: true });
+      }
+      return jsonResponse({ error: "Méthode non prise en charge" }, 405);
+    } catch (e) {
+      return jsonResponse({ error: (e as Error).message }, 500);
+    }
+  }
+
   if (req.method !== "GET") return jsonResponse({ error: "Only GET supported" }, 405);
   if (!scopes.includes("read") && !scopes.includes("*")) {
     return jsonResponse({ error: "Missing 'read' scope" }, 403);
   }
 
-  const resource = seg[1];
   try {
+    // Derniers événements (échantillon Zapier / interrogation périodique) : administration seulement
+    if (resource === "events") {
+      const { data: roles } = await admin.from("user_roles").select("role").eq("user_id", userId).in("role", ["super_admin", "coordinator"]);
+      if (!roles?.length) return jsonResponse({ error: "Réservé à l'administration" }, 403);
+      const event = url.searchParams.get("event");
+      let q = admin.from("domain_events").select("id, event_name, aggregate_type, aggregate_id, payload, occurred_at")
+        .order("occurred_at", { ascending: false }).limit(Math.min(limit, 100));
+      if (event && event !== "*") q = q.eq("event_name", event);
+      const { data, error } = await q;
+      if (error) throw error;
+      // Même forme que les envois poussés (event, payload…), plus un id stable pour la déduplication Zapier
+      return jsonResponse((data ?? []).map((e) => ({ id: e.id, event: e.event_name, aggregate_type: e.aggregate_type, aggregate_id: e.aggregate_id, payload: e.payload, occurred_at: e.occurred_at })));
+    }
     if (resource === "me") {
       const { data } = await admin.from("profiles").select("user_id, full_name, email, organization").eq("user_id", userId).maybeSingle();
       return jsonResponse({ data });
