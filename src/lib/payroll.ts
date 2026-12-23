@@ -39,6 +39,10 @@ export interface HrEmployee {
   non_resident?: boolean;
   /** État civil repris dans les contrats de travail */
   numero_cni?: string | null;
+  // Virement des salaires
+  banque?: string | null;
+  rib?: string | null;
+  titulaire_compte?: string | null;
   filiation_pere?: string | null;
   filiation_mere?: string | null;
   /** Reprise du solde de congés à la mise en service (jours dus à cette date) */

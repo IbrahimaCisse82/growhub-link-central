@@ -129,7 +129,7 @@ export function exportBankCsv(rows: PayrollExportRow[], mois: number, annee: num
   if (rows.length === 0) throw new Error("Aucune donnée à exporter");
   const header = ["Matricule", "Beneficiaire", "Banque", "RIB/IBAN", "Montant_XOF", "Motif"];
   const lines = rows.map((row) => {
-    const beneficiaire = `${row.prenom} ${row.nom}`.replace(/[;\n\r]/g, " ");
+    const beneficiaire = (row.titulaire_compte || `${row.prenom} ${row.nom}`).replace(/[;\n\r]/g, " ");
     const banque = ((row as any).banque ?? "").toString().replace(/[;\n\r]/g, " ");
     const rib = ((row as any).rib ?? (row as any).iban ?? "").toString().replace(/[;\n\r]/g, " ");
     const motif = `Salaire ${MOIS[mois] ?? ""} ${annee}`;

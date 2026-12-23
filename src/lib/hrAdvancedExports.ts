@@ -33,7 +33,7 @@ export function buildBankRowsFromPayslips(
     const emp = employeeIndex.get(p.employee_id) ?? (p.employee_snapshot as Partial<HrEmployee>) ?? {};
     return {
       matricule: emp.matricule ?? "—",
-      beneficiaire: `${emp.prenom ?? ""} ${emp.nom ?? ""}`.trim() || "—",
+      beneficiaire: (emp.titulaire_compte || `${emp.prenom ?? ""} ${emp.nom ?? ""}`).trim() || "—",
       banque: ((emp as { banque?: string }).banque ?? "").toString(),
       rib: ((emp as { rib?: string; iban?: string }).rib ?? (emp as { iban?: string }).iban ?? "").toString(),
       montant: Math.round(p.net_total ?? p.calculation_snapshot?.net ?? 0),
