@@ -1,6 +1,8 @@
 project_id = "ylaeamzzatebohcwepak"
 
 [functions]
+  [functions.calendar-feed]
+    verify_jwt = false
   [functions.email-open]
     verify_jwt = false
   [functions.dispatch-application-emails]
