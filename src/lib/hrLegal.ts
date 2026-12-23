@@ -302,3 +302,34 @@ export function montantsDepuisSortie(x: { montants: Record<string, number>; net_
 export function soldeToutCompteGrowHub(emp: HrEmployee, org: OrgPourContrat | null | undefined, dateSortie: string, motif: MotifSortie, montants: MontantsSTC, dateDoc?: string): string {
   return soldeToutCompteHtml(salarieDoc(emp, dateSortie), entrepriseDoc(org), dateSortie, motif, montants, dateDoc || aujourdhui());
 }
+
+// ─── Salariés à payer sur un mois (sorties enregistrées) ─────────────────────
+/**
+ * Un salarié dont la sortie est enregistrée ne figure plus dans la paie mensuelle :
+ * - sortie avant le 1er du mois : exclu ;
+ * - sortie dans le mois : inclus seulement si la paie mensuelle paie ce dernier mois
+ *   (case « salaire du dernier mois déjà payé par la paie mensuelle »), sinon le solde de tout compte le couvre.
+ * Indépendant de l'archivage de la fiche (une fiche non archivée ne doit pas être payée deux fois).
+ */
+export function salariesPayables<E extends { id?: string }>(
+  employees: E[],
+  exits: { employee_id: string; date_sortie: string; dernier_mois_paye: boolean }[],
+  mois: number,
+  annee: number,
+): E[] {
+  const debut = `${annee}-${String(mois + 1).padStart(2, "0")}-01`;
+  const fin = `${annee}-${String(mois + 1).padStart(2, "0")}-${String(new Date(annee, mois + 1, 0).getDate()).padStart(2, "0")}`;
+  const parSalarie = new Map<string, { date_sortie: string; dernier_mois_paye: boolean }>();
+  for (const x of exits) {
+    const prev = parSalarie.get(x.employee_id);
+    if (!prev || x.date_sortie > prev.date_sortie) parSalarie.set(x.employee_id, x);
+  }
+  return employees.filter(e => {
+    const x = e.id ? parSalarie.get(e.id) : undefined;
+    if (!x) return true;
+    const d = x.date_sortie.slice(0, 10);
+    if (d < debut) return false;
+    if (d <= fin) return !!x.dernier_mois_paye;
+    return true;
+  });
+}
