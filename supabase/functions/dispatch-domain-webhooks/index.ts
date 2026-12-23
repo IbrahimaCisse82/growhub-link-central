@@ -67,6 +67,7 @@ serveWithCors(async (req) => {
     let allOk = true;
     for (const hook of matching) {
       const body = JSON.stringify({
+        id: ev.id, // identifiant stable : déduplication côté Zapier / récepteur
         event: ev.event_name, aggregate_type: ev.aggregate_type, aggregate_id: ev.aggregate_id,
         payload: ev.payload, actor_user_id: ev.actor_user_id, occurred_at: ev.occurred_at,
       });

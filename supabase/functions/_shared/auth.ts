@@ -21,6 +21,16 @@ export function timingSafeEqual(a: string, b: string): boolean {
 
 export async function requireIdentity(req: Request): Promise<RequestIdentity> {
   const authorization = req.headers.get("Authorization");
+  // Tâches planifiées (pg_cron) : secret partagé vérifié contre le coffre de la base
+  const cronSecret = req.headers.get("x-cron-secret");
+  if (cronSecret) {
+    const url = Deno.env.get("SUPABASE_URL");
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!url || !serviceKey) throw new Error("SERVER_CONFIG");
+    const { data: ok } = await createClient(url, serviceKey).rpc("verify_cron_secret", { _secret: cronSecret });
+    if (ok === true) return { kind: "service", roles: [] };
+    throw new Error("UNAUTHORIZED");
+  }
   if (!authorization?.startsWith("Bearer ")) throw new Error("UNAUTHORIZED");
 
   const token = authorization.slice(7).trim();
