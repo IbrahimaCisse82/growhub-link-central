@@ -5,6 +5,7 @@ import { Search } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useSidebarCounts } from "@/hooks/useSidebarCounts";
 import { useVisibleNavGroups, type NavItem } from "@/components/layout/navConfig";
+import { tr, trf } from "@/lib/phrases";
 
 /** Une ligne d'explication par module, affichée sous le nom de la tuile. */
 const DESCRIPTIONS: Record<string, string> = {
@@ -87,7 +88,7 @@ export default function ModulesHomePage() {
     return tileGroups
       .map((g) => ({
         ...g,
-        items: g.items.filter((it) => !q || norm(it.label).includes(q) || norm(DESCRIPTIONS[it.path] ?? "").includes(q) || norm(g.label).includes(q)),
+        items: g.items.filter((it) => !q || norm(it.label).includes(q) || norm(tr(DESCRIPTIONS[it.path] ?? "")).includes(q) || norm(g.label).includes(q)),
       }))
       .filter((g) => g.items.length > 0);
   }, [tileGroups, query]);
@@ -104,17 +105,17 @@ export default function ModulesHomePage() {
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-6">
         <div>
           <h1 className="font-display text-2xl font-bold text-foreground">
-            {firstName ? `Bonjour ${firstName}` : "Bienvenue"}
+            {firstName ? trf("Bonjour {nom}", { nom: firstName }) : tr("Bienvenue")}
           </h1>
-          <p className="text-sm text-muted-foreground mt-1">Choisissez un module — {total} disponibles pour votre profil.</p>
+          <p className="text-sm text-muted-foreground mt-1">{trf("Choisissez un module — {n} disponibles pour votre profil.", { n: total })}</p>
         </div>
         <div className="relative w-full sm:w-72">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Rechercher un module…"
-            aria-label="Rechercher un module"
+            placeholder={tr("Rechercher un module…")}
+            aria-label={tr("Rechercher un module")}
             className="w-full h-9 pl-9 pr-3 rounded-lg border border-border bg-card text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30"
           />
         </div>
@@ -150,7 +151,7 @@ export default function ModulesHomePage() {
                   </div>
                   <div className="mt-3 text-sm font-semibold text-foreground">{item.label}</div>
                   <div className="text-xs text-muted-foreground mt-0.5 leading-snug">
-                    {DESCRIPTIONS[item.path] ?? ""}
+                    {DESCRIPTIONS[item.path] ? tr(DESCRIPTIONS[item.path]) : ""}
                     {item.children ? ` · ${item.children.length} rubriques` : ""}
                   </div>
                 </button>
