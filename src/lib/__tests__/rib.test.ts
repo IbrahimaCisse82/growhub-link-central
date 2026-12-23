@@ -26,7 +26,8 @@ describe("Coordonnées bancaires", () => {
     expect(controlerRib("123").ok).toBe(false);
   });
   it("affichage et masque", () => {
-    expect(formaterRib(rib)).toBe("SN01 2000 0100 0000 0000 1234");
+    expect(formaterRib(rib)).toBe("SN012 00001 000000000012 34");
+    expect(formaterRib(ibanSN(rib))).toMatch(/^SN\d{2} SN01 /);
     expect(masquerRib(rib)).toBe("•••• 1234");
   });
 });

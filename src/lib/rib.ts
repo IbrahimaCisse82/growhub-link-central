@@ -30,11 +30,15 @@ export function controlerRib(v: string | null | undefined): ControleRib {
     return ibanValide(s) ? { ok: true, type: "iban", valeur: s } : { ok: false, valeur: s, message: "IBAN invalide : la clé de contrôle ne correspond pas (vérifiez chaque caractère)." };
   }
   if (ribUemoaValide(s)) return { ok: true, type: "rib", valeur: s };
-  return { ok: false, valeur: s, message: "RIB/IBAN non reconnu : un RIB UEMOA compte 24 caractères (ex. SN012 01201 036182616701 97), un IBAN sénégalais 28 (SN + 2 chiffres + RIB)." };
+  return { ok: false, valeur: s, message: "RIB/IBAN non reconnu : un RIB UEMOA compte 24 caractères (ex. SNxxx xxxxx xxxxxxxxxxxx xx), un IBAN sénégalais 28 (SN + 2 chiffres + RIB)." };
 }
 
 /** Affichage par blocs de 4 caractères. */
-export const formaterRib = (v: string | null | undefined): string => normaliserRib(v).replace(/(.{4})(?=.)/g, "$1 ");
+export const formaterRib = (v: string | null | undefined): string => {
+  const s = normaliserRib(v);
+  // RIB UEMOA : code banque, guichet, compte, clé (5-5-12-2) ; IBAN : blocs de 4
+  return ribUemoaValide(s) ? `${s.slice(0, 5)} ${s.slice(5, 10)} ${s.slice(10, 22)} ${s.slice(22)}` : s.replace(/(.{4})(?=.)/g, "$1 ");
+};
 
 /** Masque pour les listes : seuls les 4 derniers caractères restent visibles. */
 export const masquerRib = (v: string | null | undefined): string => {
