@@ -78,16 +78,14 @@ Deno.serve(async (req) => {
       if (error) throw error;
       return jsonResponse({ data });
     }
+    // Seulement ce que le propriétaire de la clé peut voir dans l'application (mêmes règles que la base)
     if (resource === "grants") {
-      const { data, error } = await admin.from("grants")
-        .select("id, name, code, organization, status, amount_total, amount_disbursed, project_id, created_at")
-        .limit(limit);
+      const { data, error } = await admin.rpc("api_visible_grants", { _user: userId, _limit: limit });
       if (error) throw error;
       return jsonResponse({ data });
     }
     if (resource === "startups") {
-      const { data, error } = await admin.from("startups")
-        .select("id, name, sector, stage, cohort_id, created_at").limit(limit);
+      const { data, error } = await admin.rpc("api_visible_startups", { _user: userId, _limit: limit });
       if (error) throw error;
       return jsonResponse({ data });
     }
