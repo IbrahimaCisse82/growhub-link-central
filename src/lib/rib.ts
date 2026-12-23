@@ -52,3 +52,24 @@ export const BANQUES_SENEGAL = [
   "Crédit du Sénégal", "Ecobank Sénégal", "La Banque Agricole (LBA)", "Banque de l'Habitat du Sénégal (BHS)", "Banque Islamique du Sénégal",
   "NSIA Banque Sénégal", "Orabank Sénégal", "Société Générale Sénégal", "UBA Sénégal", "Wave", "Orange Money",
 ];
+
+/** Code SWIFT/BIC (ISO 9362) : banque (4 lettres) + pays (2 lettres) + localité (2) + agence facultative (3). */
+export const normaliserSwift = (v: string | null | undefined): string => (v ?? "").replace(/\s/g, "").toUpperCase();
+export function controlerSwift(v: string | null | undefined): { ok: boolean; valeur: string; message?: string } {
+  const s = normaliserSwift(v);
+  if (!s) return { ok: true, valeur: "" };
+  if (!/^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(s)) {
+    return { ok: false, valeur: s, message: "Code SWIFT/BIC invalide : 8 ou 11 caractères (4 lettres banque, 2 lettres pays, 2 caractères ville, agence facultative)." };
+  }
+  return { ok: true, valeur: s };
+}
+/** Pays du code SWIFT (5e et 6e caractères), pour vérifier la cohérence avec le pays de la banque. */
+export const paysSwift = (v: string | null | undefined): string => normaliserSwift(v).slice(4, 6);
+
+/** Pays proposés pour la banque (code ISO pour le contrôle avec le SWIFT). */
+export const PAYS_BANQUE: { code: string; nom: string }[] = [
+  { code: "SN", nom: "Sénégal" }, { code: "CI", nom: "Côte d'Ivoire" }, { code: "BF", nom: "Burkina Faso" }, { code: "ML", nom: "Mali" },
+  { code: "BJ", nom: "Bénin" }, { code: "TG", nom: "Togo" }, { code: "NE", nom: "Niger" }, { code: "GW", nom: "Guinée-Bissau" },
+  { code: "GN", nom: "Guinée" }, { code: "MR", nom: "Mauritanie" }, { code: "GM", nom: "Gambie" }, { code: "MA", nom: "Maroc" },
+  { code: "FR", nom: "France" }, { code: "BE", nom: "Belgique" }, { code: "US", nom: "États-Unis" },
+];

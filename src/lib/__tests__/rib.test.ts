@@ -31,3 +31,18 @@ describe("Coordonnées bancaires", () => {
     expect(masquerRib(rib)).toBe("•••• 1234");
   });
 });
+
+import { controlerSwift, paysSwift } from "@/lib/rib";
+describe("Code SWIFT/BIC", () => {
+  it("8 ou 11 caractères acceptés, espaces retirés", () => {
+    expect(controlerSwift("ABCD SN DA")).toEqual({ ok: true, valeur: "ABCDSNDA" });
+    expect(controlerSwift("ABCDSNDAXXX").ok).toBe(true);
+    expect(paysSwift("ABCDSNDAXXX")).toBe("SN");
+  });
+  it("formats invalides refusés", () => {
+    expect(controlerSwift("ABC").ok).toBe(false);
+    expect(controlerSwift("1234SNDA").ok).toBe(false);
+    expect(controlerSwift("ABCDSNDAXX").ok).toBe(false);
+  });
+  it("vide autorisé", () => expect(controlerSwift("")).toEqual({ ok: true, valeur: "" }));
+});
