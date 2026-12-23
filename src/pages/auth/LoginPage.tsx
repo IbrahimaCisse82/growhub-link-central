@@ -18,7 +18,9 @@ export default function LoginPage() {
   const [totpCode, setTotpCode] = useState("");
 
   if (loading) return null;
-  if (session && !mfaStep) return <Navigate to="/app/accueil" replace />;
+  // Pendant la connexion, attendre la vérification du second facteur avant de rediriger
+  // (sinon la session ouverte redirige avant l'étape TOTP et le compte reste en aal1)
+  if (session && !mfaStep && !submitting) return <Navigate to="/app/accueil" replace />;
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();

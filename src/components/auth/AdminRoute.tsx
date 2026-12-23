@@ -3,6 +3,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useMfaFactors } from "@/hooks/useMfaFactors";
 import { useAal } from "@/hooks/useAal";
 import { ShieldAlert } from "lucide-react";
+import MfaStepUp from "./MfaStepUp";
 
 /**
  * Protège les routes d'administration.
@@ -30,15 +31,15 @@ export default function AdminRoute({ children }: { children: React.ReactNode }) 
         </h1>
         <p className="text-sm text-muted-foreground max-w-md mb-6">
           {hasActiveFactor
-            ? "Votre session n'a pas été validée par le second facteur. Reconnectez-vous et saisissez votre code TOTP."
+            ? "Votre session n'a pas encore été validée par le second facteur. Saisissez votre code pour continuer."
             : "Les écrans d'administration exigent l'activation du second facteur TOTP. Activez-le depuis vos paramètres de sécurité pour continuer."}
         </p>
-        <button
+        {hasActiveFactor ? <MfaStepUp /> : <button
           onClick={() => navigate("/app/parametres/securite")}
           className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 transition-opacity"
         >
           Paramètres de sécurité
-        </button>
+        </button>}
       </div>
     );
   }
