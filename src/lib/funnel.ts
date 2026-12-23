@@ -5,6 +5,7 @@
 // ══════════════════════════════════════════════════════════════════════════════
 
 import { SECTORS, STARTUP_STAGES } from "./sectors";
+import { tr, trf } from "./phrases";
 
 export type FieldType =
   | "short_text" | "long_text" | "email" | "phone" | "url" | "number" | "date"
@@ -78,9 +79,23 @@ export interface FunnelField {
   maps_to?: CoreKey;
   max_length?: number;
   condition?: FieldCondition | null;
+  /** Version anglaise facultative (les réponses gardent la valeur d'origine : options traduites à l'affichage seulement) */
+  en?: { label?: string; help?: string; options?: string[] };
 }
-export interface FunnelSection { id: string; title: string; description?: string; condition?: FieldCondition | null; fields: FunnelField[] }
-export interface FunnelSchema { sections: FunnelSection[] }
+export interface FunnelSection { id: string; title: string; description?: string; condition?: FieldCondition | null; fields: FunnelField[]; en?: { title?: string; description?: string } }
+export interface FunnelSchema { sections: FunnelSection[]; /** Titre et présentation de l'appel en anglais */ en?: { title?: string; description?: string } }
+
+/** Texte affiché selon la langue : version anglaise si demandée et renseignée, sinon le texte d'origine. */
+export function libelle(locale: string, fr: string | undefined, en: string | undefined): string {
+  return locale === "en" && en && en.trim() ? en : (fr ?? "");
+}
+/** Libellé affiché d'une option (même position dans la liste anglaise), la valeur enregistrée restant l'originale. */
+export function libelleOption(locale: string, f: FunnelField, option: string): string {
+  if (locale !== "en" || !f.en?.options?.length) return option;
+  const i = (f.options ?? []).indexOf(option);
+  const t = i >= 0 ? f.en.options[i] : undefined;
+  return t && t.trim() ? t : option;
+}
 export type Answers = Record<string, string | string[] | boolean | number | null | undefined>;
 
 export const uid = (p = "f") => `${p}_${Math.random().toString(36).slice(2, 9)}${Date.now().toString(36).slice(-3)}`;
@@ -144,19 +159,19 @@ export function validateAnswers(schema: FunnelSchema, answers: Answers): Record<
   const errors: Record<string, string> = {};
   for (const f of visibleFields(schema, answers)) {
     const v = answers[f.id];
-    if (f.required && isEmpty(v)) { errors[f.id] = f.type === "checkbox" ? "Cette case doit être cochée." : "Réponse obligatoire."; continue; }
+    if (f.required && isEmpty(v)) { errors[f.id] = f.type === "checkbox" ? tr("Cette case doit être cochée.") : tr("Réponse obligatoire."); continue; }
     if (isEmpty(v)) continue;
     const s = typeof v === "string" ? v.trim() : "";
-    if (f.type === "email" && !EMAIL.test(s)) errors[f.id] = "Adresse e-mail invalide.";
-    else if ((f.type === "url" || f.type === "file_link") && !URL_RE.test(s)) errors[f.id] = "Lien invalide (commencez par https://).";
-    else if (f.type === "file_upload" && !estFichier(v)) errors[f.id] = "Déposez un fichier.";
-    else if (f.type === "phone" && !PHONE.test(s)) errors[f.id] = "Numéro de téléphone invalide.";
-    else if (f.type === "number" && (typeof v === "string" ? isNaN(Number(s)) : typeof v !== "number")) errors[f.id] = "Nombre attendu.";
+    if (f.type === "email" && !EMAIL.test(s)) errors[f.id] = tr("Adresse e-mail invalide.");
+    else if ((f.type === "url" || f.type === "file_link") && !URL_RE.test(s)) errors[f.id] = tr("Lien invalide (commencez par https://).");
+    else if (f.type === "file_upload" && !estFichier(v)) errors[f.id] = tr("Déposez un fichier.");
+    else if (f.type === "phone" && !PHONE.test(s)) errors[f.id] = tr("Numéro de téléphone invalide.");
+    else if (f.type === "number" && (typeof v === "string" ? isNaN(Number(s)) : typeof v !== "number")) errors[f.id] = tr("Nombre attendu.");
     else if (CHOICE_TYPES.includes(f.type) && f.options?.length) {
       const list = Array.isArray(v) ? v : [String(v)];
-      if (list.some(x => !f.options!.includes(String(x)))) errors[f.id] = "Choix invalide.";
+      if (list.some(x => !f.options!.includes(String(x)))) errors[f.id] = tr("Choix invalide.");
     }
-    if (!errors[f.id] && f.max_length && typeof v === "string" && v.length > f.max_length) errors[f.id] = `${f.max_length} caractères au maximum.`;
+    if (!errors[f.id] && f.max_length && typeof v === "string" && v.length > f.max_length) errors[f.id] = trf("{n} caractères au maximum.", { n: f.max_length });
   }
   return errors;
 }

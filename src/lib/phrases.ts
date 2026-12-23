@@ -5,9 +5,11 @@ let current: Loc = (typeof localStorage !== "undefined" && (localStorage.getItem
 export const setPhraseLocale = (l: Loc) => { current = l; };
 
 import { SYSCOHADA_PHRASES } from "./phrasesSyscohada";
+import { PUBLIC_PHRASES } from "./phrasesPublic";
 
 const P: Record<string, [string, string]> = {
   ...SYSCOHADA_PHRASES,
+  ...PUBLIC_PHRASES,
   "Activités prévues / prochaines étapes": ["Planned activities / next steps", "الأنشطة المخطط لها / الخطوات التالية"],
   "Affichage limité à 100 lignes. Exporter en CSV pour le détail complet.": ["Limited to 100 rows. Export to CSV for full detail.", "العرض محدود بـ 100 سطر. صدّر إلى CSV للتفاصيل الكاملة."],
   "Affinez la recherche pour voir plus de comptes.": ["Refine your search to see more accounts.", "حسّن البحث لعرض المزيد من الحسابات."],
@@ -221,3 +223,21 @@ export function tr(fr: string): string {
   const e = P[fr];
   return e ? (current === "en" ? e[0] : e[1]) : fr;
 }
+
+/** Langue courante des phrases (fr, en, ar). */
+export const phraseLocale = (): Loc => current;
+
+/** tr() avec variables : trf("Clôture le {date}", { date }) ; la clé reste le français avec ses {variables}. */
+export function trf(fr: string, vars: Record<string, string | number>): string {
+  return tr(fr).replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
+}
+
+/** Messages d'erreur du serveur (en français) traduits quand on les connaît. */
+export function trServeur(message: string): string {
+  const m = /^Vous pourrez candidater de nouveau à partir du (.+)$/.exec(message);
+  if (m) return trf("Vous pourrez candidater de nouveau à partir du {date}", { date: m[1] });
+  return tr(message);
+}
+
+/** Format de date selon la langue courante. */
+export const localeDate = (): string => (current === "en" ? "en-GB" : current === "ar" ? "ar" : "fr-FR");
