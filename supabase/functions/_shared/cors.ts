@@ -13,6 +13,8 @@ const DEFAULT_ORIGINS = [
   "https://app.growhub.com",
   "https://growhub-accelerator.com",
   "https://ibrahimacisse82.github.io",
+  "https://growhub-managementsystem.online",
+  "https://test.growhub-managementsystem.online",
   "http://localhost:8080",
   "http://localhost:5173",
 ];
