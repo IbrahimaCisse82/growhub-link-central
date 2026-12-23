@@ -127,13 +127,14 @@ export function exportLivreDePaieXlsx(rows: PayrollExportRow[], mois: number, an
 /* ─────────────── CSV bancaire (virement des salaires) ─────────────── */
 export function exportBankCsv(rows: PayrollExportRow[], mois: number, annee: number) {
   if (rows.length === 0) throw new Error("Aucune donnée à exporter");
-  const header = ["Matricule", "Beneficiaire", "Banque", "RIB/IBAN", "Montant_XOF", "Motif"];
+  const header = ["Matricule", "Beneficiaire", "Banque", "RIB/IBAN", "SWIFT/BIC", "Pays_banque", "Adresse_banque", "Montant_XOF", "Motif"];
   const lines = rows.map((row) => {
     const beneficiaire = (row.titulaire_compte || `${row.prenom} ${row.nom}`).replace(/[;\n\r]/g, " ");
     const banque = ((row as any).banque ?? "").toString().replace(/[;\n\r]/g, " ");
     const rib = ((row as any).rib ?? (row as any).iban ?? "").toString().replace(/[;\n\r]/g, " ");
     const motif = `Salaire ${MOIS[mois] ?? ""} ${annee}`;
-    return [row.matricule, beneficiaire, banque, rib, Math.round(row.paie.net), motif].join(";");
+    const propre = (v: string | null | undefined) => (v ?? "").toString().replace(/[;\n\r]/g, " ").trim();
+    return [row.matricule, beneficiaire, banque, rib, propre(row.swift), propre(row.banque_pays), propre(row.banque_adresse), Math.round(row.paie.net), motif].join(";");
   });
   const csv = [header.join(";"), ...lines].join("\r\n");
   // BOM UTF-8 pour Excel

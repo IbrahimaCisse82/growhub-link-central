@@ -43,6 +43,9 @@ export interface HrEmployee {
   banque?: string | null;
   rib?: string | null;
   titulaire_compte?: string | null;
+  banque_pays?: string | null;
+  banque_adresse?: string | null;
+  swift?: string | null;
   filiation_pere?: string | null;
   filiation_mere?: string | null;
   /** Reprise du solde de congés à la mise en service (jours dus à cette date) */

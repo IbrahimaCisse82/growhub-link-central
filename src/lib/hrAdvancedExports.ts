@@ -19,6 +19,9 @@ export interface BankPayrollRow {
   beneficiaire: string;
   banque: string;
   rib: string;
+  swift?: string;
+  banque_pays?: string;
+  banque_adresse?: string;
   montant: number;
   motif: string;
 }
@@ -36,6 +39,9 @@ export function buildBankRowsFromPayslips(
       beneficiaire: (emp.titulaire_compte || `${emp.prenom ?? ""} ${emp.nom ?? ""}`).trim() || "—",
       banque: ((emp as { banque?: string }).banque ?? "").toString(),
       rib: ((emp as { rib?: string; iban?: string }).rib ?? (emp as { iban?: string }).iban ?? "").toString(),
+      swift: (emp.swift ?? "").toString(),
+      banque_pays: (emp.banque_pays ?? "").toString(),
+      banque_adresse: (emp.banque_adresse ?? "").toString(),
       montant: Math.round(p.net_total ?? p.calculation_snapshot?.net ?? 0),
       motif: `Salaire ${MOIS[mois]} ${annee}`,
     };
@@ -46,11 +52,11 @@ export function exportBankCsvFormal(rows: BankPayrollRow[], mois: number, annee:
   if (rows.length === 0) throw new Error("Aucune donnée à exporter");
   const sep = ";";
   const escape = (v: string | number) => `"${String(v).replace(/"/g, '""').replace(/[\r\n]/g, " ")}"`;
-  const header = ["Matricule", "Bénéficiaire", "Banque", "RIB / IBAN", "Montant XOF", "Motif"]
+  const header = ["Matricule", "Bénéficiaire", "Banque", "RIB / IBAN", "SWIFT / BIC", "Pays banque", "Adresse banque", "Montant XOF", "Motif"]
     .map(escape)
     .join(sep);
   const lines = rows.map((r) =>
-    [r.matricule, r.beneficiaire, r.banque, r.rib, r.montant, r.motif].map(escape).join(sep),
+    [r.matricule, r.beneficiaire, r.banque, r.rib, r.swift ?? "", r.banque_pays ?? "", r.banque_adresse ?? "", r.montant, r.motif].map(escape).join(sep),
   );
   const total = rows.reduce((s, r) => s + r.montant, 0);
   const totalLine = [`"TOTAL"`, `""`, `""`, `""`, `"${total}"`, `""`].join(sep);
@@ -136,20 +142,21 @@ export async function exportBankOrderPdf(
 
   autoTable(doc, {
     startY: 72,
-    head: [["#", "Matricule", "Bénéficiaire", "Banque", "RIB / IBAN", "Montant (XOF)"]],
+    head: [["#", "Matricule", "Bénéficiaire", "Banque", "RIB / IBAN", "SWIFT", "Montant (XOF)"]],
     body: rows.map((r, i) => [
       String(i + 1),
       r.matricule,
       r.beneficiaire,
       r.banque || "—",
       r.rib || "—",
+      r.swift || "—",
       fmt(r.montant),
     ]),
-    foot: [["", "", "", "", "TOTAL", fmt(total)]],
+    foot: [["", "", "", "", "", "TOTAL", fmt(total)]],
     headStyles: { fillColor: navy, textColor: 255, fontStyle: "bold", fontSize: 9 },
     footStyles: { fillColor: accent, textColor: 255, fontStyle: "bold", fontSize: 10 },
     bodyStyles: { fontSize: 8.5 },
-    columnStyles: { 0: { halign: "center", cellWidth: 10 }, 5: { halign: "right" } },
+    columnStyles: { 0: { halign: "center", cellWidth: 10 }, 6: { halign: "right" } },
     margin: { left: 14, right: 14 },
     didDrawPage: () => {
       const page = doc.getCurrentPageInfo().pageNumber;

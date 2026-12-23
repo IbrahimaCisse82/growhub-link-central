@@ -1,5 +1,6 @@
+import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
-import { BANQUES_SENEGAL, controlerRib, formaterRib } from "@/lib/rib";
+import { BANQUES_SENEGAL, PAYS_BANQUE, controlerRib, controlerSwift, formaterRib, paysSwift } from "@/lib/rib";
 import { statusLabel } from "@/lib/statusLabels";
 import { escapeStrings } from "@/lib/escapeHtml";
 import { useEffect, useState, useMemo } from "react";
@@ -411,8 +412,11 @@ function EmployeeFormDialog({ emp, onSave, onClose, existingMats, conventions, u
     }
     const ribCheck = controlerRib(form.rib);
     if (!ribCheck.ok) { toast.error(ribCheck.message); return; }
+    const swiftCheck = controlerSwift(form.swift);
+    if (!swiftCheck.ok) { toast.error(swiftCheck.message); return; }
     if (locked) { toast.error("Cette période est clôturée : modification impossible"); return; }
-    onSave({ ...form, rib: ribCheck.valeur || null, banque: form.banque?.trim() || null, titulaire_compte: form.titulaire_compte?.trim() || null });
+    onSave({ ...form, rib: ribCheck.valeur || null, banque: form.banque?.trim() || null, titulaire_compte: form.titulaire_compte?.trim() || null,
+      swift: swiftCheck.valeur || null, banque_pays: form.banque_pays?.trim() || null, banque_adresse: form.banque_adresse?.trim() || null });
   };
 
   return (
@@ -568,6 +572,22 @@ function EmployeeFormDialog({ emp, onSave, onClose, existingMats, conventions, u
                 {(() => { const c = controlerRib(form.rib); return !form.rib ? null : c.ok
                   ? <p className="text-[11px] text-emerald-700 mt-1">✓ {c.type === "iban" ? "IBAN valide" : "RIB UEMOA bien formé"} : {formaterRib(c.valeur)}</p>
                   : <p className="text-[11px] text-destructive mt-1">{c.message}</p>; })()}
+              </div>
+              <div><Label className="text-[11px]">Code SWIFT / BIC</Label>
+                <Input value={form.swift || ""} onChange={e => set("swift", e.target.value)} placeholder="8 ou 11 caractères" className="font-mono" />
+                {(() => { if (!form.swift) return null; const c = controlerSwift(form.swift);
+                  if (!c.ok) return <p className="text-[11px] text-destructive mt-1">{c.message}</p>;
+                  const pays = PAYS_BANQUE.find(p => p.nom === form.banque_pays)?.code;
+                  return pays && paysSwift(c.valeur) !== pays
+                    ? <p className="text-[11px] text-amber-700 mt-1">⚠ Le code SWIFT indique le pays « {paysSwift(c.valeur)} », différent du pays de la banque ({form.banque_pays}).</p>
+                    : <p className="text-[11px] text-emerald-700 mt-1">✓ Code SWIFT bien formé</p>; })()}
+              </div>
+              <div><Label className="text-[11px]">Pays de la banque</Label>
+                <Input list="pays-banque" value={form.banque_pays || ""} onChange={e => set("banque_pays", e.target.value)} placeholder="Sénégal" />
+                <datalist id="pays-banque">{PAYS_BANQUE.map(p => <option key={p.code} value={p.nom} />)}</datalist>
+              </div>
+              <div className="col-span-2"><Label className="text-[11px]">Adresse complète de la banque (agence)</Label>
+                <Textarea rows={2} value={form.banque_adresse || ""} onChange={e => set("banque_adresse", e.target.value)} placeholder="Agence, rue, ville, BP" />
               </div>
             </div>
           </TabsContent>
