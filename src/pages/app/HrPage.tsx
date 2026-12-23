@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { BANQUES_SENEGAL, controlerRib, formaterRib } from "@/lib/rib";
 import { statusLabel } from "@/lib/statusLabels";
 import { escapeStrings } from "@/lib/escapeHtml";
 import { useEffect, useState, useMemo } from "react";
@@ -408,8 +409,10 @@ function EmployeeFormDialog({ emp, onSave, onClose, existingMats, conventions, u
       toast.error("Le salaire de base doit être supérieur à 0");
       return;
     }
+    const ribCheck = controlerRib(form.rib);
+    if (!ribCheck.ok) { toast.error(ribCheck.message); return; }
     if (locked) { toast.error("Cette période est clôturée : modification impossible"); return; }
-    onSave(form);
+    onSave({ ...form, rib: ribCheck.valeur || null, banque: form.banque?.trim() || null, titulaire_compte: form.titulaire_compte?.trim() || null });
   };
 
   return (
@@ -553,6 +556,20 @@ function EmployeeFormDialog({ emp, onSave, onClose, existingMats, conventions, u
               <div><Label className="text-[11px]">Jours dus à cette date</Label><Input type="number" min={0} step={0.5} value={form.conges_reprise_jours ?? ""} onChange={e => set("conges_reprise_jours", e.target.value === "" ? null : Math.max(0, +e.target.value))} /></div>
             </div>
             <p className="text-[11px] text-muted-foreground -mt-1">À la mise en service : le solde légal repart de ces jours, puis 2 jours ouvrables par mois.</p>
+            <h4 className="text-xs font-bold text-muted-foreground pt-2">Coordonnées bancaires (virement du salaire)</h4>
+            <div className="grid grid-cols-2 gap-3">
+              <div><Label className="text-[11px]">Banque</Label>
+                <Input list="banques-senegal" value={form.banque || ""} onChange={e => set("banque", e.target.value)} placeholder="ex. CBAO, Ecobank, Wave…" />
+                <datalist id="banques-senegal">{BANQUES_SENEGAL.map(b => <option key={b} value={b} />)}</datalist>
+              </div>
+              <div><Label className="text-[11px]">Titulaire du compte</Label><Input value={form.titulaire_compte || ""} onChange={e => set("titulaire_compte", e.target.value)} placeholder={`${form.prenom || ""} ${form.nom || ""}`.trim() || "Si différent du salarié"} /></div>
+              <div className="col-span-2"><Label className="text-[11px]">RIB / IBAN</Label>
+                <Input value={form.rib || ""} onChange={e => set("rib", e.target.value)} placeholder="SN012 01201 036182616701 97 ou IBAN SN.." className="font-mono" />
+                {(() => { const c = controlerRib(form.rib); return !form.rib ? null : c.ok
+                  ? <p className="text-[11px] text-emerald-700 mt-1">✓ {c.type === "iban" ? "IBAN valide" : "RIB UEMOA bien formé"} : {formaterRib(c.valeur)}</p>
+                  : <p className="text-[11px] text-destructive mt-1">{c.message}</p>; })()}
+              </div>
+            </div>
           </TabsContent>
 
           <TabsContent value="avances" className="space-y-3 mt-3">
@@ -1294,7 +1311,12 @@ export default function HrPage() {
               <FileDown size={14} className="mr-1" /> Livre de paie (Excel)
             </GhButton>}
             {canManageHr && <GhButton size="sm" variant="secondary" onClick={() => {
-              try { exportBankCsv(exportTargets, payrollMonth, payrollYear); toast.success("Fichier de virement généré"); }
+              try {
+                exportBankCsv(exportTargets, payrollMonth, payrollYear);
+                const sansRib = exportTargets.filter(e => !e.rib).map(e => `${e.prenom} ${e.nom}`);
+                if (sansRib.length) toast.warning(`Fichier généré, mais sans RIB pour : ${sansRib.join(", ")} — complétez leurs coordonnées bancaires (fiche › Emploi & Salaire) avant l'envoi à la banque.`);
+                else toast.success("Fichier de virement généré");
+              }
               catch (e: any) { toast.error(e?.message ?? "Export impossible"); }
             }} disabled={exportTargets.length === 0}>
               <FileDown size={14} className="mr-1" /> Virement bancaire (CSV)

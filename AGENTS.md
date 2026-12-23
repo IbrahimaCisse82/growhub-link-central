@@ -18,3 +18,4 @@
 - Documents RH : le signataire (Paramètres › Entreprise) nomme et signe les attestations et le reçu STC ; mention de naissance omise si inconnue ; certificat de travail distinct à la sortie (certificatGrowHub).
 - Paie : une seule logique de clôture (figerPaie dans HrPage) pour « Clôturer le mois » et le workflow Valider/Clôturer : bulletins figés, historique, échéances d'avances soldées, et passage par « validée » qui génère l'écriture comptable (acc_auto_payroll_entry).
 - Paie : validation/clôture refusée si aucun exercice comptable ouvert ne couvre le mois (RPC payroll_fiscal_year_open), car acc_auto_payroll_entry ne génère alors aucune écriture.
+- Coordonnées bancaires salariés : hr_employees.banque / rib / titulaire_compte (migration 20261223000000, effacées à l'anonymisation) ; contrôle RIB UEMOA 24 car. ou IBAN modulo 97 (src/lib/rib.ts) ; utilisées par le CSV de virement et l'ordre de virement, avertissement si RIB manquant.
