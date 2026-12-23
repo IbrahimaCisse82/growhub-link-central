@@ -3,6 +3,9 @@ import { MOIS, type HrEmployee, type PayrollResult } from "./payroll";
 
 export type PayrollExportRow = HrEmployee & { paie: PayrollResult };
 
+// Montants au franc près, comme sur le bulletin (évite 19600.000000000004 ou 143266.67 dans Excel)
+const f = (n: number | null | undefined) => Math.round(Number(n) || 0);
+
 const moisLabel = (mois: number, annee: number) => `${MOIS[mois] ?? mois}_${annee}`;
 
 /* ─────────────── Livre de paie (Excel multi-feuilles) ─────────────── */
@@ -17,46 +20,46 @@ export function exportLivreDePaieXlsx(rows: PayrollExportRow[], mois: number, an
     statut: row.statut,
     convention: row.convention,
     categorie: row.categorie,
-    salaire_base: row.salaire_base ?? 0,
-    sursalaire: row.sursalaire ?? 0,
-    transport: row.paie.transport,
-    anciennete: row.paie.primeAnc,
-    hs_total: row.paie.totalHS,
-    brut: row.paie.brut,
-    ipres: row.paie.ipresRG_s + row.paie.ipresRC_s,
-    css: row.paie.ipm_s,
-    ir: row.paie.ir + (row.paie.regulIR || 0),
-    trimf: row.paie.trimf,
-    brs: row.paie.brs,
-    avances: row.paie.totalAvances,
-    autres_retenues: row.paie.retCooperative + row.paie.fraisMedicaux,
-    net: row.paie.net,
-    charges_pat: row.paie.chargesPat,
-    masse_sal: row.paie.masse,
+    salaire_base: f(row.salaire_base ?? 0),
+    sursalaire: f(row.sursalaire ?? 0),
+    transport: f(row.paie.transport),
+    anciennete: f(row.paie.primeAnc),
+    hs_total: f(row.paie.totalHS),
+    brut: f(row.paie.brut),
+    ipres: f(row.paie.ipresRG_s + row.paie.ipresRC_s),
+    css: f(row.paie.ipm_s),
+    ir: f(row.paie.ir + (row.paie.regulIR || 0)),
+    trimf: f(row.paie.trimf),
+    brs: f(row.paie.brs),
+    avances: f(row.paie.totalAvances),
+    autres_retenues: f(row.paie.retCooperative + row.paie.fraisMedicaux),
+    net: f(row.paie.net),
+    charges_pat: f(row.paie.chargesPat),
+    masse_sal: f(row.paie.masse),
   }));
 
   // Feuille 2 — Charges patronales (ventilation IPRES/CSS/CFCE)
   const charges = rows.map((row) => ({
     matricule: row.matricule,
     nom: `${row.prenom} ${row.nom}`,
-    brut: row.paie.brut,
-    ipres_pat: row.paie.ipresRG_p + row.paie.ipresRC_p,
-    css_pat: row.paie.css_af + row.paie.css_at,
-    cfce: row.paie.cfce,
-    total: row.paie.chargesPat,
+    brut: f(row.paie.brut),
+    ipres_pat: f(row.paie.ipresRG_p + row.paie.ipresRC_p),
+    css_pat: f(row.paie.css_af + row.paie.css_at),
+    cfce: f(row.paie.cfce),
+    total: f(row.paie.chargesPat),
   }));
 
   // Feuille 3 — Retenues salariales (IR, TRIMF, IPRES, CSS)
   const retenues = rows.map((row) => ({
     matricule: row.matricule,
     nom: `${row.prenom} ${row.nom}`,
-    brut: row.paie.brut,
-    ipres_sal: row.paie.ipresRG_s + row.paie.ipresRC_s,
-    css_sal: row.paie.ipm_s,
-    ir: row.paie.ir + (row.paie.regulIR || 0),
-    trimf: row.paie.trimf,
-    brs: row.paie.brs,
-    total_retenues: row.paie.totalRet,
+    brut: f(row.paie.brut),
+    ipres_sal: f(row.paie.ipresRG_s + row.paie.ipresRC_s),
+    css_sal: f(row.paie.ipm_s),
+    ir: f(row.paie.ir + (row.paie.regulIR || 0)),
+    trimf: f(row.paie.trimf),
+    brs: f(row.paie.brs),
+    total_retenues: f(row.paie.totalRet),
   }));
 
   const sheets: SheetData[] = [
@@ -77,7 +80,7 @@ export function exportLivreDePaieXlsx(rows: PayrollExportRow[], mois: number, an
         { key: "hs_total", label: "Heures sup." },
         { key: "brut", label: "Brut" },
         { key: "ipres", label: "IPRES (sal.)" },
-        { key: "css", label: "CSS (sal.)" },
+        { key: "css", label: "IPM (sal.)" },
         { key: "ir", label: "IR" },
         { key: "trimf", label: "TRIMF" },
         { key: "brs", label: "BRS" },
@@ -109,7 +112,7 @@ export function exportLivreDePaieXlsx(rows: PayrollExportRow[], mois: number, an
         { key: "nom", label: "Nom" },
         { key: "brut", label: "Brut" },
         { key: "ipres_sal", label: "IPRES" },
-        { key: "css_sal", label: "CSS" },
+        { key: "css_sal", label: "IPM (sal.)" },
         { key: "ir", label: "IR" },
         { key: "trimf", label: "TRIMF" },
         { key: "brs", label: "BRS" },
