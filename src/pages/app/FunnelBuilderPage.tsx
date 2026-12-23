@@ -99,7 +99,11 @@ function Emails({ funnel, onChange }: { funnel: ApplicationFunnel; onChange: (p:
         <input type="checkbox" checked={funnel.notifications_enabled} onChange={e => onChange({ notifications_enabled: e.target.checked, messages: Object.fromEntries(MESSAGES_FUNNEL.map(m => [m.kind, msg(m.kind)])) })} />
         Préparer automatiquement les e-mails aux candidats à chaque étape
       </label>
-      <p className="text-[11px] text-muted-foreground">Les e-mails sont mis en file d'attente, adressés à l'e-mail du dossier (jamais saisi à l'envoi), sans aucun montant ni note. Rien ne part tant qu'un coordinateur ne clique pas sur « Envoyer les e-mails en attente ». Variables : {"{{nom}}"}, {"{{startup}}"}, {"{{appel}}"}, {"{{tour}}"}, {"{{entretien}}"} (date, lieu, lien visio) et {"{{lien}}"} (espace personnel du candidat : suivi, formulaire complémentaire, entretien).</p>
+      <label className={`flex items-center gap-2 text-[12.5px] ${funnel.notifications_enabled ? "" : "opacity-60"}`}>
+        <input type="checkbox" disabled={!funnel.notifications_enabled} checked={!!funnel.auto_send} onChange={e => onChange({ auto_send: e.target.checked })} />
+        Envoyer automatiquement (vérification toutes les 5 minutes)
+      </label>
+      <p className="text-[11px] text-muted-foreground">Les e-mails sont mis en file d'attente, adressés à l'e-mail du dossier (jamais saisi à l'envoi), sans aucun montant ni note. {funnel.auto_send ? "Envoi automatique activé : la file part toute seule toutes les 5 minutes ; un e-mail peut encore être annulé tant qu'il est en attente." : "Rien ne part tant qu'un coordinateur ne clique pas sur « Envoyer les e-mails en attente »."} L'ouverture de chaque e-mail envoyé est suivie (colonne « Ouvert »). Variables : {"{{nom}}"}, {"{{startup}}"}, {"{{appel}}"}, {"{{tour}}"}, {"{{entretien}}"} (date, lieu, lien visio) et {"{{lien}}"} (espace personnel du candidat : suivi, formulaire complémentaire, entretien).</p>
       {MESSAGES_FUNNEL.map(m => {
         const v = msg(m.kind);
         const set = (p: Partial<typeof v>) => onChange({ messages: { ...Object.fromEntries(MESSAGES_FUNNEL.map(x => [x.kind, msg(x.kind)])), [m.kind]: { ...v, ...p } } });
@@ -131,6 +135,7 @@ function Emails({ funnel, onChange }: { funnel: ApplicationFunnel; onChange: (p:
                 <td className="p-1.5">{j.recipient_email}</td>
                 <td className="p-1.5 truncate max-w-64">{j.subject}</td>
                 <td className="p-1.5">{({ queued: "En attente", sent: "Envoyé", failed: "Échec", cancelled: "Annulé" } as Record<string, string>)[j.status] ?? j.status}</td>
+                <td className="p-1.5 whitespace-nowrap text-muted-foreground">{j.opened_at ? `Ouvert le ${new Date(j.opened_at).toLocaleString("fr-FR")}${(j.open_count ?? 0) > 1 ? ` (${j.open_count}×)` : ""}` : j.status === "sent" ? "Non ouvert" : ""}</td>
                 <td className="p-1.5 text-right">{j.status === "queued" && <GhButton variant="ghost" size="sm" aria-label="Annuler l'e-mail" onClick={() => cancel.mutate(j.id)}><Ban size={12} /></GhButton>}</td>
               </tr>
             ))}

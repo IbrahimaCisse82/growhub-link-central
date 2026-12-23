@@ -17,6 +17,8 @@ export interface ApplicationFunnel {
   allow_reapply: boolean;
   reapply_after_days: number | null;
   notifications_enabled: boolean;
+  /** Envoi automatique de la file (tâche planifiée toutes les 5 minutes), sinon envoi manuel. */
+  auto_send?: boolean;
   messages: Record<string, FunnelMessage>;
   public_base_url?: string | null;
   created_at: string;
@@ -27,7 +29,7 @@ export interface FunnelStats {
   rounds: { id: string; round_number: number; name: string; count: number; evaluations: number }[];
   sources?: { source: string; views: number; submitted: number; converted: number; accepted: number }[];
 }
-export interface ApplicationEmailJob { id: string; kind: string; recipient_email: string; subject: string; body: string; status: string; created_at: string; sent_at: string | null; error: string | null }
+export interface ApplicationEmailJob { id: string; kind: string; recipient_email: string; subject: string; body: string; status: string; created_at: string; sent_at: string | null; error: string | null; opened_at?: string | null; open_count?: number }
 
 const db = supabase as any;
 
@@ -79,7 +81,7 @@ export function useFunnelEmailJobs(funnelId?: string) {
     queryKey: key,
     enabled: !!funnelId,
     queryFn: async () => {
-      const { data, error } = await db.from("application_email_jobs").select("id, kind, recipient_email, subject, body, status, created_at, sent_at, error")
+      const { data, error } = await db.from("application_email_jobs").select("id, kind, recipient_email, subject, body, status, created_at, sent_at, error, opened_at, open_count")
         .eq("funnel_id", funnelId).order("created_at", { ascending: false }).limit(100);
       if (error) throw error;
       return (data ?? []) as ApplicationEmailJob[];

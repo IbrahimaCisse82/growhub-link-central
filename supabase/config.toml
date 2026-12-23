@@ -1,6 +1,10 @@
 project_id = "ylaeamzzatebohcwepak"
 
 [functions]
+  [functions.email-open]
+    verify_jwt = false
+  [functions.dispatch-application-emails]
+    verify_jwt = false
   [functions.auth-email-hook]
     verify_jwt = false
   [functions.elearning-ai]
