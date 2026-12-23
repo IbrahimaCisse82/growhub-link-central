@@ -8,10 +8,13 @@ import { supabase } from "@/integrations/supabase/client";
 export default function CalendarSubscriptionCard() {
   const [lien, setLien] = useState<string | null>(null);
   const [charge, setCharge] = useState(false);
+  const [confirmer, setConfirmer] = useState(false);
   const base = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/calendar-feed?t=`;
 
   const obtenir = async (regenerer = false) => {
-    if (regenerer && !confirm("Générer un nouveau lien ? L'ancien cessera de fonctionner : il faudra le remplacer dans vos agendas.")) return;
+    // Confirmation dans la page (les fenêtres natives confirm() sont bloquées par certains navigateurs)
+    if (regenerer && !confirmer) { setConfirmer(true); return; }
+    setConfirmer(false);
     setCharge(true);
     const { data, error } = await (supabase as any).rpc("my_calendar_token", { _regenerate: regenerer });
     setCharge(false);
@@ -39,7 +42,11 @@ export default function CalendarSubscriptionCard() {
             <li><b>iPhone / Apple Calendrier</b> : Réglages › Calendrier › Comptes › Ajouter un compte › Autre › « Ajouter un calendrier avec abonnement ».</li>
           </ul>
           <p className="text-[11px] text-amber-700">Ce lien est personnel : toute personne qui l'a peut voir vos rendez-vous. En cas de doute, régénérez-le.</p>
-          <GhButton size="sm" variant="ghost" onClick={() => obtenir(true)} disabled={charge}><RefreshCw size={13} className="mr-1" />Régénérer le lien</GhButton>
+          <div className="flex flex-wrap items-center gap-2">
+            <GhButton size="sm" variant={confirmer ? "secondary" : "ghost"} onClick={() => obtenir(true)} disabled={charge}><RefreshCw size={13} className="mr-1" />{confirmer ? "Confirmer : générer un nouveau lien" : "Régénérer le lien"}</GhButton>
+            {confirmer && <><span className="text-[11px] text-muted-foreground">L'ancien lien cessera de fonctionner : il faudra le remplacer dans vos agendas.</span>
+              <GhButton size="sm" variant="ghost" onClick={() => setConfirmer(false)}>Annuler</GhButton></>}
+          </div>
         </>
       )}
     </div>
