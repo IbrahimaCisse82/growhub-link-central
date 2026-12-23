@@ -53,7 +53,9 @@ export function useHrEmployees() {
   });
 
   const upsert = useMutation({
-    mutationFn: async (emp: Partial<HrEmployee>) => {
+    mutationFn: async (fiche: Partial<HrEmployee>) => {
+      // Jamais de champs calculés dans la fiche : résultat de paie, échéances d'avances du mois
+      const { paie: _paie, retenue_echeances: _ech, ...emp } = fiche as Partial<HrEmployee> & { paie?: unknown };
       if (emp.id) {
         const { error } = await supabase.from("hr_employees").update(emp as any).eq("id", emp.id);
         if (error) throw error;

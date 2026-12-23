@@ -564,7 +564,7 @@ function EmployeeFormDialog({ emp, onSave, onClose, existingMats, conventions, u
               </div>
               <div><Label className="text-[11px]">Titulaire du compte</Label><Input value={form.titulaire_compte || ""} onChange={e => set("titulaire_compte", e.target.value)} placeholder={`${form.prenom || ""} ${form.nom || ""}`.trim() || "Si différent du salarié"} /></div>
               <div className="col-span-2"><Label className="text-[11px]">RIB / IBAN</Label>
-                <Input value={form.rib || ""} onChange={e => set("rib", e.target.value)} placeholder="SN012 01201 036182616701 97 ou IBAN SN.." className="font-mono" />
+                <Input value={form.rib || ""} onChange={e => set("rib", e.target.value)} placeholder="SNxxx xxxxx xxxxxxxxxxxx xx ou IBAN SN.." className="font-mono" />
                 {(() => { const c = controlerRib(form.rib); return !form.rib ? null : c.ok
                   ? <p className="text-[11px] text-emerald-700 mt-1">✓ {c.type === "iban" ? "IBAN valide" : "RIB UEMOA bien formé"} : {formaterRib(c.valeur)}</p>
                   : <p className="text-[11px] text-destructive mt-1">{c.message}</p>; })()}
@@ -1142,10 +1142,12 @@ export default function HrPage() {
 
   const handleSave = async (emp: Partial<HrEmployee>) => {
     if (isPeriodClosed) { toast.error("Cette période est clôturée : modification impossible"); return; }
-    await upsert.mutateAsync(emp);
-    setShowForm(null);
-    setShowNew(false);
-    toast.success("Employé enregistré");
+    try {
+      await upsert.mutateAsync(emp);
+      setShowForm(null);
+      setShowNew(false);
+      toast.success("Employé enregistré");
+    } catch (e: any) { toast.error(`Enregistrement impossible : ${e?.message ?? "erreur inconnue"}`); }
   };
 
   const handleDelete = async (id: string) => {
@@ -1582,7 +1584,7 @@ export default function HrPage() {
                     <td className="py-2.5 px-3 text-right">
                       <div className="flex gap-1 justify-end">
                         <button onClick={() => setShowBulletin(emp)} className="p-1.5 rounded hover:bg-primary/10 text-primary" title="Bulletin"><Eye size={13} /></button>
-                        <button onClick={() => setShowForm(emp)} className="p-1.5 rounded hover:bg-muted" title="Modifier"><Pencil size={13} /></button>
+                        <button onClick={() => setShowForm(employees.find(x => x.id === emp.id) ?? emp)} className="p-1.5 rounded hover:bg-muted" title="Modifier"><Pencil size={13} /></button>
                         <button onClick={() => handleDelete(emp.id!)} className="p-1.5 rounded hover:bg-destructive/10 text-destructive" title="Supprimer"><Trash2 size={13} /></button>
                       </div>
                     </td>
