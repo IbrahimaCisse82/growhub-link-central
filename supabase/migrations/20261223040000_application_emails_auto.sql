@@ -22,7 +22,7 @@ GRANT EXECUTE ON FUNCTION public.record_application_email_open(uuid, text) TO se
 
 -- Planification (toutes les 5 minutes) : appelle dispatch-application-emails en mode automatique.
 -- Le secret partagé est lu dans le coffre (vault) : 'application_email_cron_secret' (en-tête x-cron-secret,
--- à déclarer aussi comme secret APPLICATION_EMAIL_CRON_SECRET de la fonction), sinon la clé de service
+-- vérifié par la fonction via verify_application_email_cron_secret), sinon la clé de service
 -- déjà utilisée par la file d'e-mails ('email_queue_service_role_key').
 -- À lancer une fois par environnement par un administrateur : select public.setup_application_email_cron('https://<projet>.supabase.co/functions/v1');
 CREATE OR REPLACE FUNCTION public.setup_application_email_cron(_functions_url text)
@@ -47,3 +47,13 @@ BEGIN
   RETURN 'Envoi automatique planifié toutes les 5 minutes';
 END $$;
 REVOKE EXECUTE ON FUNCTION public.setup_application_email_cron(text) FROM PUBLIC, anon;
+
+-- Vérification du secret de la tâche planifiée par la fonction serveur (comparaison avec le coffre),
+-- pour ne pas avoir à déclarer de secret côté fonction.
+CREATE OR REPLACE FUNCTION public.verify_application_email_cron_secret(_secret text)
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT _secret IS NOT NULL AND length(_secret) >= 32
+     AND EXISTS (SELECT 1 FROM vault.decrypted_secrets WHERE name = 'application_email_cron_secret' AND decrypted_secret = _secret)
+$$;
+REVOKE EXECUTE ON FUNCTION public.verify_application_email_cron_secret(text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.verify_application_email_cron_secret(text) TO service_role;

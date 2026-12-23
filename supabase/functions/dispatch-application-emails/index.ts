@@ -32,8 +32,17 @@ serveWithCors(async (req) => {
   try {
     const authHeader = req.headers.get("Authorization");
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const cronSecret = Deno.env.get("APPLICATION_EMAIL_CRON_SECRET");
-    const parCron = (!!cronSecret && req.headers.get("x-cron-secret") === cronSecret) || authHeader === `Bearer ${serviceKey}`;
+    // Tâche planifiée : secret partagé vérifié contre le coffre de la base, ou clé de service
+    const secretRecu = req.headers.get("x-cron-secret");
+    let parCron = authHeader === `Bearer ${serviceKey}`;
+    if (!parCron && secretRecu) {
+      const verif = createClient(Deno.env.get("SUPABASE_URL")!, serviceKey);
+      const { data: ok } = await verif.rpc("verify_application_email_cron_secret", { _secret: secretRecu });
+      parCron = ok === true;
+      if (!parCron) {
+        return new Response(JSON.stringify({ error: "Secret invalide" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+    }
     if (!authHeader && !parCron) {
       return new Response(JSON.stringify({ error: "Non authentifié" }), {
         status: 401,
