@@ -39,10 +39,13 @@ BEGIN
 
   RETURN QUERY
   -- Entretiens de candidature (membres du jury ou planificateur)
-  SELECT 'interview-' || i.id, 'Entretien : ' || COALESCE(a.startup_name, 'candidature'), i.scheduled_at,
+  SELECT 'interview-' || i.id, 'Entretien : ' || COALESCE(st.name, pa.startup_name, 'candidature'), i.scheduled_at,
          i.scheduled_at + make_interval(mins => COALESCE(i.duration_minutes, 60)), false, i.location, i.meeting_url,
          'Entretien de sélection', i.updated_at
-  FROM public.application_interviews i LEFT JOIN public.applications a ON a.id = i.application_id
+  FROM public.application_interviews i
+  LEFT JOIN public.applications a ON a.id = i.application_id
+  LEFT JOIN public.startups st ON st.id = a.startup_id
+  LEFT JOIN public.public_applications pa ON pa.id = a.public_application_id
   WHERE (u = ANY (COALESCE(i.interviewers, '{}')) OR i.created_by = u)
     AND COALESCE(i.status, '') NOT IN ('cancelled', 'annule')
     AND i.scheduled_at::date BETWEEN debut AND fin
