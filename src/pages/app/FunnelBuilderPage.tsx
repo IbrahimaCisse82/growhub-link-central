@@ -267,6 +267,14 @@ export default function FunnelBuilderPage() {
                     <div><label className="text-[11px]">Ouverture</label><input type="datetime-local" className={input} value={versLocal(draft.opens_at)} onChange={e => maj({ opens_at: e.target.value ? new Date(e.target.value).toISOString() : null })} /></div>
                     <div><label className="text-[11px]">Clôture</label><input type="datetime-local" className={input} value={versLocal(draft.closes_at)} onChange={e => maj({ closes_at: e.target.value ? new Date(e.target.value).toISOString() : null })} /></div>
                     <div className="md:col-span-2"><label className="text-[11px]">Présentation affichée aux candidats</label><textarea rows={3} className={input} value={draft.description ?? ""} onChange={e => maj({ description: e.target.value || null })} /></div>
+                    <details className="md:col-span-2 rounded-lg border border-border p-2" open={!!draft.form_schema?.en?.title}>
+                      <summary className="text-[11.5px] font-semibold cursor-pointer">🇬🇧 Version anglaise de l'appel (facultatif)</summary>
+                      <p className="text-[10.5px] text-muted-foreground mt-1">Le candidat choisit sa langue en haut du formulaire. Traduisez aussi les questions dans l'onglet Formulaire (« Version anglaise » de chaque question).</p>
+                      <div className="grid gap-2 mt-2">
+                        <div><label className="text-[11px]">Titre en anglais</label><input className={input} value={draft.form_schema?.en?.title ?? ""} placeholder={draft.title} onChange={e => maj({ form_schema: { ...draft.form_schema, en: { ...draft.form_schema?.en, title: e.target.value || undefined } } })} /></div>
+                        <div><label className="text-[11px]">Présentation en anglais</label><textarea rows={3} className={input} value={draft.form_schema?.en?.description ?? ""} placeholder={draft.description ?? ""} onChange={e => maj({ form_schema: { ...draft.form_schema, en: { ...draft.form_schema?.en, description: e.target.value || undefined } } })} /></div>
+                      </div>
+                    </details>
                     <div className="md:col-span-2"><label className="text-[11px]">Thèse de l'appel (interne : ce que vous cherchez, guide des évaluateurs)</label><textarea rows={3} className={input} value={draft.thesis ?? ""} onChange={e => maj({ thesis: e.target.value || null })} /></div>
                     <div className="md:col-span-2 flex flex-wrap items-center gap-4 text-[12.5px]">
                       <label className="flex items-center gap-2"><input type="checkbox" checked={draft.allow_reapply} onChange={e => maj({ allow_reapply: e.target.checked })} />Autoriser une nouvelle candidature avec le même e-mail</label>

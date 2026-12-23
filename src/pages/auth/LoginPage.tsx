@@ -4,6 +4,8 @@ import { Link, Navigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import logo from "@/assets/logo-growhublink.png";
+import { tr } from "@/lib/phrases";
+import PublicLanguageSwitcher from "@/components/shared/PublicLanguageSwitcher";
 
 export default function LoginPage() {
   const { session, loading } = useAuth();
@@ -64,11 +66,12 @@ export default function LoginPage() {
     >
       <div className="absolute inset-0 bg-background/60 backdrop-blur-sm" />
       <div className="relative w-full max-w-[400px] space-y-8 bg-card/90 backdrop-blur-md rounded-2xl p-8 shadow-2xl border border-border">
+        <PublicLanguageSwitcher />
         <div className="flex flex-col items-center gap-4">
           <img src={logo} alt="Grow Hub Management System" className="h-10 w-auto" />
           <div className="text-center">
-            <h1 className="text-xl font-display font-bold text-foreground">Connexion</h1>
-            <p className="text-sm text-muted-foreground mt-1">Accédez à votre espace Grow Hub Management System</p>
+            <h1 className="text-xl font-display font-bold text-foreground">{tr("Connexion")}</h1>
+            <p className="text-sm text-muted-foreground mt-1">{tr("Accédez à votre espace Grow Hub Management System")}</p>
           </div>
         </div>
 
@@ -80,7 +83,7 @@ export default function LoginPage() {
               </div>
             )}
             <div className="space-y-2">
-              <label className="text-sm font-medium text-foreground">Code de vérification (TOTP)</label>
+              <label className="text-sm font-medium text-foreground">{tr("Code de vérification (TOTP)")}</label>
               <input
                 type="text"
                 inputMode="numeric"
@@ -92,14 +95,14 @@ export default function LoginPage() {
                 className="flex h-10 w-full rounded-lg border border-input bg-surface-2 px-3 py-2 text-sm text-foreground tracking-[0.4em] text-center placeholder:tracking-normal placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent transition-colors"
                 placeholder="123456"
               />
-              <p className="text-xs text-muted-foreground">Saisissez le code à 6 chiffres de votre application d'authentification.</p>
+              <p className="text-xs text-muted-foreground">{tr("Saisissez le code à 6 chiffres de votre application d'authentification.")}</p>
             </div>
             <button
               type="submit"
               disabled={submitting}
               className="w-full h-10 rounded-lg bg-primary text-primary-foreground font-semibold text-sm hover:brightness-110 transition-all disabled:opacity-50"
             >
-              {submitting ? "Vérification…" : "Vérifier"}
+              {submitting ? tr("Vérification…") : tr("Vérifier")}
             </button>
           </form>
         ) : (
@@ -112,22 +115,22 @@ export default function LoginPage() {
           )}
 
           <div className="space-y-2">
-            <label className="text-sm font-medium text-foreground">Email</label>
+            <label className="text-sm font-medium text-foreground">{tr("Email")}</label>
             <input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
               className="flex h-10 w-full rounded-lg border border-input bg-surface-2 px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent transition-colors"
-              placeholder="vous@exemple.com"
+              placeholder={tr("vous@exemple.com")}
             />
           </div>
 
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <label className="text-sm font-medium text-foreground">Mot de passe</label>
+              <label className="text-sm font-medium text-foreground">{tr("Mot de passe")}</label>
               <a href="/forgot-password" className="text-xs text-primary hover:underline">
-                Mot de passe oublié ?
+                {tr("Mot de passe oublié ?")}
               </a>
             </div>
             <input
@@ -145,21 +148,21 @@ export default function LoginPage() {
             disabled={submitting}
             className="w-full h-10 rounded-lg bg-primary text-primary-foreground font-semibold text-sm hover:brightness-110 transition-all disabled:opacity-50"
           >
-            {submitting ? "Connexion…" : "Se connecter"}
+            {submitting ? tr("Connexion…") : tr("Se connecter")}
           </button>
         </form>
         )}
 
 
         <p className="text-center text-xs text-muted-foreground">
-          L'accès se fait sur invitation ou via un{" "}
-          <Link to="/postuler" className="text-primary hover:underline font-medium">appel à candidature →</Link>
+          {tr("L'accès se fait sur invitation ou via un")}{" "}
+          <Link to="/postuler" className="text-primary hover:underline font-medium">{tr("appel à candidature →")}</Link>
         </p>
 
         <div className="text-center text-[10px] text-muted-foreground space-x-3 pt-2 border-t border-border">
-          <Link to="/politique-confidentialite" className="hover:text-foreground">Politique de confidentialité</Link>
+          <Link to="/politique-confidentialite" className="hover:text-foreground">{tr("Politique de confidentialité")}</Link>
           <span>·</span>
-          <Link to="/mentions-legales" className="hover:text-foreground">Mentions légales</Link>
+          <Link to="/mentions-legales" className="hover:text-foreground">{tr("Mentions légales")}</Link>
         </div>
       </div>
     </div>

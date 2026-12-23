@@ -12,6 +12,7 @@ import { LayoutGrid, LogOut, Settings as SettingsIcon, User as UserIcon } from "
 import { useAuth } from "@/hooks/useAuth";
 import { isLightPersona, useNavGroups } from "./navConfig";
 import OfflineIndicator from "@/components/shared/OfflineIndicator";
+import { tr } from "@/lib/phrases";
 
 const pageTitles: Record<string, string> = {
   "/app/accueil": "Accueil",
@@ -55,7 +56,7 @@ export default function AppTopbar({ onToggleSidebar, showMenuButton, showHomeBut
   // Titre : table explicite, sinon le module du menu dont le chemin est le plus long préfixe
   // de l'adresse (ex. /app/jalons → « Jalons », /app/comptabilite/ecritures → « Écritures »).
   const title = (() => {
-    if (pageTitles[location.pathname]) return pageTitles[location.pathname];
+    if (pageTitles[location.pathname]) return tr(pageTitles[location.pathname]);
     const entries = navGroups.flatMap(g => g.items.flatMap(it => [{ path: it.path, label: it.label }, ...(it.children ?? [])]));
     const match = entries
       .filter(e => location.pathname === e.path || location.pathname.startsWith(e.path + "/"))
@@ -84,11 +85,11 @@ export default function AppTopbar({ onToggleSidebar, showMenuButton, showHomeBut
           {showHomeButton && (
             <button
               onClick={() => navigate("/app/accueil")}
-              title="Accueil — tous les modules (touche h)"
-              aria-label="Accueil"
+              title={tr("Accueil — tous les modules (touche h)")}
+              aria-label={tr("Accueil")}
               className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-border bg-secondary text-[12px] text-foreground hover:border-primary/50 transition-colors"
             >
-              <LayoutGrid size={14} /> <span className="hidden sm:inline">Accueil</span>
+              <LayoutGrid size={14} /> <span className="hidden sm:inline">{tr("Accueil")}</span>
             </button>
           )}
           <div className="flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground">
@@ -142,14 +143,14 @@ export default function AppTopbar({ onToggleSidebar, showMenuButton, showHomeBut
             </PopoverTrigger>
             <PopoverContent className="w-[320px] p-0 bg-card border-border" align="end">
               <div className="px-4 py-3 border-b border-border flex justify-between items-center">
-                <span className="text-sm font-bold text-foreground">Notifications</span>
+                <span className="text-sm font-bold text-foreground">{tr("Notifications")}</span>
                 {(unreadCount ?? 0) > 0 && (
-                  <button onClick={() => markAll.mutate()} className="text-[11px] text-primary hover:underline">Tout marquer lu</button>
+                  <button onClick={() => markAll.mutate()} className="text-[11px] text-primary hover:underline">{tr("Tout marquer lu")}</button>
                 )}
               </div>
               <div className="max-h-[300px] overflow-y-auto">
                 {!notifications || notifications.length === 0 ? (
-                  <div className="p-4 text-center text-sm text-muted-foreground">Aucune notification</div>
+                  <div className="p-4 text-center text-sm text-muted-foreground">{tr("Aucune notification")}</div>
                 ) : notifications.map(n => (
                   <div key={n.id} onClick={() => { if (!n.is_read) markRead.mutate(n.id); if (n.link) navigate(n.link); }}
                     className={`px-4 py-2.5 border-b border-border cursor-pointer hover:bg-secondary transition-colors ${!n.is_read ? "bg-primary/5" : ""}`}>
@@ -166,17 +167,17 @@ export default function AppTopbar({ onToggleSidebar, showMenuButton, showHomeBut
           {!light && <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button className="inline-flex items-center gap-1.5 px-3.5 py-[7px] rounded-lg font-body text-xs font-semibold bg-primary text-primary-foreground hover:brightness-110 transition-all">
-                + <span className="hidden sm:inline">Nouveau</span>
+                + <span className="hidden sm:inline">{tr("Nouveau")}</span>
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent className="bg-card border-border" align="end">
               {[
-                { label: "Portefeuille", path: "/app/portefeuilles", icon: "◈" },
-                { label: "Programme", path: "/app/programmes", icon: "◇" },
-                { label: "Cohorte", path: "/app/cohortes", icon: "◉" },
-                { label: "Entreprise", path: "/app/entreprises", icon: "△" },
-                { label: "Projet", path: "/app/projets", icon: "▦" },
-                { label: "Événement", path: "/app/evenements", icon: "◆" },
+                { label: tr("Portefeuille"), path: "/app/portefeuilles", icon: "◈" },
+                { label: tr("Programme"), path: "/app/programmes", icon: "◇" },
+                { label: tr("Cohorte"), path: "/app/cohortes", icon: "◉" },
+                { label: tr("Entreprise"), path: "/app/entreprises", icon: "△" },
+                { label: tr("Projet"), path: "/app/projets", icon: "▦" },
+                { label: tr("Événement"), path: "/app/evenements", icon: "◆" },
               ].map(a => (
                 <DropdownMenuItem key={a.path} onClick={() => navigate(a.path)} className="cursor-pointer text-foreground hover:bg-secondary">
                   <span className="mr-2">{a.icon}</span> {a.label}
@@ -188,18 +189,18 @@ export default function AppTopbar({ onToggleSidebar, showMenuButton, showHomeBut
           {/* Menu utilisateur : toujours accessible, même sans barre latérale */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button aria-label="Mon compte" title={profile?.full_name || "Mon compte"}
+              <button aria-label={tr("Mon compte")} title={profile?.full_name || tr("Mon compte")}
                 className="w-[34px] h-[34px] rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center text-[11px] font-bold text-foreground">
                 {initials}
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent className="bg-card border-border min-w-[180px]" align="end">
-              <div className="px-2 py-1.5 text-[12px] font-semibold text-foreground truncate">{profile?.full_name || "Utilisateur"}</div>
+              <div className="px-2 py-1.5 text-[12px] font-semibold text-foreground truncate">{profile?.full_name || tr("Utilisateur")}</div>
               <DropdownMenuItem onClick={() => navigate("/app/profil")} className="cursor-pointer text-foreground hover:bg-secondary">
-                <UserIcon size={14} className="mr-2" /> Mon profil
+                <UserIcon size={14} className="mr-2" /> {tr("Mon profil")}
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => navigate(light ? "/app/parametres/securite" : "/app/parametres")} className="cursor-pointer text-foreground hover:bg-secondary">
-                <SettingsIcon size={14} className="mr-2" /> Paramètres
+                <SettingsIcon size={14} className="mr-2" /> {tr("Paramètres")}
               </DropdownMenuItem>
               <DropdownMenuItem onClick={signOut} className="cursor-pointer text-foreground hover:bg-secondary">
                 <LogOut size={14} className="mr-2" /> {t("nav.logout")}

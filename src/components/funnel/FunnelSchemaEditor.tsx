@@ -136,6 +136,22 @@ export default function FunnelSchemaEditor({ schema, onChange, sansFiche = false
               </select>
             </div>}
             <ConditionEditor condition={field.condition} precedentes={avant(field.id)} onChange={c => updField(section.id, field.id, { condition: c })} />
+            <details className="rounded-lg border border-border p-2" open={!!field.en?.label}>
+              <summary className="text-[11.5px] font-semibold cursor-pointer">🇬🇧 Version anglaise (facultatif)</summary>
+              <div className="space-y-2 mt-2">
+                <div><label className="text-[11px]">Intitulé en anglais</label><input className={input} value={field.en?.label ?? ""} placeholder={field.label} onChange={e => updField(section.id, field.id, { en: { ...field.en, label: e.target.value || undefined } })} /></div>
+                <div><label className="text-[11px]">Aide en anglais</label><input className={input} value={field.en?.help ?? ""} placeholder={field.help ?? ""} onChange={e => updField(section.id, field.id, { en: { ...field.en, help: e.target.value || undefined } })} /></div>
+                {CHOICE_TYPES.includes(field.type) && (
+                  <div><label className="text-[11px]">Choix en anglais (un par ligne, même ordre)</label>
+                    <textarea className={input} rows={4} value={(field.en?.options ?? []).join("\n")} placeholder={(field.options ?? []).join("\n")}
+                      onChange={e => updField(section.id, field.id, { en: { ...field.en, options: e.target.value.split("\n").map(o => o.trim()) } })} />
+                    {(field.en?.options?.filter(Boolean).length ?? 0) > 0 && (field.en?.options?.filter(Boolean).length ?? 0) !== (field.options?.length ?? 0) &&
+                      <p className="text-[10.5px] text-amber-700">{field.options?.length ?? 0} choix en français, {field.en?.options?.filter(Boolean).length} en anglais : les choix non traduits restent en français.</p>}
+                  </div>
+                )}
+                <p className="text-[10.5px] text-muted-foreground">Vide = texte français affiché. Les réponses gardent le choix français : statistiques et évaluations inchangées.</p>
+              </div>
+            </details>
           </>
         ) : section ? (
           <>
@@ -143,6 +159,13 @@ export default function FunnelSchemaEditor({ schema, onChange, sansFiche = false
             <div><label className="text-[11px]">Titre</label><input className={input} value={section.title} onChange={e => updSection(section.id, { title: e.target.value })} /></div>
             <div><label className="text-[11px]">Texte d'introduction</label><textarea className={input} rows={3} value={section.description ?? ""} onChange={e => updSection(section.id, { description: e.target.value || undefined })} /></div>
             <ConditionEditor condition={section.condition} precedentes={avantSection(section.id)} onChange={c => updSection(section.id, { condition: c })} />
+            <details className="rounded-lg border border-border p-2" open={!!section.en?.title}>
+              <summary className="text-[11.5px] font-semibold cursor-pointer">🇬🇧 Version anglaise (facultatif)</summary>
+              <div className="space-y-2 mt-2">
+                <div><label className="text-[11px]">Titre en anglais</label><input className={input} value={section.en?.title ?? ""} placeholder={section.title} onChange={e => updSection(section.id, { en: { ...section.en, title: e.target.value || undefined } })} /></div>
+                <div><label className="text-[11px]">Introduction en anglais</label><textarea className={input} rows={3} value={section.en?.description ?? ""} placeholder={section.description ?? ""} onChange={e => updSection(section.id, { en: { ...section.en, description: e.target.value || undefined } })} /></div>
+              </div>
+            </details>
           </>
         ) : <p className="text-[12px] text-muted-foreground">Sélectionnez une section ou une question pour la modifier.</p>}
       </aside>
