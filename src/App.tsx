@@ -1,3 +1,4 @@
+import { supabase } from "@/integrations/supabase/client";
 import RoleRoute from "@/components/auth/RoleRoute";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
@@ -107,6 +108,16 @@ const queryClient = new QueryClient({
       retry: 1,
     },
   },
+});
+
+// Session renouvelée (réveil de l'ordinateur, onglet en veille) : des requêtes ont pu partir avec un jeton expiré
+// et revenir vides sans erreur (règles d'accès) → on recharge les données. Changement d'utilisateur → cache vidé.
+let utilisateurCourant: string | null | undefined;
+supabase.auth.onAuthStateChange((event, session) => {
+  const uid = session?.user?.id ?? null;
+  if (utilisateurCourant !== undefined && uid !== utilisateurCourant) queryClient.clear();
+  else if (event === "TOKEN_REFRESHED") queryClient.invalidateQueries();
+  utilisateurCourant = uid;
 });
 
 function PageLoader() {
