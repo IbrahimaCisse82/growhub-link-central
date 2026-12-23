@@ -224,27 +224,54 @@ export function schemaProblems(schema: FunnelSchema): string[] {
 }
 
 /** Formulaire de départ : les questions indispensables, déjà reliées à la fiche candidature. */
+// Versions anglaises des listes standard (même ordre que SECTORS et STARTUP_STAGES)
+export const SECTORS_EN: string[] = ["Agriculture", "Agritech", "Agri-food", "Crafts", "Cleantech", "Trade", "Construction", "Consulting",
+  "Publishing / Media", "Education / EdTech", "Energy", "Environment", "Finance / Fintech", "Industry", "Logistics / Transport",
+  "Fashion / Textile", "Digital / IT", "Food service", "Health / HealthTech", "Business services", "Tourism", "Water & Sanitation", "Other"];
+export const STAGES_EN: string[] = ["Ideation", "Prototype", "MVP", "Incubation", "Acceleration", "Growth", "Scale-up"];
+
+/** Formulaire proposé à la création d'un appel : questions standard, déjà bilingues (français / anglais). */
 export function schemaParDefaut(): FunnelSchema {
   return {
     sections: [
-      { id: uid("s"), title: "Le porteur de projet", fields: [
-        { id: uid(), type: "short_text", label: "Nom et prénom", required: true, maps_to: "full_name" },
-        { id: uid(), type: "email", label: "Adresse e-mail", required: true, maps_to: "email" },
-        { id: uid(), type: "phone", label: "Téléphone", required: false, maps_to: "phone" },
+      { id: uid("s"), title: "Le porteur de projet", en: { title: "The project lead" }, fields: [
+        { id: uid(), type: "short_text", label: "Nom et prénom", en: { label: "Full name" }, required: true, maps_to: "full_name" },
+        { id: uid(), type: "email", label: "Adresse e-mail", en: { label: "E-mail address" }, required: true, maps_to: "email" },
+        { id: uid(), type: "phone", label: "Téléphone", en: { label: "Phone" }, required: false, maps_to: "phone" },
       ] },
-      { id: uid("s"), title: "L'entreprise", fields: [
-        { id: uid(), type: "short_text", label: "Nom de l'entreprise ou du projet", required: true, maps_to: "startup_name" },
-        { id: uid(), type: "dropdown", label: "Secteur", required: false, maps_to: "sector", options: [...SECTORS] },
-        { id: uid(), type: "single_choice", label: "Stade", required: false, maps_to: "stage", options: STARTUP_STAGES.map(st => st.label) },
-        { id: uid(), type: "url", label: "Site web", required: false, maps_to: "website" },
-        { id: uid(), type: "long_text", label: "Présentez votre projet en quelques lignes", required: true, maps_to: "pitch", max_length: 2000 },
+      { id: uid("s"), title: "L'entreprise", en: { title: "The company" }, fields: [
+        { id: uid(), type: "short_text", label: "Nom de l'entreprise ou du projet", en: { label: "Company or project name" }, required: true, maps_to: "startup_name" },
+        { id: uid(), type: "dropdown", label: "Secteur", en: { label: "Sector", options: [...SECTORS_EN] }, required: false, maps_to: "sector", options: [...SECTORS] },
+        { id: uid(), type: "single_choice", label: "Stade", en: { label: "Stage", options: [...STAGES_EN] }, required: false, maps_to: "stage", options: STARTUP_STAGES.map(st => st.label) },
+        { id: uid(), type: "url", label: "Site web", en: { label: "Website" }, required: false, maps_to: "website" },
+        { id: uid(), type: "long_text", label: "Présentez votre projet en quelques lignes", en: { label: "Describe your project in a few lines" }, required: true, maps_to: "pitch", max_length: 2000 },
       ] },
-      { id: uid("s"), title: "Votre candidature", fields: [
-        { id: uid(), type: "long_text", label: "Pourquoi candidatez-vous à cet appel ?", required: false, maps_to: "motivation", max_length: 2000 },
-        { id: uid(), type: "checkbox", label: "J'atteste l'exactitude des informations fournies", required: true },
+      { id: uid("s"), title: "Votre candidature", en: { title: "Your application" }, fields: [
+        { id: uid(), type: "long_text", label: "Pourquoi candidatez-vous à cet appel ?", en: { label: "Why are you applying to this call?" }, required: false, maps_to: "motivation", max_length: 2000 },
+        { id: uid(), type: "checkbox", label: "J'atteste l'exactitude des informations fournies", en: { label: "I certify that the information provided is accurate" }, required: true },
       ] },
     ],
   };
+}
+
+const ANGLAIS_STANDARD: Partial<Record<CoreKey, string>> = {
+  full_name: "Full name", email: "E-mail address", phone: "Phone", startup_name: "Company or project name",
+  sector: "Sector", stage: "Stage", website: "Website", pitch: "Describe your project in a few lines", motivation: "Why are you applying to this call?",
+};
+/** Complète la version anglaise des questions standard (fiche candidature) sans toucher aux traductions existantes.
+ *  Renvoie le schéma et le nombre de questions complétées. */
+export function completerAnglaisStandard(schema: FunnelSchema): { schema: FunnelSchema; n: number } {
+  let n = 0;
+  const sections = schema.sections.map(s => ({ ...s, fields: s.fields.map(f => {
+    const label = f.maps_to ? ANGLAIS_STANDARD[f.maps_to] : undefined;
+    if (!label || f.en?.label) return f;
+    n += 1;
+    const en: NonNullable<FunnelField["en"]> = { ...f.en, label };
+    if (f.maps_to === "sector" && f.options) en.options = f.options.map(o => { const i = (SECTORS as readonly string[]).indexOf(o); return i >= 0 ? SECTORS_EN[i] : ""; });
+    if (f.maps_to === "stage" && f.options) en.options = f.options.map(o => { const i = STARTUP_STAGES.findIndex(st => st.label === o); return i >= 0 ? STAGES_EN[i] : ""; });
+    return { ...f, en };
+  }) }));
+  return { schema: { ...schema, sections }, n };
 }
 
 /** Ancien format du Funnel Builder (liste plate de champs) → schéma à sections. */

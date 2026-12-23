@@ -12,6 +12,7 @@ import { useProjects } from "@/hooks/useProjects";
 import { useAuth } from "@/hooks/useAuth";
 import { useFunnels, useSaveFunnel, useFunnelStats, useFunnelEmailJobs, type ApplicationFunnel } from "@/hooks/useFunnels";
 import FunnelSchemaEditor from "@/components/funnel/FunnelSchemaEditor";
+import { completerAnglaisStandard } from "@/lib/funnel";
 import FunnelFormRenderer from "@/components/funnel/FunnelFormRenderer";
 import FunnelRoundsPanel from "@/components/funnel/FunnelRoundsPanel";
 import { adressePublique, depuisAncienFormat, MESSAGES_FUNNEL, rendreMessage, schemaParDefaut, schemaProblems, slugify, taux, validateAnswers, type Answers } from "@/lib/funnel";
@@ -285,6 +286,13 @@ export default function FunnelBuilderPage() {
               </TabsContent>
 
               <TabsContent value="formulaire" className="mt-3">
+                <div className="flex justify-end mb-2">
+                  <GhButton size="sm" variant="ghost" onClick={() => {
+                    const r = completerAnglaisStandard(draft.form_schema);
+                    if (!r.n) { toast.info("Les questions standard ont déjà leur version anglaise"); return; }
+                    maj({ form_schema: r.schema }); toast.success(`${r.n} question(s) standard traduite(s) en anglais — pensez à enregistrer`);
+                  }}>🇬🇧 Compléter la version anglaise des questions standard</GhButton>
+                </div>
                 <FunnelSchemaEditor schema={draft.form_schema} onChange={s => maj({ form_schema: s })} />
               </TabsContent>
 

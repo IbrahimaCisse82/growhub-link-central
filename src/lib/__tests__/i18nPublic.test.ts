@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { setPhraseLocale, tr, trf, trServeur } from "@/lib/phrases";
 import { PUBLIC_PHRASES } from "@/lib/phrasesPublic";
 import { SHELL_PHRASES } from "@/lib/phrasesShell";
-import { libelle, libelleOption, validateAnswers, type FunnelField, type FunnelSchema } from "@/lib/funnel";
+import { completerAnglaisStandard, libelle, libelleOption, schemaParDefaut, SECTORS_EN, STAGES_EN, validateAnswers, type FunnelField, type FunnelSchema } from "@/lib/funnel";
 
 afterEach(() => setPhraseLocale("fr"));
 
@@ -48,5 +48,30 @@ describe("Traduction des écrans publics", () => {
     expect(validateAnswers(schema, {})).toEqual({ q1: "Required answer." });
     expect(validateAnswers(schema, { q1: "Agriculture" })).toEqual({});
     expect(validateAnswers(schema, { q1: "Farming" })).toEqual({ q1: "Invalid choice." });
+  });
+
+  it("le formulaire par défaut est bilingue, listes anglaises alignées sur les listes françaises", () => {
+    const sch = schemaParDefaut();
+    for (const s of sch.sections) { expect(s.en?.title).toBeTruthy(); for (const f of s.fields) expect(f.en?.label).toBeTruthy(); }
+    const secteur = sch.sections[1].fields[1]; const stade = sch.sections[1].fields[2];
+    expect(SECTORS_EN).toHaveLength(secteur.options!.length);
+    expect(STAGES_EN).toHaveLength(stade.options!.length);
+    expect(libelleOption("en", secteur, "Énergie")).toBe("Energy");
+    expect(libelleOption("en", stade, "Croissance")).toBe("Growth");
+  });
+
+  it("compléter l'anglais des questions standard d'un ancien formulaire, sans écraser l'existant", () => {
+    const ancien: FunnelSchema = { sections: [{ id: "s", title: "S", fields: [
+      { id: "a", type: "short_text", label: "Nom", required: true, maps_to: "full_name" },
+      { id: "b", type: "dropdown", label: "Secteur", required: false, maps_to: "sector", options: ["Énergie", "Secteur maison"] },
+      { id: "c", type: "email", label: "Mail", required: true, maps_to: "email", en: { label: "Your e-mail" } },
+      { id: "d", type: "long_text", label: "Question libre", required: false } ] }] };
+    const r = completerAnglaisStandard(ancien);
+    expect(r.n).toBe(2);
+    const [a, b, c, d] = r.schema.sections[0].fields;
+    expect(a.en?.label).toBe("Full name");
+    expect(b.en?.options).toEqual(["Energy", ""]);
+    expect(c.en?.label).toBe("Your e-mail");
+    expect(d.en).toBeUndefined();
   });
 });
