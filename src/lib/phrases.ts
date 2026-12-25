@@ -220,10 +220,25 @@ const P: Record<string, [string, string]> = {
   "Enregistrer": ["Save", "حفظ"],
 };
 
+// Phrases des écrans internes : chargées à la demande (anglais / arabe) pour ne pas alourdir la version française
+let ECRANS: Record<string, [string, string]> = {};
+let chargementEcrans: Promise<void> | null = null;
+export function chargerPhrasesEcrans(): Promise<void> {
+  chargementEcrans ??= import("./phrasesEcrans").then((m) => { ECRANS = m.ECRANS_PHRASES; });
+  return chargementEcrans;
+}
+
 export function tr(fr: string): string {
   if (current === "fr") return fr;
-  const e = P[fr];
+  const e = P[fr] ?? ECRANS[fr];
   return e ? (current === "en" ? e[0] : e[1]) : fr;
+}
+
+/** Traduction d'une phrase si le dictionnaire la connaît (sinon null) : utilisée par la traduction des écrans. */
+export function phraseConnue(fr: string, langue: Loc): string | null {
+  if (langue === "fr") return null;
+  const e = P[fr] ?? ECRANS[fr];
+  return e ? (langue === "en" ? e[0] : e[1]) : null;
 }
 
 /** Langue courante des phrases (fr, en, ar). */

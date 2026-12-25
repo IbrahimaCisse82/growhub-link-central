@@ -1,4 +1,5 @@
 import { setPhraseLocale } from "@/lib/phrases";
+import { demarrerTraductionEcrans } from "@/lib/domTranslator";
 import { createContext, useContext, useState, useCallback, useEffect, ReactNode , Fragment } from "react";
 
 export type Locale = "fr" | "en" | "ar";
@@ -662,6 +663,8 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     document.documentElement.dir = locale === "ar" ? "rtl" : "ltr";
     document.documentElement.lang = locale;
+    // Écrans internes : libellés français remplacés à l'affichage d'après le dictionnaire de phrases
+    void demarrerTraductionEcrans(locale);
   }, [locale]);
 
   const setLocale = useCallback((l: Locale) => {
