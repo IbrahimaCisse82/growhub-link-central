@@ -12,6 +12,8 @@ describe("Traduction des écrans — textes", () => {
     expect(traduireTexte("Nouvelle cohorte", "en")).toBe("New cohort");
     expect(traduireTexte("+ Nouvelle cohorte", "ar")).toBe("+ دفعة جديدة");
     expect(traduireTexte("12 mois", "en")).toBe("12 months");
+    expect(traduireTexte("(Impact × Probabilité)", "en")).toBe("(Impact × Probability)");
+    expect(traduireTexte("Très élevé", "ar")).toBe("مرتفع جداً");
   });
   it("phrase connue, avec pictogramme, compteur ou ponctuation", () => {
     expect(traduireTexte("Exporter CSV", "en")).toBe("Export CSV");

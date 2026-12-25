@@ -13,8 +13,15 @@ const SUFFIXE = /(?:\s*(?:\(\s*\d[\d\s.,]*\)|[:*…→]|\.\.\.))*\s*$/u;
 /** Traduction d'un texte affiché, ou null si le dictionnaire ne le connaît pas. */
 export function traduireTexte(texte: string, langue: Langue): string | null {
   if (langue === "fr" || !/\p{L}/u.test(texte)) return null;
-  const direct = phraseConnue(texte.trim(), langue);
-  if (direct) return texte.replace(texte.trim(), direct);
+  const nu = texte.trim();
+  const direct = phraseConnue(nu, langue);
+  if (direct) return texte.replace(nu, direct);
+  // Texte entre parenthèses : « (Impact × Probabilité) »
+  const paren = /^\((.+)\)$/.exec(nu);
+  if (paren) {
+    const t = traduireTexte(paren[1], langue);
+    return t ? texte.replace(nu, `(${t})`) : null;
+  }
   const debut = texte.match(PREFIXE)?.[0] ?? "";
   const reste = texte.slice(debut.length);
   const fin = reste.match(SUFFIXE)?.[0] ?? "";
