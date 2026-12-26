@@ -1,5 +1,8 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
+// Côté serveur : pas de session à conserver ni de minuterie de rafraîchissement du jeton
+const SANS_SESSION = { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } as const;
+
 type AppRole = "super_admin" | "coordinator" | "staff" | "mentor" | "funder" | "entrepreneur";
 
 interface RequestIdentity {
@@ -27,7 +30,7 @@ export async function requireIdentity(req: Request): Promise<RequestIdentity> {
     const url = Deno.env.get("SUPABASE_URL");
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     if (!url || !serviceKey) throw new Error("SERVER_CONFIG");
-    const { data: ok } = await createClient(url, serviceKey).rpc("verify_cron_secret", { _secret: cronSecret });
+    const { data: ok } = await createClient(url, serviceKey, { auth: SANS_SESSION }).rpc("verify_cron_secret", { _secret: cronSecret });
     if (ok === true) return { kind: "service", roles: [] };
     throw new Error("UNAUTHORIZED");
   }
@@ -41,7 +44,7 @@ export async function requireIdentity(req: Request): Promise<RequestIdentity> {
   const publishableKey = Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
   if (!url || !publishableKey) throw new Error("SERVER_CONFIG");
 
-  const client = createClient(url, publishableKey, { global: { headers: { Authorization: authorization } } });
+  const client = createClient(url, publishableKey, { auth: SANS_SESSION, global: { headers: { Authorization: authorization } } });
   const { data: { user }, error } = await client.auth.getUser();
   if (error || !user) throw new Error("UNAUTHORIZED");
 
