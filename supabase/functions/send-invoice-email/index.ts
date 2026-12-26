@@ -37,6 +37,14 @@ serveWithCors(async (req) => {
       .single();
     if (error || !inv) throw error || new Error("Facture introuvable");
 
+    const adressesClient = [inv.contrepartie?.email, inv.contrepartie?.contact_email]
+      .filter((e): e is string => typeof e === "string" && e.includes("@"))
+      .map((e) => e.trim().toLowerCase());
+    // Le staff n'envoie qu'aux adresses de la contrepartie ; changer de destinataire est réservé à la coordination.
+    if (typeof recipient_email === "string" && !adressesClient.includes(recipient_email.trim().toLowerCase())
+        && identity.kind === "user" && !identity.roles.some((r) => r === "super_admin" || r === "coordinator")) {
+      return jsonResponse({ error: "Destinataire non autorisé : seules les adresses de la contrepartie sont acceptées" }, 403, corsHeaders);
+    }
     const to = recipient_email || inv.contrepartie?.email || inv.contrepartie?.contact_email;
     if (!to) throw new Error("Aucun email destinataire (renseigner l'email de la contrepartie)");
 
