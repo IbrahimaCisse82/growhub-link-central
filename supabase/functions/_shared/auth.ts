@@ -49,6 +49,12 @@ export async function requireIdentity(req: Request): Promise<RequestIdentity> {
   return { kind: "user", userId: user.id, roles: (data ?? []).map((row) => row.role as AppRole) };
 }
 
+/** Réservé aux appels de serveur à serveur : autres fonctions et tâches planifiées. */
+export async function requireService(req: Request): Promise<void> {
+  const identity = await requireIdentity(req);
+  if (identity.kind !== "service") throw new Error("FORBIDDEN");
+}
+
 export function requireRole(identity: RequestIdentity, allowed: AppRole[]): void {
   if (identity.kind === "service") return;
   if (!identity.roles.some((role) => allowed.includes(role))) throw new Error("FORBIDDEN");

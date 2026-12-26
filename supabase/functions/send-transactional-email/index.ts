@@ -1,4 +1,5 @@
 import { serveWithCors } from "../_shared/cors.ts";
+import { authError, requireService } from "../_shared/auth.ts";
 import * as React from 'npm:react@18.3.1'
 import { renderAsync } from 'npm:@react-email/components@0.0.22'
 import { createClient } from 'npm:@supabase/supabase-js@2'
@@ -31,14 +32,22 @@ function generateToken(): string {
     .join('')
 }
 
-// Auth note: this function uses verify_jwt = true in config.toml, so Supabase's
-// gateway validates the caller's JWT (anon or service_role) before the request
-// reaches this code. No in-function auth check is needed.
+// Auth note: verify_jwt = true only proves the token is signed by this project,
+// and the public app key is such a token. The caller chooses the recipient, so
+// only server-side callers (invite-user, resend-invitation) may send.
 
 serveWithCors(async (req) => {
   // Handle CORS preflight
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders })
+  }
+
+  try {
+    await requireService(req)
+  } catch (error) {
+    const denied = authError(error, corsHeaders)
+    if (denied) return denied
+    throw error
   }
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL')
