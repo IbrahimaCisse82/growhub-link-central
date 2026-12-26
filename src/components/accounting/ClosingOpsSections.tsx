@@ -27,7 +27,9 @@ function useList<K extends keyof T>(table: K, order: string, asc = false) {
   return useQuery({
     queryKey: ["acc-ops", table],
     queryFn: async () => {
-      const { data, error } = await supabase.from(table).select("*").order(order, { ascending: asc });
+      // Un nom de table générique sur tout le schéma dépasse la limite du vérificateur (TS2589) ;
+      // le type réel des lignes est rétabli au retour.
+      const { data, error } = await supabase.from(table as "accounting_fiscal_years").select("*").order(order, { ascending: asc });
       if (error) throw error;
       return (data ?? []) as unknown as T[K]["Row"][];
     },
