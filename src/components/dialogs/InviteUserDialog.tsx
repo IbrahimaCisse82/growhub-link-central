@@ -1,3 +1,4 @@
+import { functionError } from "@/lib/functionError";
 import { useState } from "react";
 import {
   Dialog,
@@ -48,7 +49,7 @@ export default function InviteUserDialog({ open, onOpenChange }: InviteUserDialo
         body: { email, role },
       });
       
-      if (error) throw error;
+      if (error) throw await functionError(error);
       if (data?.error) throw new Error(data.error);
       
       return data;

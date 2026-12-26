@@ -1,4 +1,5 @@
 // Exports RH avancés : virement bancaire formel, livre de paie annuel, registre du personnel PDF
+import { sansFormule } from "@/lib/csv";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import * as XLSX from "xlsx";
@@ -51,7 +52,7 @@ export function buildBankRowsFromPayslips(
 export function exportBankCsvFormal(rows: BankPayrollRow[], mois: number, annee: number) {
   if (rows.length === 0) throw new Error("Aucune donnée à exporter");
   const sep = ";";
-  const escape = (v: string | number) => `"${String(v).replace(/"/g, '""').replace(/[\r\n]/g, " ")}"`;
+  const escape = (v: string | number) => `"${sansFormule(v).replace(/"/g, '""').replace(/[\r\n]/g, " ")}"`;
   const header = ["Matricule", "Bénéficiaire", "Banque", "RIB / IBAN", "SWIFT / BIC", "Pays banque", "Adresse banque", "Montant XOF", "Motif"]
     .map(escape)
     .join(sep);

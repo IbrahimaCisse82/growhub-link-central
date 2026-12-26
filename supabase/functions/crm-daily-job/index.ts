@@ -1,6 +1,6 @@
 import { serveWithCors } from "../_shared/cors.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
-import { authError, jsonResponse, requireIdentity, requireRole } from "../_shared/auth.ts";
+import { authError, jsonResponse, requireService } from "../_shared/auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -19,8 +19,7 @@ serveWithCors(async (req) => {
   const result: Record<string, any> = { today };
 
   try {
-    const identity = await requireIdentity(req);
-    requireRole(identity, ["super_admin", "coordinator"]);
+    await requireService(req);
     // 1) Mark overdue invoices
     const { data: overdueUpdated, error: overdueErr } = await supabase
       .from("crm_invoices")

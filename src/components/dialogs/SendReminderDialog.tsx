@@ -1,3 +1,4 @@
+import RecipientSelect from "@/components/crm/RecipientSelect";
 import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -104,7 +105,7 @@ export default function SendReminderDialog({ open, onOpenChange, invoice }: Prop
             </div>
             <div>
               <Label>Email destinataire</Label>
-              <Input value={recipient} onChange={(e) => setRecipient(e.target.value)} placeholder="client@exemple.com" />
+              <RecipientSelect party={invoice?.contrepartie} value={recipient} onChange={setRecipient} />
             </div>
           </div>
 

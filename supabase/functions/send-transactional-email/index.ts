@@ -1,4 +1,5 @@
 import { serveWithCors } from "../_shared/cors.ts";
+import { authError, requireService } from "../_shared/auth.ts";
 import * as React from 'npm:react@18.3.1'
 import { renderAsync } from 'npm:@react-email/components@0.0.22'
 import { createClient } from 'npm:@supabase/supabase-js@2'
@@ -31,17 +32,9 @@ function generateToken(): string {
     .join('')
 }
 
-// Appelée uniquement par d'autres fonctions serveur (invite-user, resend-invitation) avec la clé de service :
-// la clé publique (anon) ou un compte utilisateur ne peuvent pas envoyer d'e-mails à des adresses choisies.
-function estAppelServeur(req: Request): boolean {
-  const cle = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
-  const auth = req.headers.get('Authorization') ?? ''
-  const jeton = auth.startsWith('Bearer ') ? auth.slice(7).trim() : ''
-  if (!cle || !jeton || jeton.length !== cle.length) return false
-  let diff = 0
-  for (let i = 0; i < cle.length; i++) diff |= cle.charCodeAt(i) ^ jeton.charCodeAt(i)
-  return diff === 0
-}
+// Auth note: verify_jwt = true only proves the token is signed by this project,
+// and the public app key is such a token. The caller chooses the recipient, so
+// only server-side callers (invite-user, resend-invitation) may send.
 
 serveWithCors(async (req) => {
   // Handle CORS preflight
@@ -49,11 +42,12 @@ serveWithCors(async (req) => {
     return new Response(null, { headers: corsHeaders })
   }
 
-  if (!estAppelServeur(req)) {
-    return new Response(JSON.stringify({ error: 'Non autorisé' }), {
-      status: 401,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    })
+  try {
+    await requireService(req)
+  } catch (error) {
+    const denied = authError(error, corsHeaders)
+    if (denied) return denied
+    throw error
   }
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL')
@@ -150,8 +144,8 @@ serveWithCors(async (req) => {
 
   if (suppressionError) {
     console.error('Suppression check failed — refusing to send', {
-      error: suppressionError,
-      effectiveRecipient,
+      code: suppressionError.code,
+      templateName,
     })
     return new Response(
       JSON.stringify({ error: 'Failed to verify suppression status' }),
@@ -171,7 +165,7 @@ serveWithCors(async (req) => {
       status: 'suppressed',
     })
 
-    console.log('Email suppressed', { effectiveRecipient, templateName })
+    console.log('Email suppressed', { messageId, templateName })
     return new Response(
       JSON.stringify({ success: false, reason: 'email_suppressed' }),
       {
@@ -194,8 +188,8 @@ serveWithCors(async (req) => {
 
   if (tokenLookupError) {
     console.error('Token lookup failed', {
-      error: tokenLookupError,
-      email: normalizedEmail,
+      code: tokenLookupError.code,
+      messageId,
     })
     await supabase.from('email_send_log').insert({
       message_id: messageId,
@@ -228,7 +222,7 @@ serveWithCors(async (req) => {
 
     if (tokenError) {
       console.error('Failed to create unsubscribe token', {
-        error: tokenError,
+        code: tokenError.code,
       })
       await supabase.from('email_send_log').insert({
         message_id: messageId,
@@ -256,8 +250,8 @@ serveWithCors(async (req) => {
 
     if (reReadError || !storedToken) {
       console.error('Failed to read back unsubscribe token after upsert', {
-        error: reReadError,
-        email: normalizedEmail,
+        code: reReadError?.code,
+        messageId,
       })
       await supabase.from('email_send_log').insert({
         message_id: messageId,
@@ -279,7 +273,7 @@ serveWithCors(async (req) => {
     // Token exists but is already used — email should have been caught by suppression check above.
     // This is a safety fallback; log and skip sending.
     console.warn('Unsubscribe token already used but email not suppressed', {
-      email: normalizedEmail,
+      messageId,
     })
     await supabase.from('email_send_log').insert({
       message_id: messageId,
@@ -344,9 +338,9 @@ serveWithCors(async (req) => {
 
   if (enqueueError) {
     console.error('Failed to enqueue email', {
-      error: enqueueError,
+      code: enqueueError.code,
       templateName,
-      effectiveRecipient,
+      messageId,
     })
 
     await supabase.from('email_send_log').insert({
@@ -363,7 +357,7 @@ serveWithCors(async (req) => {
     })
   }
 
-  console.log('Transactional email enqueued', { templateName, effectiveRecipient })
+  console.log('Transactional email enqueued', { templateName, messageId })
 
   return new Response(
     JSON.stringify({ success: true, queued: true }),

@@ -20,9 +20,9 @@ interface EmailJob {
   tracking_token?: string;
 }
 
-const echapper = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const echapper = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 const versHtml = (texte: string, pixel: string) =>
-  `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.5;color:#111">${echapper(texte).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1">$1</a>').replace(/\n/g, "<br>")}</div><img src="${pixel}" width="1" height="1" alt="" style="display:none">`;
+  `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.5;color:#111">${echapper(texte).replace(/(https?:\/\/(?:(?!&quot;|&#39;|&lt;|&gt;)[^\s<])+)/g, '<a href="$1">$1</a>').replace(/\n/g, "<br>")}</div><img src="${pixel}" width="1" height="1" alt="" style="display:none">`;
 
 serveWithCors(async (req) => {
   if (req.method === "OPTIONS") {

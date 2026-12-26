@@ -6,6 +6,7 @@
 //   DELETE /v1/hooks/<id>   GET /v1/hooks
 // Les événements sont ensuite poussés vers target_url par dispatch-domain-webhooks (chaque minute).
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { isSafeOutboundUrl } from "../_shared/safety.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -79,7 +80,7 @@ Deno.serve(async (req) => {
         const event = String(body?.event ?? "*").trim() || "*";
         let u: URL;
         try { u = new URL(target); } catch { return jsonResponse({ error: "target_url invalide" }, 400); }
-        if (u.protocol !== "https:") return jsonResponse({ error: "target_url doit être en https" }, 400);
+        if (!isSafeOutboundUrl(u.toString())) return jsonResponse({ error: "target_url doit être une adresse https publique" }, 400);
         if (!/^[a-z_]+(\.[a-z_]+)*$|^\*$/.test(event)) return jsonResponse({ error: "event invalide" }, 400);
         const { data, error } = await admin.from("webhook_configs").insert({
           name: `API · ${event}`.slice(0, 120), url: u.toString(), event_type: event, created_by: userId, source: "api", is_active: true,

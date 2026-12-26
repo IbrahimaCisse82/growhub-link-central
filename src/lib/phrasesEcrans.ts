@@ -3480,4 +3480,6 @@ export const ECRANS_PHRASES: Record<string, [string, string]> = {
   "Événements à venir": ["Upcoming events", "الأحداث القادمة"],
   "à chaque création ou modification.": ["at each creation or change.", "عند كل إنشاء أو تعديل."],
   "Δ vs baseline": ["Δ vs baseline", "Δ مقابل خط الأساس"],
+  "Pour une autre adresse, modifiez la fiche du client.": ["To use another address, edit the client record.", "لاستخدام عنوان آخر، عدّل بطاقة العميل."],
+  "Aucun email sur la fiche": ["No email on the record", "لا يوجد بريد إلكتروني في البطاقة"],
 };

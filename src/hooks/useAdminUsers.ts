@@ -1,3 +1,4 @@
+import { functionError } from "@/lib/functionError";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
@@ -155,7 +156,7 @@ export function useResendInvitation() {
       const { data, error } = await supabase.functions.invoke("resend-invitation", {
         body: { invitationId, extendExpiry: extendExpiry ?? false },
       });
-      if (error) throw error;
+      if (error) throw await functionError(error);
       if (data?.error) throw new Error(data.error);
       return data;
     },

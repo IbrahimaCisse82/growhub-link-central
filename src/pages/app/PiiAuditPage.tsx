@@ -1,3 +1,4 @@
+import { sansFormule } from "@/lib/csv";
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { FileText, Filter } from "lucide-react";
@@ -17,7 +18,7 @@ export default function PiiAuditPage() {
   const exportCsv = () => {
     const headers = ["accessed_at", "user_id", "entity_type", "entity_id", "fields", "purpose"];
     const rows = logs.map((l) => [l.accessed_at, l.user_id, l.accessed_entity_type, l.accessed_entity_id ?? "", (l.accessed_fields ?? []).join("|"), l.purpose ?? ""]);
-    const csv = [headers.join(","), ...rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(","))].join("\n");
+    const csv = [headers.join(","), ...rows.map((r) => r.map((c) => `"${sansFormule(c).replace(/"/g, '""')}"`).join(","))].join("\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a"); a.href = url; a.download = `audit-pii-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
