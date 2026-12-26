@@ -260,6 +260,8 @@ export function useDeleteMessage() {
         .update({ is_deleted: true })
         .eq("id", params.messageId);
       if (error) throw error;
+      supabase.getChannels().find((c) => c.topic === `realtime:slack-messages-${params.channelId}`)
+        ?.send({ type: "broadcast", event: "message-deleted", payload: {} });
     },
     onSuccess: (_, vars) => {
       qc.invalidateQueries({ queryKey: ["channel-messages", vars.channelId] });
@@ -475,6 +477,7 @@ export function useMessagingRealtime(channelId: string | null) {
         { event: "*", schema: "public", table: "channel_messages", filter: `channel_id=eq.${channelId}` },
         () => qc.invalidateQueries({ queryKey: ["channel-messages", channelId] })
       )
+      .on("broadcast", { event: "message-deleted" }, () => qc.invalidateQueries({ queryKey: ["channel-messages", channelId] }))
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "message_reactions" },

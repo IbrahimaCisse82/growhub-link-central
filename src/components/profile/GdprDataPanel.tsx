@@ -61,7 +61,7 @@ export default function GdprDataPanel() {
                 <span className="text-foreground">{new Date(e.requested_at).toLocaleString("fr-FR")}</span>
                 <div className="flex items-center gap-2">
                   <Pill color={e.status === "completed" ? "green" : e.status === "failed" ? "rose" : "blue"}>{e.status}</Pill>
-                  {e.status === "completed" && e.file_path && (
+                  {e.status === "completed" && e.file_path && e.expires_at && new Date(e.expires_at) > new Date() && (
                     <a href={e.file_path} target="_blank" rel="noreferrer" className="text-primary text-xs underline">Télécharger</a>
                   )}
                 </div>

@@ -1109,8 +1109,81 @@ export type Database = {
         }
         Relationships: []
       }
+      application_email_jobs: {
+        Row: {
+          application_id: string | null
+          attempts: number
+          body: string
+          created_at: string
+          error: string | null
+          funnel_id: string | null
+          id: string
+          is_demo: boolean
+          kind: string
+          last_attempt_at: string | null
+          open_count: number
+          opened_at: string | null
+          public_application_id: string | null
+          recipient_email: string
+          sent_at: string | null
+          status: string
+          subject: string
+          tracking_token: string
+        }
+        ComputedFields: never
+        Insert: {
+          application_id?: string | null
+          attempts?: number
+          body: string
+          created_at?: string
+          error?: string | null
+          funnel_id?: string | null
+          id?: string
+          is_demo?: boolean
+          kind: string
+          last_attempt_at?: string | null
+          open_count?: number
+          opened_at?: string | null
+          public_application_id?: string | null
+          recipient_email: string
+          sent_at?: string | null
+          status?: string
+          subject: string
+          tracking_token?: string
+        }
+        Update: {
+          application_id?: string | null
+          attempts?: number
+          body?: string
+          created_at?: string
+          error?: string | null
+          funnel_id?: string | null
+          id?: string
+          is_demo?: boolean
+          kind?: string
+          last_attempt_at?: string | null
+          open_count?: number
+          opened_at?: string | null
+          public_application_id?: string | null
+          recipient_email?: string
+          sent_at?: string | null
+          status?: string
+          subject?: string
+          tracking_token?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "application_email_jobs_funnel_id_fkey"
+            columns: ["funnel_id"]
+            isOneToOne: false
+            referencedRelation: "application_funnels"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       application_evaluations: {
         Row: {
+          answers: Json | null
           application_id: string
           created_at: string | null
           evaluator_id: string
@@ -1126,6 +1199,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          answers?: Json | null
           application_id: string
           created_at?: string | null
           evaluator_id: string
@@ -1140,6 +1214,7 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          answers?: Json | null
           application_id?: string
           created_at?: string | null
           evaluator_id?: string
@@ -1170,15 +1245,241 @@ export type Database = {
           },
         ]
       }
+      application_funnels: {
+        Row: {
+          allow_reapply: boolean
+          auto_send: boolean
+          closes_at: string | null
+          created_at: string
+          created_by: string | null
+          description: string | null
+          form_schema: NonNullable<Json>
+          id: string
+          is_demo: boolean
+          messages: NonNullable<Json>
+          notifications_enabled: boolean
+          opens_at: string | null
+          project_id: string
+          public_base_url: string | null
+          reapply_after_days: number | null
+          slug: string
+          status: string
+          thesis: string | null
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          allow_reapply?: boolean
+          auto_send?: boolean
+          closes_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          form_schema?: NonNullable<Json>
+          id?: string
+          is_demo?: boolean
+          messages?: NonNullable<Json>
+          notifications_enabled?: boolean
+          opens_at?: string | null
+          project_id: string
+          public_base_url?: string | null
+          reapply_after_days?: number | null
+          slug: string
+          status?: string
+          thesis?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          allow_reapply?: boolean
+          auto_send?: boolean
+          closes_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          form_schema?: NonNullable<Json>
+          id?: string
+          is_demo?: boolean
+          messages?: NonNullable<Json>
+          notifications_enabled?: boolean
+          opens_at?: string | null
+          project_id?: string
+          public_base_url?: string | null
+          reapply_after_days?: number | null
+          slug?: string
+          status?: string
+          thesis?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "application_funnels_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      application_interviews: {
+        Row: {
+          application_id: string
+          created_at: string
+          created_by: string | null
+          duration_minutes: number
+          id: string
+          interviewers: string[]
+          is_demo: boolean
+          location: string | null
+          meeting_url: string | null
+          notes: string | null
+          round_id: string | null
+          scheduled_at: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          application_id: string
+          created_at?: string
+          created_by?: string | null
+          duration_minutes?: number
+          id?: string
+          interviewers?: string[]
+          is_demo?: boolean
+          location?: string | null
+          meeting_url?: string | null
+          notes?: string | null
+          round_id?: string | null
+          scheduled_at: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          application_id?: string
+          created_at?: string
+          created_by?: string | null
+          duration_minutes?: number
+          id?: string
+          interviewers?: string[]
+          is_demo?: boolean
+          location?: string | null
+          meeting_url?: string | null
+          notes?: string | null
+          round_id?: string | null
+          scheduled_at?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "application_interviews_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "application_interviews_round_id_fkey"
+            columns: ["round_id"]
+            isOneToOne: false
+            referencedRelation: "application_rounds"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      application_round_evaluators: {
+        Row: {
+          created_at: string
+          id: string
+          is_demo: boolean
+          round_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          is_demo?: boolean
+          round_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_demo?: boolean
+          round_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "application_round_evaluators_round_id_fkey"
+            columns: ["round_id"]
+            isOneToOne: false
+            referencedRelation: "application_rounds"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      application_round_submissions: {
+        Row: {
+          answers: NonNullable<Json>
+          application_id: string
+          id: string
+          is_demo: boolean
+          round_id: string
+          submitted_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          answers: NonNullable<Json>
+          application_id: string
+          id?: string
+          is_demo?: boolean
+          round_id: string
+          submitted_at?: string
+        }
+        Update: {
+          answers?: NonNullable<Json>
+          application_id?: string
+          id?: string
+          is_demo?: boolean
+          round_id?: string
+          submitted_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "application_round_submissions_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "application_round_submissions_round_id_fkey"
+            columns: ["round_id"]
+            isOneToOne: false
+            referencedRelation: "application_rounds"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       application_rounds: {
         Row: {
           created_at: string | null
           description: string | null
           ends_at: string | null
+          evaluation_questions: NonNullable<Json>
+          extra_form: Json | null
           id: string
+          instructions: string | null
           is_active: boolean | null
           is_demo: boolean
           name: string
+          pass_threshold: number | null
+          peer_visibility: boolean
           program_id: string | null
           project_id: string | null
           round_number: number
@@ -1191,10 +1492,15 @@ export type Database = {
           created_at?: string | null
           description?: string | null
           ends_at?: string | null
+          evaluation_questions?: NonNullable<Json>
+          extra_form?: Json | null
           id?: string
+          instructions?: string | null
           is_active?: boolean | null
           is_demo?: boolean
           name: string
+          pass_threshold?: number | null
+          peer_visibility?: boolean
           program_id?: string | null
           project_id?: string | null
           round_number?: number
@@ -1206,10 +1512,15 @@ export type Database = {
           created_at?: string | null
           description?: string | null
           ends_at?: string | null
+          evaluation_questions?: NonNullable<Json>
+          extra_form?: Json | null
           id?: string
+          instructions?: string | null
           is_active?: boolean | null
           is_demo?: boolean
           name?: string
+          pass_threshold?: number | null
+          peer_visibility?: boolean
           program_id?: string | null
           project_id?: string | null
           round_number?: number
@@ -1236,17 +1547,20 @@ export type Database = {
       }
       applications: {
         Row: {
+          answers: Json | null
           applicant_id: string
           cohort_id: string | null
           created_at: string
           current_round_id: string | null
           evaluation_notes: string | null
           evaluator_id: string | null
+          funnel_id: string | null
           id: string
           is_demo: boolean
           motivation: string | null
           program_id: string | null
           project_id: string | null
+          public_application_id: string | null
           reviewed_at: string | null
           score: number | null
           startup_id: string | null
@@ -1256,17 +1570,20 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          answers?: Json | null
           applicant_id: string
           cohort_id?: string | null
           created_at?: string
           current_round_id?: string | null
           evaluation_notes?: string | null
           evaluator_id?: string | null
+          funnel_id?: string | null
           id?: string
           is_demo?: boolean
           motivation?: string | null
           program_id?: string | null
           project_id?: string | null
+          public_application_id?: string | null
           reviewed_at?: string | null
           score?: number | null
           startup_id?: string | null
@@ -1275,17 +1592,20 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          answers?: Json | null
           applicant_id?: string
           cohort_id?: string | null
           created_at?: string
           current_round_id?: string | null
           evaluation_notes?: string | null
           evaluator_id?: string | null
+          funnel_id?: string | null
           id?: string
           is_demo?: boolean
           motivation?: string | null
           program_id?: string | null
           project_id?: string | null
+          public_application_id?: string | null
           reviewed_at?: string | null
           score?: number | null
           startup_id?: string | null
@@ -1309,6 +1629,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "applications_funnel_id_fkey"
+            columns: ["funnel_id"]
+            isOneToOne: false
+            referencedRelation: "application_funnels"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "applications_program_id_fkey"
             columns: ["program_id"]
             isOneToOne: false
@@ -1320,6 +1647,13 @@ export type Database = {
             columns: ["project_id"]
             isOneToOne: false
             referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "applications_public_application_id_fkey"
+            columns: ["public_application_id"]
+            isOneToOne: false
+            referencedRelation: "public_applications"
             referencedColumns: ["id"]
           },
           {
@@ -1483,6 +1817,165 @@ export type Database = {
             columns: ["project_id"]
             isOneToOne: false
             referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      calendar_connections: {
+        Row: {
+          access_token_enc: string | null
+          account_email: string | null
+          created_at: string
+          external_calendar_id: string | null
+          id: string
+          last_error: string | null
+          last_sync_at: string | null
+          provider: string
+          refresh_token_enc: string
+          status: string
+          token_expires_at: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          access_token_enc?: string | null
+          account_email?: string | null
+          created_at?: string
+          external_calendar_id?: string | null
+          id?: string
+          last_error?: string | null
+          last_sync_at?: string | null
+          provider: string
+          refresh_token_enc: string
+          status?: string
+          token_expires_at?: string | null
+          user_id: string
+        }
+        Update: {
+          access_token_enc?: string | null
+          account_email?: string | null
+          created_at?: string
+          external_calendar_id?: string | null
+          id?: string
+          last_error?: string | null
+          last_sync_at?: string | null
+          provider?: string
+          refresh_token_enc?: string
+          status?: string
+          token_expires_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      calendar_external_busy: {
+        Row: {
+          connection_id: string
+          ends_at: string
+          starts_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          connection_id: string
+          ends_at: string
+          starts_at: string
+          user_id: string
+        }
+        Update: {
+          connection_id?: string
+          ends_at?: string
+          starts_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calendar_external_busy_connection_id_fkey"
+            columns: ["connection_id"]
+            isOneToOne: false
+            referencedRelation: "calendar_connections"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      calendar_feed_tokens: {
+        Row: {
+          created_at: string
+          last_used_at: string | null
+          token: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          last_used_at?: string | null
+          token?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          last_used_at?: string | null
+          token?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      calendar_oauth_states: {
+        Row: {
+          created_at: string
+          provider: string
+          return_to: string
+          state: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          provider: string
+          return_to: string
+          state: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          provider?: string
+          return_to?: string
+          state?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      calendar_sync_items: {
+        Row: {
+          connection_id: string
+          content_hash: string
+          deleted_externally: boolean
+          external_id: string
+          item_uid: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          connection_id: string
+          content_hash: string
+          deleted_externally?: boolean
+          external_id: string
+          item_uid: string
+          updated_at?: string
+        }
+        Update: {
+          connection_id?: string
+          content_hash?: string
+          deleted_externally?: boolean
+          external_id?: string
+          item_uid?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calendar_sync_items_connection_id_fkey"
+            columns: ["connection_id"]
+            isOneToOne: false
+            referencedRelation: "calendar_connections"
             referencedColumns: ["id"]
           },
         ]
@@ -1766,6 +2259,63 @@ export type Database = {
           user_id?: string | null
         }
         Relationships: []
+      }
+      coaching_email_jobs: {
+        Row: {
+          attempts: number
+          body: string
+          created_at: string
+          error: string | null
+          id: string
+          last_attempt_at: string | null
+          payload: NonNullable<Json>
+          recipient_email: string
+          sent_at: string | null
+          session_id: string
+          status: string
+          subject: string
+          template_key: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          body: string
+          created_at?: string
+          error?: string | null
+          id?: string
+          last_attempt_at?: string | null
+          payload?: NonNullable<Json>
+          recipient_email: string
+          sent_at?: string | null
+          session_id: string
+          status?: string
+          subject: string
+          template_key: string
+        }
+        Update: {
+          attempts?: number
+          body?: string
+          created_at?: string
+          error?: string | null
+          id?: string
+          last_attempt_at?: string | null
+          payload?: NonNullable<Json>
+          recipient_email?: string
+          sent_at?: string | null
+          session_id?: string
+          status?: string
+          subject?: string
+          template_key?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coaching_email_jobs_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "coaching_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       coaching_notes: {
         Row: {
@@ -3399,6 +3949,40 @@ export type Database = {
         }
         Relationships: []
       }
+      email_templates: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          is_active: boolean
+          subject: string
+          template_key: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          subject: string
+          template_key: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          subject?: string
+          template_key?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       email_unsubscribe_tokens: {
         Row: {
           created_at: string
@@ -3717,6 +4301,42 @@ export type Database = {
           rate_date?: string
         }
         Relationships: []
+      }
+      funnel_events: {
+        Row: {
+          created_at: string
+          event: string
+          funnel_id: string
+          id: number
+          session_id: string
+          source: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          event: string
+          funnel_id: string
+          id?: number
+          session_id: string
+          source?: string | null
+        }
+        Update: {
+          created_at?: string
+          event?: string
+          funnel_id?: string
+          id?: number
+          session_id?: string
+          source?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "funnel_events_funnel_id_fkey"
+            columns: ["funnel_id"]
+            isOneToOne: false
+            referencedRelation: "application_funnels"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       grant_activities: {
         Row: {
@@ -4375,15 +4995,114 @@ export type Database = {
           },
         ]
       }
+      hr_advance_installments: {
+        Row: {
+          advance_id: string
+          annee: number
+          created_at: string
+          id: string
+          is_demo: boolean
+          mois: number
+          montant: number
+          statut: string
+        }
+        ComputedFields: never
+        Insert: {
+          advance_id: string
+          annee: number
+          created_at?: string
+          id?: string
+          is_demo?: boolean
+          mois: number
+          montant: number
+          statut?: string
+        }
+        Update: {
+          advance_id?: string
+          annee?: number
+          created_at?: string
+          id?: string
+          is_demo?: boolean
+          mois?: number
+          montant?: number
+          statut?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hr_advance_installments_advance_id_fkey"
+            columns: ["advance_id"]
+            isOneToOne: false
+            referencedRelation: "hr_advances"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hr_advances: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          date_octroi: string
+          employee_id: string
+          id: string
+          is_demo: boolean
+          montant: number
+          motif: string | null
+          nb_mensualites: number
+          statut: string
+          type: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          date_octroi: string
+          employee_id: string
+          id?: string
+          is_demo?: boolean
+          montant: number
+          motif?: string | null
+          nb_mensualites: number
+          statut?: string
+          type?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          date_octroi?: string
+          employee_id?: string
+          id?: string
+          is_demo?: boolean
+          montant?: number
+          motif?: string | null
+          nb_mensualites?: number
+          statut?: string
+          type?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hr_advances_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "hr_employees"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       hr_collective_agreements: {
         Row: {
           code: string
           created_at: string
           created_by: string | null
+          date_signature: string | null
           description: string | null
           id: string
           is_active: boolean
           name: string
+          nom: string | null
+          secteur: string | null
           sector: string | null
           updated_at: string
         }
@@ -4392,10 +5111,13 @@ export type Database = {
           code: string
           created_at?: string
           created_by?: string | null
+          date_signature?: string | null
           description?: string | null
           id?: string
           is_active?: boolean
           name: string
+          nom?: string | null
+          secteur?: string | null
           sector?: string | null
           updated_at?: string
         }
@@ -4403,10 +5125,13 @@ export type Database = {
           code?: string
           created_at?: string
           created_by?: string | null
+          date_signature?: string | null
           description?: string | null
           id?: string
           is_active?: boolean
           name?: string
+          nom?: string | null
+          secteur?: string | null
           sector?: string | null
           updated_at?: string
         }
@@ -4414,63 +5139,96 @@ export type Database = {
       }
       hr_contracts: {
         Row: {
+          clauses_particulieres: string | null
           contract_type: Database["public"]["Enums"]["hr_contract_type"]
           created_at: string
+          diplome: string | null
           document_url: string | null
           employee_id: string
           end_date: string | null
           fonction: string | null
+          genere_le: string | null
+          horaires: string | null
           id: string
           is_active: boolean
           is_demo: boolean
+          lieu_signature: string | null
+          lieu_travail: string | null
+          mission: string | null
+          motif: string | null
           notes: string | null
+          periode_essai_mois: number
           reference: string | null
+          remuneration: number
           renewal_of: string | null
           salaire_base: number
           signed_at: string | null
           start_date: string
           sursalaire: number
+          teletravail: boolean
           trial_end_date: string | null
           updated_at: string
         }
         ComputedFields: never
         Insert: {
+          clauses_particulieres?: string | null
           contract_type?: Database["public"]["Enums"]["hr_contract_type"]
           created_at?: string
+          diplome?: string | null
           document_url?: string | null
           employee_id: string
           end_date?: string | null
           fonction?: string | null
+          genere_le?: string | null
+          horaires?: string | null
           id?: string
           is_active?: boolean
           is_demo?: boolean
+          lieu_signature?: string | null
+          lieu_travail?: string | null
+          mission?: string | null
+          motif?: string | null
           notes?: string | null
+          periode_essai_mois?: number
           reference?: string | null
+          remuneration?: number
           renewal_of?: string | null
           salaire_base?: number
           signed_at?: string | null
           start_date: string
           sursalaire?: number
+          teletravail?: boolean
           trial_end_date?: string | null
           updated_at?: string
         }
         Update: {
+          clauses_particulieres?: string | null
           contract_type?: Database["public"]["Enums"]["hr_contract_type"]
           created_at?: string
+          diplome?: string | null
           document_url?: string | null
           employee_id?: string
           end_date?: string | null
           fonction?: string | null
+          genere_le?: string | null
+          horaires?: string | null
           id?: string
           is_active?: boolean
           is_demo?: boolean
+          lieu_signature?: string | null
+          lieu_travail?: string | null
+          mission?: string | null
+          motif?: string | null
           notes?: string | null
+          periode_essai_mois?: number
           reference?: string | null
+          remuneration?: number
           renewal_of?: string | null
           salaire_base?: number
           signed_at?: string | null
           start_date?: string
           sursalaire?: number
+          teletravail?: boolean
           trial_end_date?: string | null
           updated_at?: string
         }
@@ -4498,6 +5256,48 @@ export type Database = {
           },
         ]
       }
+      hr_documents_log: {
+        Row: {
+          created_at: string
+          employee_id: string
+          format: string
+          generated_by: string | null
+          id: string
+          is_demo: boolean
+          reference_id: string | null
+          type: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          employee_id: string
+          format?: string
+          generated_by?: string | null
+          id?: string
+          is_demo?: boolean
+          reference_id?: string | null
+          type: string
+        }
+        Update: {
+          created_at?: string
+          employee_id?: string
+          format?: string
+          generated_by?: string | null
+          id?: string
+          is_demo?: boolean
+          reference_id?: string | null
+          type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hr_documents_log_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "hr_employees"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       hr_employees: {
         Row: {
           adresse: string | null
@@ -4505,7 +5305,13 @@ export type Database = {
           avance_caisse: number | null
           avance_financiere: number | null
           avance_tabaski: number | null
+          banque: string | null
+          banque_adresse: string | null
+          banque_pays: string | null
           categorie: string | null
+          conges_reprise_date: string | null
+          conges_reprise_jours: number | null
+          conjoint_sans_revenu: boolean
           contrat: string | null
           convention: string | null
           created_at: string
@@ -4516,6 +5322,8 @@ export type Database = {
           email: string | null
           enfants: number | null
           femmes: number | null
+          filiation_mere: string | null
+          filiation_pere: string | null
           fonction: string | null
           frais_medicaux: number | null
           heures_abs_maladie: number | null
@@ -4534,15 +5342,20 @@ export type Database = {
           nationalite: string | null
           nb_paniers: number | null
           nom: string
+          non_resident: boolean
+          numero_cni: string | null
           prenom: string
           ret_cooperative: number | null
+          rib: string | null
           salaire_base: number
           sexe: string
           situation_famille: string | null
           statut: string | null
           sursalaire: number | null
+          swift: string | null
           taux_maladie: number | null
           telephone: string | null
+          titulaire_compte: string | null
           updated_at: string
           user_id: string | null
         }
@@ -4553,7 +5366,13 @@ export type Database = {
           avance_caisse?: number | null
           avance_financiere?: number | null
           avance_tabaski?: number | null
+          banque?: string | null
+          banque_adresse?: string | null
+          banque_pays?: string | null
           categorie?: string | null
+          conges_reprise_date?: string | null
+          conges_reprise_jours?: number | null
+          conjoint_sans_revenu?: boolean
           contrat?: string | null
           convention?: string | null
           created_at?: string
@@ -4564,6 +5383,8 @@ export type Database = {
           email?: string | null
           enfants?: number | null
           femmes?: number | null
+          filiation_mere?: string | null
+          filiation_pere?: string | null
           fonction?: string | null
           frais_medicaux?: number | null
           heures_abs_maladie?: number | null
@@ -4582,15 +5403,20 @@ export type Database = {
           nationalite?: string | null
           nb_paniers?: number | null
           nom: string
+          non_resident?: boolean
+          numero_cni?: string | null
           prenom: string
           ret_cooperative?: number | null
+          rib?: string | null
           salaire_base?: number
           sexe?: string
           situation_famille?: string | null
           statut?: string | null
           sursalaire?: number | null
+          swift?: string | null
           taux_maladie?: number | null
           telephone?: string | null
+          titulaire_compte?: string | null
           updated_at?: string
           user_id?: string | null
         }
@@ -4600,7 +5426,13 @@ export type Database = {
           avance_caisse?: number | null
           avance_financiere?: number | null
           avance_tabaski?: number | null
+          banque?: string | null
+          banque_adresse?: string | null
+          banque_pays?: string | null
           categorie?: string | null
+          conges_reprise_date?: string | null
+          conges_reprise_jours?: number | null
+          conjoint_sans_revenu?: boolean
           contrat?: string | null
           convention?: string | null
           created_at?: string
@@ -4611,6 +5443,8 @@ export type Database = {
           email?: string | null
           enfants?: number | null
           femmes?: number | null
+          filiation_mere?: string | null
+          filiation_pere?: string | null
           fonction?: string | null
           frais_medicaux?: number | null
           heures_abs_maladie?: number | null
@@ -4629,15 +5463,20 @@ export type Database = {
           nationalite?: string | null
           nb_paniers?: number | null
           nom?: string
+          non_resident?: boolean
+          numero_cni?: string | null
           prenom?: string
           ret_cooperative?: number | null
+          rib?: string | null
           salaire_base?: number
           sexe?: string
           situation_famille?: string | null
           statut?: string | null
           sursalaire?: number | null
+          swift?: string | null
           taux_maladie?: number | null
           telephone?: string | null
+          titulaire_compte?: string | null
           updated_at?: string
           user_id?: string | null
         }
@@ -4647,6 +5486,66 @@ export type Database = {
             columns: ["default_project_id"]
             isOneToOne: false
             referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hr_exits: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          date_sortie: string
+          dernier_mois_paye: boolean
+          employee_id: string
+          id: string
+          is_demo: boolean
+          jours_conges_restants: number
+          jours_dernier_mois: number
+          montants: NonNullable<Json>
+          motif: string
+          net_a_payer: number
+          notes: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          date_sortie: string
+          dernier_mois_paye?: boolean
+          employee_id: string
+          id?: string
+          is_demo?: boolean
+          jours_conges_restants?: number
+          jours_dernier_mois?: number
+          montants?: NonNullable<Json>
+          motif: string
+          net_a_payer?: number
+          notes?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          date_sortie?: string
+          dernier_mois_paye?: boolean
+          employee_id?: string
+          id?: string
+          is_demo?: boolean
+          jours_conges_restants?: number
+          jours_dernier_mois?: number
+          montants?: NonNullable<Json>
+          motif?: string
+          net_a_payer?: number
+          notes?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hr_exits_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "hr_employees"
             referencedColumns: ["id"]
           },
         ]
@@ -4961,6 +5860,7 @@ export type Database = {
       }
       hr_payroll_runs: {
         Row: {
+          accounting_totals: Json | null
           annee: number
           calculated_at: string | null
           closed_at: string | null
@@ -4982,6 +5882,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          accounting_totals?: Json | null
           annee: number
           calculated_at?: string | null
           closed_at?: string | null
@@ -5002,6 +5903,7 @@ export type Database = {
           validated_by?: string | null
         }
         Update: {
+          accounting_totals?: Json | null
           annee?: number
           calculated_at?: string | null
           closed_at?: string | null
@@ -5082,6 +5984,7 @@ export type Database = {
           nb_paniers: number
           notes: string | null
           primes_exceptionnelles: number
+          regul_ir: number
           ret_cooperative: number
           taux_maladie: number
           updated_at: string
@@ -5110,6 +6013,7 @@ export type Database = {
           nb_paniers?: number
           notes?: string | null
           primes_exceptionnelles?: number
+          regul_ir?: number
           ret_cooperative?: number
           taux_maladie?: number
           updated_at?: string
@@ -5137,6 +6041,7 @@ export type Database = {
           nb_paniers?: number
           notes?: string | null
           primes_exceptionnelles?: number
+          regul_ir?: number
           ret_cooperative?: number
           taux_maladie?: number
           updated_at?: string
@@ -5288,7 +6193,11 @@ export type Database = {
           id: string
           is_active: boolean
           label: string
+          libelle: string | null
           minimum_salary: number
+          salaire_minima: number
+          sort_order: number
+          statut: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -5301,7 +6210,11 @@ export type Database = {
           id?: string
           is_active?: boolean
           label: string
+          libelle?: string | null
           minimum_salary?: number
+          salaire_minima?: number
+          sort_order?: number
+          statut?: string | null
           updated_at?: string
         }
         Update: {
@@ -5313,7 +6226,11 @@ export type Database = {
           id?: string
           is_active?: boolean
           label?: string
+          libelle?: string | null
           minimum_salary?: number
+          salaire_minima?: number
+          sort_order?: number
+          statut?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -8020,9 +8937,12 @@ export type Database = {
       }
       public_applications: {
         Row: {
+          access_token: string
+          answers: Json | null
           created_at: string
           email: string
           full_name: string
+          funnel_id: string | null
           id: string
           motivation: string | null
           phone: string | null
@@ -8032,6 +8952,7 @@ export type Database = {
           reviewed_at: string | null
           reviewed_by: string | null
           sector: string | null
+          source: Json | null
           stage: string | null
           startup_name: string
           status: string
@@ -8040,9 +8961,12 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          access_token?: string
+          answers?: Json | null
           created_at?: string
           email: string
           full_name: string
+          funnel_id?: string | null
           id?: string
           motivation?: string | null
           phone?: string | null
@@ -8052,6 +8976,7 @@ export type Database = {
           reviewed_at?: string | null
           reviewed_by?: string | null
           sector?: string | null
+          source?: Json | null
           stage?: string | null
           startup_name: string
           status?: string
@@ -8059,9 +8984,12 @@ export type Database = {
           website?: string | null
         }
         Update: {
+          access_token?: string
+          answers?: Json | null
           created_at?: string
           email?: string
           full_name?: string
+          funnel_id?: string | null
           id?: string
           motivation?: string | null
           phone?: string | null
@@ -8071,6 +8999,7 @@ export type Database = {
           reviewed_at?: string | null
           reviewed_by?: string | null
           sector?: string | null
+          source?: Json | null
           stage?: string | null
           startup_name?: string
           status?: string
@@ -8078,6 +9007,13 @@ export type Database = {
           website?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "public_applications_funnel_id_fkey"
+            columns: ["funnel_id"]
+            isOneToOne: false
+            referencedRelation: "application_funnels"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "public_applications_program_id_fkey"
             columns: ["program_id"]
@@ -8922,6 +9858,42 @@ export type Database = {
           },
         ]
       }
+      sub_tasks: {
+        Row: {
+          created_at: string
+          id: string
+          is_completed: boolean
+          sort_order: number
+          task_id: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          is_completed?: boolean
+          sort_order?: number
+          task_id: string
+          title: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_completed?: boolean
+          sort_order?: number
+          task_id?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sub_tasks_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       suppressed_emails: {
         Row: {
           created_at: string
@@ -9620,6 +10592,7 @@ export type Database = {
           next_retry_at: string | null
           retry_count: number
           secret: string | null
+          source: string
           updated_at: string | null
           url: string
         }
@@ -9640,6 +10613,7 @@ export type Database = {
           next_retry_at?: string | null
           retry_count?: number
           secret?: string | null
+          source?: string
           updated_at?: string | null
           url: string
         }
@@ -9659,6 +10633,7 @@ export type Database = {
           next_retry_at?: string | null
           retry_count?: number
           secret?: string | null
+          source?: string
           updated_at?: string | null
           url?: string
         }
@@ -10045,6 +11020,59 @@ export type Database = {
         }[]
       }
       anonymize_user_data: { Args: { _user_id: string }; Returns: undefined }
+      api_visible_grants: {
+        Args: { _limit?: number; _user: string }
+        Returns: {
+          amount_disbursed: number
+          amount_total: number
+          code: string
+          created_at: string
+          id: string
+          name: string
+          organization: string
+          project_id: string
+          status: string
+        }[]
+      }
+      api_visible_startups: {
+        Args: { _limit?: number; _user: string }
+        Returns: {
+          cohort_id: string
+          created_at: string
+          id: string
+          name: string
+          sector: string
+          stage: string
+        }[]
+      }
+      calendar_feed_items: {
+        Args: { _token: string }
+        Returns: {
+          all_day: boolean
+          description: string
+          ends_at: string
+          location: string
+          starts_at: string
+          title: string
+          uid: string
+          updated_at: string
+          url: string
+        }[]
+      }
+      calendar_items_for_user: {
+        Args: { _user: string }
+        Returns: {
+          all_day: boolean
+          description: string
+          ends_at: string
+          location: string
+          starts_at: string
+          title: string
+          uid: string
+          updated_at: string
+          url: string
+        }[]
+      }
       can_access_grant: {
         Args: { _grant_id: string; _user_id: string }
         Returns: boolean
@@ -10053,15 +11081,51 @@ export type Database = {
         Args: { _project_id: string; _user_id: string }
         Returns: boolean
       }
+      can_edit_grant: {
+        Args: { _grant_id: string; _user_id: string }
+        Returns: boolean
+      }
+      can_edit_project: {
+        Args: { _project_id: string; _user_id: string }
+        Returns: boolean
+      }
+      can_edit_task: {
+        Args: { _task_id: string; _user_id: string }
+        Returns: boolean
+      }
+      can_evaluate_application: {
+        Args: { _application_id: string; _user_id: string }
+        Returns: boolean
+      }
+      can_manage_application: {
+        Args: { _application: string; _user: string }
+        Returns: boolean
+      }
+      can_manage_finance: { Args: { _user_id: string }; Returns: boolean }
+      can_manage_funnel: {
+        Args: { _project: string; _user: string }
+        Returns: boolean
+      }
+      can_read_application_file: { Args: { _name: string }; Returns: boolean }
       can_read_message_attachment: {
         Args: { _object_name: string }
         Returns: boolean
       }
+      can_upload_application_file: { Args: { _name: string }; Returns: boolean }
       can_view_accounting: { Args: { _user_id: string }; Returns: boolean }
+      can_view_peer_evaluation: {
+        Args: { _round: string; _user: string }
+        Returns: boolean
+      }
+      candidate_portal_link: {
+        Args: { _funnel: string; _token: string }
+        Returns: string
+      }
       compute_startup_health_score: {
         Args: { p_startup_id: string }
         Returns: number
       }
+      convert_public_application: { Args: { _id: string }; Returns: string }
       create_notification: {
         Args: {
           p_content?: string
@@ -10076,6 +11140,10 @@ export type Database = {
         Args: { message_id: number; queue_name: string }
         Returns: boolean
       }
+      disbursement_committed_amount: {
+        Args: { _app: number; _rec: number; _req: number; _status: string }
+        Returns: number
+      }
       email_queue_dispatch: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -10089,10 +11157,49 @@ export type Database = {
         }
         Returns: string
       }
+      enqueue_coaching_reminders: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       enqueue_email: {
         Args: { payload: Json; queue_name: string }
         Returns: number
       }
+      enqueue_funnel_message: {
+        Args: {
+          _app: string
+          _email: string
+          _funnel: string
+          _kind: string
+          _nom: string
+          _pub: string
+          _startup: string
+          _tour: string
+        }
+        Returns: undefined
+      }
+      external_busy_slots: {
+        Args: { _from: string; _to: string; _user: string }
+        Returns: {
+          ends_at: string
+          starts_at: string
+        }[]
+      }
+      funnel_clean_source: { Args: { _s: Json }; Returns: Json }
+      funnel_message_render: {
+        Args: {
+          _appel: string
+          _nom: string
+          _startup: string
+          _tour: string
+          _tpl: string
+        }
+        Returns: string
+      }
+      funnel_source_label: { Args: { _s: Json }; Returns: string }
+      funnel_stats: { Args: { _funnel: string }; Returns: Json }
+      get_application_funnel: { Args: { _application: string }; Returns: Json }
+      get_candidate_portal: { Args: { _token: string }; Returns: Json }
       get_cashflow_summary: {
         Args: { _from?: string; _to?: string }
         Returns: {
@@ -10111,6 +11218,7 @@ export type Database = {
           total_amount: number
         }[]
       }
+      get_public_funnel: { Args: { _slug: string }; Returns: Json }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -10128,14 +11236,33 @@ export type Database = {
         Returns: boolean
       }
       is_admin_or_coordinator: { Args: { _user_id: string }; Returns: boolean }
-      is_channel_member: { Args: { _channel_id: string }; Returns: boolean }
+      is_channel_member:
+        | { Args: { _channel_id: string }; Returns: boolean }
+        | { Args: { _channel_id: string; _user_id: string }; Returns: boolean }
+      is_coaching_session_party: {
+        Args: { _session_id: string; _uid: string }
+        Returns: boolean
+      }
       is_conversation_member: {
         Args: { _conversation_id: string; _user_id: string }
         Returns: boolean
       }
       is_demo_user: { Args: { _user_id?: string }; Returns: boolean }
+      is_funnel_open: { Args: { _funnel: string }; Returns: boolean }
+      is_program_member: {
+        Args: { _program_id: string; _user_id: string }
+        Returns: boolean
+      }
+      is_restricted_grant_viewer: {
+        Args: { _grant_id: string; _user_id: string }
+        Returns: boolean
+      }
       is_restricted_project_viewer: {
         Args: { _project_id: string; _user_id: string }
+        Returns: boolean
+      }
+      is_round_evaluator: {
+        Args: { _round: string; _user: string }
         Returns: boolean
       }
       is_startup_founder: {
@@ -10146,6 +11273,41 @@ export type Database = {
         Args: { _startup_id: string; _user_id: string }
         Returns: boolean
       }
+      list_assignable_users: {
+        Args: { _role: Database["public"]["Enums"]["app_role"] }
+        Returns: {
+          email: string
+          full_name: string
+          user_id: string
+        }[]
+      }
+      list_dm_contacts: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          full_name: string
+          role_label: string
+          user_id: string
+        }[]
+      }
+      list_jury_candidates: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          full_name: string
+          user_id: string
+        }[]
+      }
+      list_open_calls: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          applications_end_date: string
+          applications_start_date: string
+          code: string
+          description: string
+          name: string
+          program_name: string
+          project_id: string
+        }[]
+      }
       log_api_key_usage: { Args: { _id: string }; Returns: undefined }
       move_to_dlq: {
         Args: {
@@ -10155,6 +11317,50 @@ export type Database = {
           source_queue: string
         }
         Returns: number
+      }
+      my_applications: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          project_id: string
+          project_name: string
+          reviewed_at: string
+          startup_id: string
+          startup_name: string
+          status: string
+          submitted_at: string
+        }[]
+      }
+      my_calendar_connections: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          account_email: string
+          created_at: string
+          last_error: string
+          last_sync_at: string
+          nb_elements: number
+          provider: string
+          status: string
+        }[]
+      }
+      my_calendar_token: { Args: { _regenerate?: boolean }; Returns: string }
+      open_direct_channel: { Args: { _other: string }; Returns: string }
+      payroll_fiscal_year_open: {
+        Args: { _annee: number; _mois: number }
+        Returns: boolean
+      }
+      program_visible_via_project: {
+        Args: { _program_id: string; _user_id: string }
+        Returns: boolean
+      }
+      queue_coaching_email: {
+        Args: {
+          p_payload?: Json
+          p_recipient_email: string
+          p_session_id: string
+          p_template_key: string
+        }
+        Returns: undefined
       }
       read_email_batch: {
         Args: { batch_size: number; queue_name: string; vt: number }
@@ -10167,6 +11373,15 @@ export type Database = {
       recalc_cap_table_pct: {
         Args: { _startup_id: string }
         Returns: undefined
+      }
+      record_application_email_open: {
+        Args: { _job: string; _token: string }
+        Returns: boolean
+      }
+      refresh_mentor_stats: { Args: { _mentor_id: string }; Returns: undefined }
+      render_email_template: {
+        Args: { p_payload: Json; p_template: string }
+        Returns: string
       }
       restore_deleted_record: { Args: { _id: string }; Returns: undefined }
       search_messages: {
@@ -10182,6 +11397,19 @@ export type Database = {
         }[]
       }
       seed_project_pmo: { Args: { _project_id: string }; Returns: undefined }
+      session_aal2: { Args: Record<PropertyKey, never>; Returns: boolean }
+      setup_application_email_cron: {
+        Args: { _functions_url: string }
+        Returns: string
+      }
+      setup_calendar_sync_cron: {
+        Args: { _functions_url: string }
+        Returns: string
+      }
+      setup_domain_webhooks_cron: {
+        Args: { _functions_url: string }
+        Returns: string
+      }
       should_notify: {
         Args: { _category: string; _user_id: string }
         Returns: boolean
@@ -10189,6 +11417,11 @@ export type Database = {
       start_conversation: {
         Args: { _other_user_id: string; _title?: string }
         Returns: string
+      }
+      submit_public_application: { Args: { _payload: Json }; Returns: string }
+      submit_round_form: {
+        Args: { _answers: Json; _token: string }
+        Returns: undefined
       }
       user_accessible_portfolios: {
         Args: { _user_id: string }
@@ -10210,6 +11443,11 @@ export type Database = {
           user_id: string
         }[]
       }
+      verify_application_email_cron_secret: {
+        Args: { _secret: string }
+        Returns: boolean
+      }
+      verify_cron_secret: { Args: { _secret: string }; Returns: boolean }
       verify_invitation_token: {
         Args: { _token: string }
         Returns: {

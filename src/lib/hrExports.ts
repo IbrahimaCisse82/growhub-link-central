@@ -1,3 +1,4 @@
+import { sansFormule } from "@/lib/csv";
 import { exportToExcel, type SheetData } from "./excelExport";
 import { MOIS, type HrEmployee, type PayrollResult } from "./payroll";
 
@@ -134,7 +135,7 @@ export function exportBankCsv(rows: PayrollExportRow[], mois: number, annee: num
     const rib = ((row as any).rib ?? (row as any).iban ?? "").toString().replace(/[;\n\r]/g, " ");
     const motif = `Salaire ${MOIS[mois] ?? ""} ${annee}`;
     const propre = (v: string | null | undefined) => (v ?? "").toString().replace(/[;\n\r]/g, " ").trim();
-    return [row.matricule, beneficiaire, banque, rib, propre(row.swift), propre(row.banque_pays), propre(row.banque_adresse), Math.round(row.paie.net), motif].join(";");
+    return [row.matricule, beneficiaire, banque, rib, propre(row.swift), propre(row.banque_pays), propre(row.banque_adresse), Math.round(row.paie.net), motif].map(sansFormule).join(";");
   });
   const csv = [header.join(";"), ...lines].join("\r\n");
   // BOM UTF-8 pour Excel

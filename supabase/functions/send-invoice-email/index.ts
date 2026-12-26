@@ -1,6 +1,7 @@
 import { serveWithCors } from "../_shared/cors.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { authError, escapeHtml, jsonResponse, requireIdentity, requireRole } from "../_shared/auth.ts";
+import { resolveRecipient } from "../_shared/safety.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -37,16 +38,9 @@ serveWithCors(async (req) => {
       .single();
     if (error || !inv) throw error || new Error("Facture introuvable");
 
-    const adressesClient = [inv.contrepartie?.email, inv.contrepartie?.contact_email]
-      .filter((e): e is string => typeof e === "string" && e.includes("@"))
-      .map((e) => e.trim().toLowerCase());
-    // Le staff n'envoie qu'aux adresses de la contrepartie ; changer de destinataire est réservé à la coordination.
-    if (typeof recipient_email === "string" && !adressesClient.includes(recipient_email.trim().toLowerCase())
-        && identity.kind === "user" && !identity.roles.some((r) => r === "super_admin" || r === "coordinator")) {
-      return jsonResponse({ error: "Destinataire non autorisé : seules les adresses de la contrepartie sont acceptées" }, 403, corsHeaders);
-    }
-    const to = recipient_email || inv.contrepartie?.email || inv.contrepartie?.contact_email;
-    if (!to) throw new Error("Aucun email destinataire (renseigner l'email de la contrepartie)");
+    // Le destinataire est toujours une adresse de la fiche du client
+    const to = resolveRecipient(recipient_email as string | undefined, inv.contrepartie);
+    if (!to) return jsonResponse({ error: "L'email doit être celui enregistré sur la fiche de la contrepartie" }, 400, corsHeaders);
 
     const remaining = Number(inv.total) - Number(inv.amount_paid || 0);
     const subject = mode === "reminder"
@@ -58,14 +52,14 @@ serveWithCors(async (req) => {
       .map((l: any) => `
         <tr>
           <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb">${escapeHtml(l.description)}</td>
-          <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;text-align:right">${l.quantity}</td>
+          <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;text-align:right">${escapeHtml(l.quantity)}</td>
           <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;text-align:right">${fmt(Number(l.unit_price), inv.currency)}</td>
           <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;text-align:right">${fmt(Number(l.line_total), inv.currency)}</td>
         </tr>`).join("");
 
     const intro = mode === "reminder"
-      ? `<p>Nous nous permettons de vous relancer concernant la facture <strong>${inv.invoice_number}</strong> qui demeure impayée${inv.due_date ? ` (échéance du ${new Date(inv.due_date).toLocaleDateString("fr-FR")})` : ""}.</p>`
-      : `<p>Veuillez trouver ci-dessous le détail de la facture <strong>${inv.invoice_number}</strong>.</p>`;
+      ? `<p>Nous nous permettons de vous relancer concernant la facture <strong>${escapeHtml(inv.invoice_number)}</strong> qui demeure impayée${inv.due_date ? ` (échéance du ${new Date(inv.due_date).toLocaleDateString("fr-FR")})` : ""}.</p>`
+      : `<p>Veuillez trouver ci-dessous le détail de la facture <strong>${escapeHtml(inv.invoice_number)}</strong>.</p>`;
 
     const customBlock = custom_message ? `<p style="background:#f8fafc;padding:12px;border-left:3px solid #00a283;border-radius:4px">${escapeHtml(custom_message)}</p>` : "";
 
@@ -96,7 +90,7 @@ serveWithCors(async (req) => {
         ${Number(inv.amount_paid) > 0 ? `<tr><td style="padding:4px 0;color:#64748b">Déjà payé</td><td style="text-align:right;color:#64748b">${fmt(Number(inv.amount_paid), inv.currency)}</td></tr><tr><td style="padding:4px 0;font-weight:bold">Reste à payer</td><td style="text-align:right;font-weight:bold">${fmt(remaining, inv.currency)}</td></tr>` : ""}
       </table>
       ${inv.due_date ? `<p style="margin-top:16px"><strong>Échéance :</strong> ${new Date(inv.due_date).toLocaleDateString("fr-FR")}</p>` : ""}
-      ${inv.payment_terms ? `<p style="color:#64748b;font-size:13px"><strong>Conditions :</strong> ${inv.payment_terms}</p>` : ""}
+      ${inv.payment_terms ? `<p style="color:#64748b;font-size:13px"><strong>Conditions :</strong> ${escapeHtml(inv.payment_terms)}</p>` : ""}
       <p style="margin-top:24px">Cordialement,<br/>L'équipe Grow Hub Management System</p>
     </div>
   </div>

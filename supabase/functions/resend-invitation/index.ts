@@ -1,5 +1,7 @@
 import { serveWithCors } from "../_shared/cors.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
+import { authError, requireAal2, requireIdentity, requireRole } from "../_shared/auth.ts";
+import { siteUrl } from "../_shared/safety.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -16,36 +18,11 @@ serveWithCors(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader) {
-      return new Response(JSON.stringify({ error: "Non authentifié" }), {
-        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY")!;
-
-    const userClient = createClient(supabaseUrl, anonKey, {
-      global: { headers: { Authorization: authHeader } },
-    });
-    const { data: { user } } = await userClient.auth.getUser();
-    if (!user) {
-      return new Response(JSON.stringify({ error: "Non authentifié" }), {
-        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    const adminClient = createClient(supabaseUrl, serviceRoleKey);
-    const { data: roles } = await adminClient
-      .from("user_roles").select("role").eq("user_id", user.id)
-      .in("role", ["super_admin", "coordinator"]);
-    if (!roles || roles.length === 0) {
-      return new Response(JSON.stringify({ error: "Accès refusé" }), {
-        status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
+    const identity = await requireIdentity(req);
+    requireRole(identity, ["super_admin", "coordinator"]);
+    requireAal2(req, identity);
+    const user = { id: identity.userId! };
+    const adminClient = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
     const { invitationId, extendExpiry } = await req.json();
     if (!invitationId) {
@@ -80,8 +57,8 @@ serveWithCors(async (req) => {
     const expiresAt = new Date(invitation.expires_at);
     const daysRemaining = Math.max(0, Math.ceil((expiresAt.getTime() - Date.now()) / (1000 * 60 * 60 * 24)));
 
-    const origin = req.headers.get("origin") ?? req.headers.get("referer")?.split("/").slice(0, 3).join("/") ?? "";
-    const inviteUrl = `${origin}/login?invitation=${invitation.token}`;
+    // Adresse fixe du site : jamais celle annoncée par l'appelant
+    const inviteUrl = `${siteUrl()}/login?invitation=${invitation.token}`;
 
     // Count existing reminders for idempotency key uniqueness
     const { count } = await adminClient
@@ -110,6 +87,8 @@ serveWithCors(async (req) => {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (err) {
+    const denied = authError(err, corsHeaders);
+    if (denied) return denied;
     return new Response(JSON.stringify({ error: (err as Error).message }), {
       status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
     });

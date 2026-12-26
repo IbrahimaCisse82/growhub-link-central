@@ -1,6 +1,7 @@
 import { serveWithCors } from "../_shared/cors.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { authError, escapeHtml, jsonResponse, requireIdentity, requireRole } from "../_shared/auth.ts";
+import { resolveRecipient } from "../_shared/safety.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -35,8 +36,9 @@ serveWithCors(async (req) => {
       .single();
     if (error || !q) throw error || new Error("Devis introuvable");
 
-    const to = recipient_email || q.contrepartie?.email || q.contrepartie?.contact_email;
-    if (!to) throw new Error("Aucun email destinataire (renseigner l'email du client)");
+    // Le destinataire est toujours une adresse de la fiche du client
+    const to = resolveRecipient(recipient_email as string | undefined, q.contrepartie);
+    if (!to) return jsonResponse({ error: "L'email doit être celui enregistré sur la fiche du client" }, 400, corsHeaders);
 
     const subject = `Devis ${q.quote_number} — ${fmt(Number(q.total), q.currency)}`;
 
@@ -45,7 +47,7 @@ serveWithCors(async (req) => {
       .map((l: any) => `
         <tr>
           <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb">${escapeHtml(l.description)}</td>
-          <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;text-align:right">${l.quantity}</td>
+          <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;text-align:right">${escapeHtml(l.quantity)}</td>
           <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;text-align:right">${fmt(Number(l.unit_price), q.currency)}</td>
           <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;text-align:right">${l.tax_rate ?? 0}%</td>
           <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;text-align:right">${fmt(Number(l.line_total), q.currency)}</td>
@@ -62,7 +64,7 @@ serveWithCors(async (req) => {
     </div>
     <div style="padding:24px">
       <p>Bonjour ${escapeHtml(q.contrepartie?.contact_person || q.contrepartie?.name || "")},</p>
-      <p>Veuillez trouver ci-dessous notre proposition commerciale <strong>${q.quote_number}</strong>${q.valid_until ? ` (valable jusqu'au ${new Date(q.valid_until).toLocaleDateString("fr-FR")})` : ""}.</p>
+      <p>Veuillez trouver ci-dessous notre proposition commerciale <strong>${escapeHtml(q.quote_number)}</strong>${q.valid_until ? ` (valable jusqu'au ${new Date(q.valid_until).toLocaleDateString("fr-FR")})` : ""}.</p>
       ${customBlock}
       <table style="width:100%;border-collapse:collapse;margin:16px 0;font-size:14px">
         <thead><tr style="background:#2563eb;color:#fff">
@@ -79,7 +81,7 @@ serveWithCors(async (req) => {
         <tr><td style="padding:4px 0">TVA</td><td style="text-align:right">${fmt(Number(q.tax_amount), q.currency)}</td></tr>
         <tr><td style="padding:8px 0;font-weight:bold;border-top:2px solid #0d1f2e;font-size:16px">TOTAL TTC</td><td style="text-align:right;font-weight:bold;color:#2563eb;border-top:2px solid #0d1f2e;font-size:16px">${fmt(Number(q.total), q.currency)}</td></tr>
       </table>
-      ${q.payment_terms ? `<p style="color:#64748b;font-size:13px"><strong>Conditions :</strong> ${q.payment_terms}</p>` : ""}
+      ${q.payment_terms ? `<p style="color:#64748b;font-size:13px"><strong>Conditions :</strong> ${escapeHtml(q.payment_terms)}</p>` : ""}
       <p style="margin-top:24px">Cordialement,<br/>L'équipe Grow Hub Management System</p>
     </div>
   </div>
