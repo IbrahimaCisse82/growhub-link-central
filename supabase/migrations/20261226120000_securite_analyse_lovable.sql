@@ -313,9 +313,9 @@ BEGIN
   END LOOP;
 END $$;
 
-REVOKE EXECUTE ON FUNCTION public.acc_fx_rate(text, date) FROM PUBLIC, anon, authenticated;
+DO $q$ BEGIN IF to_regprocedure('public.acc_fx_rate(text, date)') IS NOT NULL THEN REVOKE EXECUTE ON FUNCTION public.acc_fx_rate(text, date) FROM PUBLIC, anon, authenticated; END IF; END $q$;
 DO $q$ BEGIN IF to_regprocedure('public.email_queue_dispatch()') IS NOT NULL THEN REVOKE EXECUTE ON FUNCTION public.email_queue_dispatch() FROM PUBLIC, anon, authenticated; END IF; END $q$;
-REVOKE EXECUTE ON FUNCTION public.email_queue_wake() FROM PUBLIC, anon, authenticated;
+DO $q$ BEGIN IF to_regprocedure('public.email_queue_wake()') IS NOT NULL THEN REVOKE EXECUTE ON FUNCTION public.email_queue_wake() FROM PUBLIC, anon, authenticated; END IF; END $q$;
 
 -- =====================================================================
 -- 3. Comptabilité : pas de double écriture
