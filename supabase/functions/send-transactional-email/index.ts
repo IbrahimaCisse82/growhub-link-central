@@ -31,14 +31,29 @@ function generateToken(): string {
     .join('')
 }
 
-// Auth note: this function uses verify_jwt = true in config.toml, so Supabase's
-// gateway validates the caller's JWT (anon or service_role) before the request
-// reaches this code. No in-function auth check is needed.
+// Appelée uniquement par d'autres fonctions serveur (invite-user, resend-invitation) avec la clé de service :
+// la clé publique (anon) ou un compte utilisateur ne peuvent pas envoyer d'e-mails à des adresses choisies.
+function estAppelServeur(req: Request): boolean {
+  const cle = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+  const auth = req.headers.get('Authorization') ?? ''
+  const jeton = auth.startsWith('Bearer ') ? auth.slice(7).trim() : ''
+  if (!cle || !jeton || jeton.length !== cle.length) return false
+  let diff = 0
+  for (let i = 0; i < cle.length; i++) diff |= cle.charCodeAt(i) ^ jeton.charCodeAt(i)
+  return diff === 0
+}
 
 serveWithCors(async (req) => {
   // Handle CORS preflight
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders })
+  }
+
+  if (!estAppelServeur(req)) {
+    return new Response(JSON.stringify({ error: 'Non autorisé' }), {
+      status: 401,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    })
   }
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL')
