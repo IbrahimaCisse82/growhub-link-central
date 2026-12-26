@@ -51,6 +51,15 @@ export default function ApplicationInterviewsPanel({ application, roundId, canMa
   const qc = useQueryClient();
   const key = ["application-interviews", application.id];
   const { data: users = [] } = useAssignableUsers();
+  const { data: jury = [] } = useQuery({
+    queryKey: ["jury-candidates"],
+    enabled: canManage,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("list_jury_candidates");
+      if (error) throw error;
+      return data;
+    },
+  });
   const { data: interviews = [] } = useQuery({
     queryKey: key,
     queryFn: async () => {
@@ -111,7 +120,7 @@ export default function ApplicationInterviewsPanel({ application, roundId, canMa
           <input className={input} placeholder="Lien visio https://…" value={f.visio} onChange={e => setF(p => ({ ...p, visio: e.target.value }))} />
           <select className={`${input} col-span-2 md:col-span-3`} value="" onChange={e => e.target.value && setF(p => ({ ...p, intervieweurs: [...new Set([...p.intervieweurs, e.target.value])] }))} aria-label="Ajouter un membre du jury">
             <option value="">{f.intervieweurs.length ? `Jury : ${f.intervieweurs.map(nom).join(", ")} — ajouter…` : "Jury (facultatif) — ajouter un membre…"}</option>
-            {users.filter(u => !f.intervieweurs.includes(u.user_id)).map(u => <option key={u.user_id} value={u.user_id}>{u.full_name || u.email}</option>)}
+            {jury.filter(u => !f.intervieweurs.includes(u.user_id)).map(u => <option key={u.user_id} value={u.user_id}>{u.full_name}</option>)}
           </select>
           <GhButton size="sm" onClick={planifier} disabled={save.isPending}><CalendarPlus size={13} className="mr-1" />Planifier</GhButton>
         </div>

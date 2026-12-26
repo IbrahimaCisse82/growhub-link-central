@@ -1,3 +1,4 @@
+import { sansFormule } from "@/lib/csv";
 import { escapeHtml } from "@/lib/escapeHtml";
 /**
  * Export utilities for CSV and JSON
@@ -7,12 +8,12 @@ export function exportToCSV(data: Record<string, any>[], filename: string, colum
   if (!data || data.length === 0) return;
 
   const cols = columns ?? Object.keys(data[0]).map(k => ({ key: k, label: k }));
-  const header = cols.map(c => `"${c.label}"`).join(",");
+  const header = cols.map(c => `"${sansFormule(c.label).replace(/"/g, '""')}"`).join(",");
   const rows = data.map(row =>
     cols.map(c => {
       const val = row[c.key];
       if (val == null) return '""';
-      const str = String(val).replace(/"/g, '""');
+      const str = sansFormule(val).replace(/"/g, '""');
       return `"${str}"`;
     }).join(",")
   );

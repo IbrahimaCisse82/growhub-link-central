@@ -11289,6 +11289,13 @@ export type Database = {
           user_id: string
         }[]
       }
+      list_jury_candidates: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          full_name: string
+          user_id: string
+        }[]
+      }
       list_open_calls: {
         Args: Record<PropertyKey, never>
         Returns: {

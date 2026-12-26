@@ -4,7 +4,7 @@
 import { serveWithCors } from "../_shared/cors.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import webpush from "npm:web-push@3.6.7";
-import { authError, jsonResponse, requireIdentity, requireRole } from "../_shared/auth.ts";
+import { authError, jsonResponse, requireService } from "../_shared/auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -29,8 +29,8 @@ serveWithCors(async (req) => {
   }
 
   try {
-    const identity = await requireIdentity(req);
-    requireRole(identity, ["super_admin", "coordinator"]);
+    // Le texte et le destinataire sont libres : réservé au serveur
+    await requireService(req);
     const input = await req.json().catch(() => null);
     const { user_id, title, body, url, tag } = (input ?? {}) as Record<string, unknown>;
     if (typeof user_id !== "string" || !/^[0-9a-f-]{36}$/i.test(user_id) || typeof title !== "string" || !title.trim() || title.length > 120 || typeof body !== "string" || !body.trim() || body.length > 1000 || (url !== undefined && (typeof url !== "string" || !url.startsWith("/app/") || url.length > 500)) || (tag !== undefined && (typeof tag !== "string" || tag.length > 100))) {

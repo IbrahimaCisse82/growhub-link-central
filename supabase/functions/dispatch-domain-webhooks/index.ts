@@ -2,7 +2,8 @@
 // Backoff: 1min → 5min → 30min → 2h → 24h
 import { serveWithCors } from "../_shared/cors.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
-import { authError, jsonResponse, requireIdentity, requireRole } from "../_shared/auth.ts";
+import { authError, jsonResponse, requireAal2, requireIdentity, requireRole } from "../_shared/auth.ts";
+import { isSafeOutboundUrl } from "../_shared/safety.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -26,6 +27,7 @@ serveWithCors(async (req) => {
   try {
     const identity = await requireIdentity(req);
     requireRole(identity, ["super_admin", "coordinator"]);
+    requireAal2(req, identity);
 
   const supabase = createClient(
     Deno.env.get("SUPABASE_URL")!,
@@ -80,7 +82,9 @@ serveWithCors(async (req) => {
       let responseBody: string | null = null;
       const started = Date.now();
       try {
-        const res = await fetch(hook.url, { method: "POST", headers, body });
+        if (!isSafeOutboundUrl(hook.url)) throw new Error("Adresse refusée : https public obligatoire");
+        // Pas de redirection : la destination reste celle qui a été enregistrée
+        const res = await fetch(hook.url, { method: "POST", headers, body, redirect: "manual" });
         httpStatus = res.status;
         const txt = await res.text().catch(() => "");
         responseBody = txt.slice(0, 1000);

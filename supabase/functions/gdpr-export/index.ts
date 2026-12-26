@@ -8,6 +8,8 @@ const corsHeaders = {
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+// Le lien donne accès à toutes les données de la personne : il expire vite
+const LINK_SECONDS = 10 * 60;
 
 serveWithCors(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -21,6 +23,9 @@ serveWithCors(async (req) => {
     if (!user) return new Response(JSON.stringify({ error: "unauthorized" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     const admin = createClient(SUPABASE_URL, SERVICE_KEY);
+
+    const { data: account } = await admin.from("profiles").select("is_suspended").eq("user_id", user.id).maybeSingle();
+    if (account?.is_suspended) return new Response(JSON.stringify({ error: "Compte suspendu : adressez votre demande à l'administration." }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     // Create request row
     const { data: reqRow, error: insErr } = await admin.from("data_export_requests").insert({
@@ -59,13 +64,13 @@ serveWithCors(async (req) => {
     const { error: upErr } = await admin.storage.from("gdpr-exports").upload(filename, new Blob([json], { type: "application/json" }), { upsert: true });
     if (upErr) throw upErr;
 
-    const { data: signed } = await admin.storage.from("gdpr-exports").createSignedUrl(filename, 60 * 60 * 24 * 7);
+    const { data: signed } = await admin.storage.from("gdpr-exports").createSignedUrl(filename, LINK_SECONDS);
 
     await admin.from("data_export_requests").update({
       status: "completed",
       file_path: signed?.signedUrl ?? null,
       completed_at: new Date().toISOString(),
-      expires_at: new Date(Date.now() + 7 * 86400000).toISOString(),
+      expires_at: new Date(Date.now() + LINK_SECONDS * 1000).toISOString(),
     }).eq("id", reqRow.id);
 
     return new Response(JSON.stringify({ success: true, request_id: reqRow.id, download_url: signed?.signedUrl }), {

@@ -8,6 +8,20 @@
       "when": 1797367398446,
       "tag": "0000_security_fix_selected_findings",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798321616700,
+      "tag": "0001_security_fix_access_and_integrity",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798321959837,
+      "tag": "0002_security_fix_task_calendar_and_templates",
+      "breakpoints": true
     }
   ]
 }

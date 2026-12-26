@@ -1,3 +1,4 @@
+import RecipientSelect from "@/components/crm/RecipientSelect";
 import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -127,7 +128,7 @@ export default function QuoteDetailDialog({ open, onOpenChange, quoteId }: Props
                 <div className="text-sm font-semibold">Envoyer par email</div>
                 <div>
                   <Label className="text-xs">Destinataire</Label>
-                  <Input value={emailForm.to} onChange={(e) => setEmailForm({ ...emailForm, to: e.target.value })} placeholder={cp?.email || cp?.contact_email || "email@exemple.com"} />
+                  <RecipientSelect party={cp} value={emailForm.to} onChange={(to) => setEmailForm({ ...emailForm, to })} />
                 </div>
                 <div>
                   <Label className="text-xs">Message (optionnel)</Label>

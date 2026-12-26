@@ -73,7 +73,13 @@ IMPORTANT: Retourne UNIQUEMENT le JSON, sans texte avant ou après. Chaque modul
 - Suggérer des améliorations pédagogiques
 Sois concis, pratique et bienveillant. Utilise le markdown pour formater tes réponses.`
         },
-        ...chatMessages
+        // Tout ce qui vient du navigateur reste un message « utilisateur », historique compris
+        {
+          role: "user",
+          content: chatMessages.length === 1
+            ? chatMessages[0].content
+            : `Historique de la conversation (rapporté par le navigateur) :\n${chatMessages.slice(0, -1).map((m) => `${m.role === "assistant" ? "Assistant" : "Utilisateur"} : ${m.content}`).join("\n\n")}\n\nNouvelle question :\n${chatMessages[chatMessages.length - 1]?.content ?? ""}`,
+        },
       ];
     } else {
       return new Response(JSON.stringify({ error: "Action inconnue" }), {
