@@ -2,7 +2,7 @@ import { useState } from "react";
 import { appUrl } from "@/lib/appUrl";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import logo from "@/assets/logo-growhublink.png";
+import logo from "@/assets/logo-growhub-ms.png";
 import { tr } from "@/lib/phrases";
 import PublicLanguageSwitcher from "@/components/shared/PublicLanguageSwitcher";
 

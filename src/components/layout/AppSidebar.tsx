@@ -3,7 +3,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useSidebarCounts } from "@/hooks/useSidebarCounts";
 import { useTranslation } from "@/lib/i18n";
 import { useVisibleNavGroups, type NavItem } from "@/components/layout/navConfig";
-import logo from "@/assets/logo-growhublink.png";
+import logo from "@/assets/logo-growhub-ms.png";
 import { ChevronDown, LogOut, Pin, PinOff, Settings as SettingsIcon } from "lucide-react";
 import { useState } from "react";
 

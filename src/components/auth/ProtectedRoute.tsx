@@ -1,6 +1,6 @@
 import { Navigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
-import logo from "@/assets/logo-growhublink.png";
+import logo from "@/assets/logo-growhub-ms.png";
 
 export default function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { session, profile, loading, signOut } = useAuth();

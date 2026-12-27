@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { motion } from "framer-motion";
-import logo from "@/assets/logo-growhublink.png";
+import logo from "@/assets/logo-growhub-ms.png";
 import PublicLanguageSwitcher from "@/components/shared/PublicLanguageSwitcher";
 import { SECTORS, STARTUP_STAGES } from "@/lib/sectors";
 
