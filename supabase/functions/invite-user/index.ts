@@ -31,6 +31,12 @@ serveWithCors(async (req) => {
         status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
+    // Inviter un Super Admin est réservé à un Super Admin (contrôle repris par la base)
+    if (role === "super_admin" && identity.kind === "user" && !identity.roles.includes("super_admin")) {
+      return new Response(JSON.stringify({ error: "Seul un Super Admin peut inviter un Super Admin" }), {
+        status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     const { data: existing } = await adminClient
       .from("invitations").select("id").eq("email", email).eq("status", "pending").maybeSingle();

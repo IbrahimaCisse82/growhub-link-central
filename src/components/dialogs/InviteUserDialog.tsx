@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/useAuth";
 import {
   Select,
   SelectContent,
@@ -39,6 +40,9 @@ const allRoles = [
 ];
 
 export default function InviteUserDialog({ open, onOpenChange }: InviteUserDialogProps) {
+  const { roles: mesRoles } = useAuth();
+  // Seul un Super Admin peut inviter un Super Admin
+  const rolesProposes = mesRoles.includes("super_admin") ? allRoles : allRoles.filter((r) => r.value !== "super_admin");
   const [email, setEmail] = useState("");
   const [role, setRole] = useState("coordinator");
   const qc = useQueryClient();
@@ -105,7 +109,7 @@ export default function InviteUserDialog({ open, onOpenChange }: InviteUserDialo
                   <SelectValue placeholder="Sélectionner un rôle" />
                 </SelectTrigger>
                 <SelectContent>
-                  {allRoles.map((r) => (
+                  {rolesProposes.map((r) => (
                     <SelectItem key={r.value} value={r.value}>
                       {r.label}
                     </SelectItem>

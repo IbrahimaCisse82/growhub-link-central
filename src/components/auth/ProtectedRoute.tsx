@@ -32,6 +32,30 @@ export default function ProtectedRoute({ children }: { children: React.ReactNode
     );
   }
 
+  // Compte suspendu : plus d'accès à la plateforme
+  if (profile.is_suspended) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="bg-card border border-border rounded-2xl p-8 max-w-md w-full mx-4 text-center">
+          <img src={logo} alt="Grow Hub Management System" className="h-10 mx-auto mb-6" />
+          <div className="w-14 h-14 rounded-full bg-destructive/10 flex items-center justify-center mx-auto mb-4">
+            <span className="text-2xl">⛔</span>
+          </div>
+          <h2 className="font-display text-lg font-bold text-foreground mb-2">Compte suspendu</h2>
+          <p className="text-sm text-muted-foreground mb-6">
+            L'accès à la plateforme a été suspendu par un administrateur. Contactez votre administrateur pour plus d'informations.
+          </p>
+          <button
+            onClick={signOut}
+            className="w-full py-2.5 px-4 rounded-lg bg-secondary text-foreground text-sm font-medium hover:bg-secondary/80 transition-colors"
+          >
+            Se déconnecter
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   // User not approved
   if (!profile.is_approved) {
     return (

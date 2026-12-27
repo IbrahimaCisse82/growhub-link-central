@@ -1,3 +1,4 @@
+import { sansFormule } from "@/lib/csv";
 import { tr } from "@/lib/phrases";
 import TreasuryForecasts from "@/components/finance/TreasuryForecasts";
 import { useMemo, useState } from "react";
@@ -54,7 +55,7 @@ export default function TreasuryPage() {
     const headers = ["date", "source", "direction", "montant_xof", "libelle", "statut"];
     const csv = [
       headers.join(","),
-      ...filtered.map((r) => [r.occurred_on, r.source, r.direction, r.amount_xof, `"${r.label.replace(/"/g, '""')}"`, r.status].join(",")),
+      ...filtered.map((r) => [r.occurred_on, r.source, r.direction, r.amount_xof, r.label, r.status].map((c) => `"${sansFormule(c).replace(/"/g, '""')}"`).join(",")),
     ].join("\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
