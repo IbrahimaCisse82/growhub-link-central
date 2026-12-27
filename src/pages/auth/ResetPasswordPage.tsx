@@ -48,7 +48,7 @@ export default function ResetPasswordPage() {
       <div className="w-full max-w-[400px] space-y-8">
           <PublicLanguageSwitcher />
         <div className="flex flex-col items-center gap-4">
-          <img src={logo} alt="Grow Hub Management System" className="h-10 w-auto" />
+          <img src={logo} alt="Grow Hub Management System" className="h-16 w-auto" />
           <div className="text-center">
             <h1 className="text-xl font-display font-bold text-foreground">{tr("Nouveau mot de passe")}</h1>
             <p className="text-sm text-muted-foreground mt-1">{tr("Choisissez un nouveau mot de passe")}</p>

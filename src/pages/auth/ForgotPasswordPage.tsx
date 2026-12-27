@@ -29,7 +29,7 @@ export default function ForgotPasswordPage() {
       <div className="min-h-screen flex items-center justify-center bg-background px-4">
         <div className="w-full max-w-[400px] text-center space-y-4">
           <PublicLanguageSwitcher />
-          <img src={logo} alt="Grow Hub Management System" className="h-10 w-auto mx-auto" />
+          <img src={logo} alt="Grow Hub Management System" className="h-16 w-auto mx-auto" />
           <div className="bg-primary/10 border border-primary/20 rounded-lg px-6 py-8 space-y-3">
             <div className="text-2xl">📧</div>
             <h2 className="text-lg font-display font-bold text-foreground">{tr("Email envoyé")}</h2>
@@ -48,7 +48,7 @@ export default function ForgotPasswordPage() {
       <div className="w-full max-w-[400px] space-y-8">
           <PublicLanguageSwitcher />
         <div className="flex flex-col items-center gap-4">
-          <img src={logo} alt="Grow Hub Management System" className="h-10 w-auto" />
+          <img src={logo} alt="Grow Hub Management System" className="h-16 w-auto" />
           <div className="text-center">
             <h1 className="text-xl font-display font-bold text-foreground">{tr("Mot de passe oublié")}</h1>
             <p className="text-sm text-muted-foreground mt-1">{tr("Entrez votre email pour réinitialiser")}</p>
