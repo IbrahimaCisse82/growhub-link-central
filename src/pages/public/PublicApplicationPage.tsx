@@ -70,7 +70,7 @@ export default function PublicApplicationPage() {
       {/* Header */}
       <header className="border-b border-border bg-card/80 backdrop-blur-sm sticky top-0 z-50">
         <div className="max-w-4xl mx-auto px-6 py-4 flex items-center justify-between">
-          <img src={logo} alt="GrowHub" className="h-8" />
+          <img src={logo} alt="GrowHub" className="h-12" />
           <div className="flex items-center gap-4">
             <PublicLanguageSwitcher />
             <a href="/login" className="text-sm text-muted-foreground hover:text-foreground transition-colors">

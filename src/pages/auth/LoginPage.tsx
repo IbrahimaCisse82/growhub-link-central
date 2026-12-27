@@ -70,7 +70,7 @@ export default function LoginPage() {
       <div className="relative w-full max-w-[400px] space-y-8 bg-card/90 backdrop-blur-md rounded-2xl p-8 shadow-2xl border border-border">
         <PublicLanguageSwitcher />
         <div className="flex flex-col items-center gap-4">
-          <img src={logo} alt="Grow Hub Management System" className="h-10 w-auto" />
+          <img src={logo} alt="Grow Hub Management System" className="h-16 w-auto" />
           <div className="text-center">
             <h1 className="text-xl font-display font-bold text-foreground">{tr("Connexion")}</h1>
             <p className="text-sm text-muted-foreground mt-1">{tr("Accédez à votre espace Grow Hub Management System")}</p>

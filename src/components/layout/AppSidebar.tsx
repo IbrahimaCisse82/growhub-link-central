@@ -60,7 +60,7 @@ export default function AppSidebar({ mobile, onNavigate, collapsed, pinned, onTo
       }>
       <div className={`${rail ? "px-2 justify-center" : "px-[18px] justify-between"} py-[22px] border-b border-border flex-shrink-0 flex items-center gap-2`}>
         <button onClick={() => handleNav("/app/accueil")} title="Accueil" className="flex items-center gap-2.5 min-w-0">
-          <img src={logo} alt="Grow Hub Management System" className={rail ? "h-6 w-10 object-contain object-left" : "h-8 w-auto"} />
+          <img src={logo} alt="Grow Hub Management System" className={rail ? "h-6 w-10 object-contain object-left" : "h-11 w-auto"} />
         </button>
         {!mobile && onTogglePin && !rail && (
           <button
