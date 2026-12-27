@@ -7,6 +7,7 @@ import type { OrgSettings } from "@/hooks/useOrgSettings";
 import type { PayslipSnapshot } from "@/hooks/useHrDeclarations";
 import type { HrEmployee } from "@/lib/payroll";
 import { MOIS } from "@/lib/payroll";
+import { logoDocument } from "@/lib/logoDocuments";
 
 const fmt = (n: number) =>
   new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 })
@@ -108,7 +109,7 @@ export async function exportBankOrderPdf(
   const periodLabel = `${MOIS[mois]} ${annee}`;
   const ref = `OV-${annee}-${String(mois + 1).padStart(2, "0")}`;
 
-  const logo = await loadImg(org?.logo_url);
+  const logo = await loadImg(logoDocument(org?.logo_url));
   if (logo) {
     const h = 18;
     doc.addImage(logo.dataUrl, "PNG", 14, 10, h * (logo.w / logo.h), h);
@@ -320,7 +321,7 @@ export async function exportRegistrePersonnelPdf(employees: HrEmployee[], org: O
   const doc = new jsPDF({ unit: "mm", format: "a4", orientation: "landscape" });
   const navy: [number, number, number] = [13, 31, 46];
 
-  const logo = await loadImg(org?.logo_url);
+  const logo = await loadImg(logoDocument(org?.logo_url));
   if (logo) {
     const h = 16;
     doc.addImage(logo.dataUrl, "PNG", 14, 8, h * (logo.w / logo.h), h);

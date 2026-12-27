@@ -8,7 +8,7 @@ export default function LegalNoticePage() {
       <section className="space-y-4 text-muted-foreground">
         <div>
           <h2 className="text-foreground font-display font-bold mt-4">Éditeur</h2>
-          <p>GrowHub Accelerator — Plateforme SaaS de gestion d'incubateurs.</p>
+          <p>Grow Hub Management System — Plateforme SaaS de gestion d'incubateurs.</p>
         </div>
         <div>
           <h2 className="text-foreground font-display font-bold mt-4">Hébergement</h2>

@@ -1,6 +1,7 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import type { OrgSettings } from "@/hooks/useOrgSettings";
+import { logoDocument } from "@/lib/logoDocuments";
 
 export type DocKind = "DEVIS" | "FACTURE" | "AVOIR" | "BON DE COMMANDE";
 
@@ -96,8 +97,8 @@ export async function exportGrowhubPdf(doc: GrowhubPdfDoc, org: OrgSettings | nu
   // ===== HEADER =====
   // Logo (top-left)
   let logoW = 0;
-  if (org?.logo_url) {
-    const img = await loadImageDataUrl(org.logo_url);
+  {
+    const img = await loadImageDataUrl(logoDocument(org?.logo_url));
     if (img) {
       const ratio = img.w / img.h;
       const targetH = 22;

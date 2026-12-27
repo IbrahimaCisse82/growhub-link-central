@@ -112,7 +112,7 @@ export function exportCrmReportPdf(data: ReportData) {
     doc.setPage(i);
     doc.setFontSize(8);
     doc.setTextColor(150);
-    doc.text(`GrowHub Accelerator — Rapport CRM — Page ${i}/${pageCount}`, 105, 290, { align: "center" });
+    doc.text(`Grow Hub Management System — Rapport CRM — Page ${i}/${pageCount}`, 105, 290, { align: "center" });
   }
 
   doc.save(`rapport-crm-${new Date().toISOString().split("T")[0]}.pdf`);

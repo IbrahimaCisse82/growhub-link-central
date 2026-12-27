@@ -12,6 +12,7 @@ import { calculerDADS, type BulletinArchive, type LigneDADS } from "./senpaie/da
 import { retenueDuMois, type Avance } from "./senpaie/avances";
 import { trouverSursalaire } from "./senpaie/netInverse";
 import { attestationHtml, certificatHtml, corpsAttestation, corpsCertificat, soldeToutCompteHtml, TITRES_ATTESTATION, TITRE_CERTIFICAT, type TypeAttestation, type EntrepriseDoc, type SalarieDoc, type MontantsSTC } from "./senpaie/documentsRH";
+import { logoDocument } from "@/lib/logoDocuments";
 
 export { periodeEssaiMaxMois, dureePreavisMois, finCongeMaternite, nomFichierContrat };
 export type { ChampManquant, SoldeConges, SoldeToutCompte, STCNet, LigneDADS };
@@ -58,7 +59,7 @@ export interface OrgPourContrat {
 export function versEntrepriseSenPaie(org: OrgPourContrat | null | undefined): Entreprise {
   const o = org ?? {};
   return {
-    nom: o.company_name || "", logo: o.logo_url || "",
+    nom: o.company_name || "", logo: logoDocument(o.logo_url),
     adresse: [o.address, o.city].filter(Boolean).join(", "),
     telephone: o.phone || "", email: o.email || "", ninea: o.ninea || "", rccm: o.rccm || "",
     bulletinTemplate: "classique", formeJuridique: o.legal_form || undefined,
