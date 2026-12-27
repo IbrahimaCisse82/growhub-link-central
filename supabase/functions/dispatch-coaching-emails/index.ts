@@ -1,5 +1,6 @@
 import { serveWithCors } from "../_shared/cors.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
+import { mettreEnFileLovable, versHtml } from "../_shared/lovableEmail.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -32,8 +33,6 @@ serveWithCors(async (req) => {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY")!;
-    const resendApiKey = Deno.env.get("RESEND_API_KEY");
-    const fromEmail = Deno.env.get("EMAIL_FROM") ?? "GrowHub <no-reply@example.com>";
 
     const userClient = createClient(supabaseUrl, anonKey, {
       global: { headers: { Authorization: authHeader } },
@@ -83,38 +82,23 @@ serveWithCors(async (req) => {
       });
     }
 
-    if (!resendApiKey) {
-      return new Response(JSON.stringify({
-        error: "RESEND_API_KEY manquante",
-        queued: jobs?.length ?? 0,
-        reminders_enqueued: reminderResult ?? 0,
-      }), {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
 
     let sent = 0;
     let failed = 0;
 
     for (const job of (jobs ?? []) as EmailJob[]) {
       try {
-        const resp = await fetch("https://api.resend.com/emails", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${resendApiKey}`,
-          },
-          body: JSON.stringify({
-            from: fromEmail,
-            to: [job.recipient_email],
-            subject: job.subject,
-            text: job.body,
-          }),
+        const envoi = await mettreEnFileLovable(adminClient, {
+          to: job.recipient_email,
+          subject: job.subject,
+          text: job.body,
+          html: versHtml(job.body),
+          label: "coaching",
+          idempotencyKey: `coaching_email_jobs:${job.id}`,
         });
 
-        if (!resp.ok) {
-          const txt = await resp.text();
+        if (!envoi.ok) {
+          const txt = envoi.raison;
           await adminClient
             .from("coaching_email_jobs")
             .update({

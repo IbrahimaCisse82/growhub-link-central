@@ -29,7 +29,7 @@ dispatch-application-emails, déjà déclaré dans `supabase/config.toml`).
 ## 3. Secrets
 
 - Coffre de la base : `application_email_cron_secret` (32 caractères aléatoires ou plus) s'il n'existe pas.
-- Fonctions : `RESEND_API_KEY` (envoi réel des e-mails) ; pour les agendas, voir `docs/integrations/agendas.md`
+- Fonctions : e-mails envoyés par la file Lovable (domaine envoi.growhub-managementsystem.online, aucune clé Resend) ; pour les agendas, voir `docs/integrations/agendas.md`
   (`GOOGLE_CALENDAR_*`, `MS_CALENDAR_*`, `CALENDAR_TOKEN_KEY`).
 
 ## 4. Tâches automatiques

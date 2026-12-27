@@ -37,7 +37,7 @@ const EMAIL_TEMPLATES: Record<string, React.ComponentType<any>> = {
 }
 
 // Configuration
-const SITE_NAME = "growhub-link-central"
+const SITE_NAME = "Grow Hub Management System"
 const SENDER_DOMAIN = "envoi.growhub-managementsystem.online"
 const ROOT_DOMAIN = "growhub-managementsystem.online"
 const FROM_DOMAIN = "growhub-managementsystem.online" // Domain shown in From address (may be root or sender subdomain)
