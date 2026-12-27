@@ -1,4 +1,7 @@
-import { useState, useMemo } from "react";
+import { createContext, useContext, useState, useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { functionError } from "@/lib/functionError";
 import { motion } from "framer-motion";
 import SectionHeader from "@/components/shared/SectionHeader";
 import GhCard from "@/components/shared/GhCard";
@@ -11,11 +14,12 @@ import {
   Globe, Handshake, FolderKanban, Building2, Landmark, FileText, Users2, Sparkles,
   Search, MapPin, Calendar, DollarSign, ChevronRight, Building, Briefcase, Target
 } from "lucide-react";
-import {
-  accords, programmes, projets, financeurs, appelsOffres, partiesPrenantes,
-  ALL_SECTORS, type Accord, type Programme, type Projet, type Financeur, type AppelOffre, type PartiesPrenantes as PP
-} from "@/lib/afridata-hub-data";
+import { ALL_SECTORS, type AfriData } from "@/lib/afridata";
 import { effectiveTenderStatus, matchProject, type MatchResult } from "@/lib/afridataMatching";
+
+const AfriDataContext = createContext<AfriData | null>(null);
+/** Données chargées par la page : les onglets ne s'affichent qu'une fois reçues. */
+const useAfri = () => useContext(AfriDataContext)!;
 
 /* ─── Status badge colors ─── */
 const statusColor: Record<string, string> = {
@@ -96,6 +100,7 @@ function StatBox({ label, value, icon: Icon }: { label: string; value: string | 
 
 /* ─── Dashboard tab ─── */
 function DashboardTab() {
+  const { accords, programmes, projets, financeurs, appelsOffres, partiesPrenantes } = useAfri();
   // Comptes réels du jeu de données affiché (et non des totaux continentaux non sourcés).
   const countries = new Set([...programmes, ...projets, ...appelsOffres].map(x => x.country));
   const openTenders = appelsOffres.filter(a => effectiveTenderStatus(a) === "Ouvert").length;
@@ -187,12 +192,13 @@ function ItemCard({ title, status, description, meta, badges, amount, type }: {
 
 /* ─── Accords tab ─── */
 function AccordsTab() {
+  const { accords } = useAfri();
   const [search, setSearch] = useState("");
   const [sector, setSector] = useState("");
   const filtered = useMemo(() => accords.filter(a =>
     (!search || a.title.toLowerCase().includes(search.toLowerCase()) || a.parties.toLowerCase().includes(search.toLowerCase())) &&
     (!sector || a.sector === sector)
-  ), [search, sector]);
+  ), [accords, search, sector]);
   return (
     <div>
       <FilterBar search={search} onSearch={setSearch} sectorFilter={sector} onSectorFilter={setSector} placeholder="Rechercher par pays ou titre..." />
@@ -210,12 +216,13 @@ function AccordsTab() {
 
 /* ─── Programmes tab ─── */
 function ProgrammesTab() {
+  const { programmes } = useAfri();
   const [search, setSearch] = useState("");
   const [sector, setSector] = useState("");
   const filtered = useMemo(() => programmes.filter(p =>
     (!search || p.title.toLowerCase().includes(search.toLowerCase()) || p.country.toLowerCase().includes(search.toLowerCase())) &&
     (!sector || p.sector === sector)
-  ), [search, sector]);
+  ), [programmes, search, sector]);
   return (
     <div>
       <FilterBar search={search} onSearch={setSearch} sectorFilter={sector} onSectorFilter={setSector} placeholder="Rechercher par pays ou nom..." />
@@ -233,12 +240,13 @@ function ProgrammesTab() {
 
 /* ─── Projets tab ─── */
 function ProjetsTab() {
+  const { projets } = useAfri();
   const [search, setSearch] = useState("");
   const [sector, setSector] = useState("");
   const filtered = useMemo(() => projets.filter(p =>
     (!search || p.title.toLowerCase().includes(search.toLowerCase()) || p.country.toLowerCase().includes(search.toLowerCase())) &&
     (!sector || p.sector === sector)
-  ), [search, sector]);
+  ), [projets, search, sector]);
   return (
     <div>
       <FilterBar search={search} onSearch={setSearch} sectorFilter={sector} onSectorFilter={setSector} placeholder="Rechercher par pays, nom ou agence..." />
@@ -256,6 +264,7 @@ function ProjetsTab() {
 
 /* ─── Financeurs tab ─── */
 function FinanceursTab() {
+  const { financeurs } = useAfri();
   const [search, setSearch] = useState("");
   const [sector, setSector] = useState("");
   const [typeFilter, setTypeFilter] = useState("");
@@ -264,7 +273,7 @@ function FinanceursTab() {
     (!search || f.name.toLowerCase().includes(search.toLowerCase()) || f.country.toLowerCase().includes(search.toLowerCase())) &&
     (!sector || f.sectors.includes(sector)) &&
     (!typeFilter || f.type === typeFilter)
-  ), [search, sector, typeFilter]);
+  ), [financeurs, search, sector, typeFilter]);
   return (
     <div>
       <div className="flex flex-col sm:flex-row gap-2 mb-4">
@@ -296,6 +305,7 @@ function FinanceursTab() {
 
 /* ─── Appels d'offres tab ─── */
 function AppelsTab() {
+  const { appelsOffres } = useAfri();
   const [search, setSearch] = useState("");
   const [sector, setSector] = useState("");
   const [typeFilter, setTypeFilter] = useState("");
@@ -303,7 +313,7 @@ function AppelsTab() {
   const types = ["Travaux", "Fourniture", "Services", "Consultation", "PPP"];
   const statuses = ["Ouvert", "En évaluation", "Attribué", "Clos", "Annulé"];
   // Statut réel : un appel « Ouvert » dont la date limite est passée est affiché « Clos ».
-  const withStatus = useMemo(() => appelsOffres.map(a => ({ ...a, status: effectiveTenderStatus(a) as typeof a.status })), []);
+  const withStatus = useMemo(() => appelsOffres.map(a => ({ ...a, status: effectiveTenderStatus(a) as typeof a.status })), [appelsOffres]);
   const filtered = useMemo(() => withStatus.filter(a =>
     (!search || a.title.toLowerCase().includes(search.toLowerCase()) || a.country.toLowerCase().includes(search.toLowerCase())) &&
     (!sector || a.sector === sector) &&
@@ -345,6 +355,7 @@ function AppelsTab() {
 
 /* ─── Parties prenantes tab ─── */
 function PartiesTab() {
+  const { partiesPrenantes } = useAfri();
   const [search, setSearch] = useState("");
   const [sector, setSector] = useState("");
   const [typeFilter, setTypeFilter] = useState("");
@@ -353,7 +364,7 @@ function PartiesTab() {
     (!search || p.name.toLowerCase().includes(search.toLowerCase()) || p.country.toLowerCase().includes(search.toLowerCase())) &&
     (!sector || p.sectors.includes(sector)) &&
     (!typeFilter || p.type === typeFilter)
-  ), [search, sector, typeFilter]);
+  ), [partiesPrenantes, search, sector, typeFilter]);
   return (
     <div>
       <div className="flex flex-col sm:flex-row gap-2 mb-4">
@@ -405,6 +416,7 @@ function PartiesTab() {
 
 /* ─── Analyse IA tab ─── */
 function AnalyseTab() {
+  const data = useAfri();
   const [projectDesc, setProjectDesc] = useState("");
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [results, setResults] = useState<MatchResult | null>(null);
@@ -413,7 +425,7 @@ function AnalyseTab() {
   const handleAnalyze = () => {
     if (!projectDesc.trim()) return;
     setIsAnalyzing(true);
-    setResults(matchProject(projectDesc));
+    setResults(matchProject(data, projectDesc));
     setIsAnalyzing(false);
   };
   const groups: { label: string; items: (r: MatchResult) => string[] }[] = [
@@ -481,6 +493,17 @@ function AnalyseTab() {
 
 /* ─── Main page ─── */
 export default function AfriDataHubPage() {
+  // Les données ne sont pas dans le code du site : le serveur les remet à l'administration seulement
+  const { data, error } = useQuery({
+    queryKey: ["afridata"],
+    staleTime: Infinity,
+    retry: false,
+    queryFn: async () => {
+      const { data, error } = await supabase.functions.invoke<AfriData>("afridata", { body: {} });
+      if (error) throw await functionError(error);
+      return data!;
+    },
+  });
   return (
     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
       <SectionHeader
@@ -492,27 +515,35 @@ export default function AfriDataHubPage() {
         Données de référence indicatives, saisies manuellement à partir de sources publiques et non mises à jour automatiquement :
         vérifiez montants, dates et appels d'offres auprès de l'organisme concerné avant toute démarche.
       </p>
-      <Tabs defaultValue="dashboard" className="mt-2">
-        <TabsList className="flex flex-wrap h-auto gap-1 bg-secondary/50 p-1 rounded-xl mb-4">
-          <TabsTrigger value="dashboard" className="text-xs gap-1.5"><Globe className="h-3.5 w-3.5" />Tableau de bord</TabsTrigger>
-          <TabsTrigger value="accords" className="text-xs gap-1.5"><Handshake className="h-3.5 w-3.5" />Accords</TabsTrigger>
-          <TabsTrigger value="programmes" className="text-xs gap-1.5"><FolderKanban className="h-3.5 w-3.5" />Programmes</TabsTrigger>
-          <TabsTrigger value="projets" className="text-xs gap-1.5"><Building2 className="h-3.5 w-3.5" />Projets</TabsTrigger>
-          <TabsTrigger value="financeurs" className="text-xs gap-1.5"><Landmark className="h-3.5 w-3.5" />Financeurs</TabsTrigger>
-          <TabsTrigger value="appels" className="text-xs gap-1.5"><FileText className="h-3.5 w-3.5" />Appels d'offres</TabsTrigger>
-          <TabsTrigger value="parties" className="text-xs gap-1.5"><Users2 className="h-3.5 w-3.5" />Parties prenantes</TabsTrigger>
-          <TabsTrigger value="analyse" className="text-xs gap-1.5"><Sparkles className="h-3.5 w-3.5" />Correspondances</TabsTrigger>
-        </TabsList>
+      {error ? (
+        <p role="alert" className="text-sm text-destructive py-8 text-center">{error.message}</p>
+      ) : !data ? (
+        <p className="text-sm text-muted-foreground py-8 text-center">Chargement des données…</p>
+      ) : (
+      <AfriDataContext.Provider value={data}>
+        <Tabs defaultValue="dashboard" className="mt-2">
+          <TabsList className="flex flex-wrap h-auto gap-1 bg-secondary/50 p-1 rounded-xl mb-4">
+            <TabsTrigger value="dashboard" className="text-xs gap-1.5"><Globe className="h-3.5 w-3.5" />Tableau de bord</TabsTrigger>
+            <TabsTrigger value="accords" className="text-xs gap-1.5"><Handshake className="h-3.5 w-3.5" />Accords</TabsTrigger>
+            <TabsTrigger value="programmes" className="text-xs gap-1.5"><FolderKanban className="h-3.5 w-3.5" />Programmes</TabsTrigger>
+            <TabsTrigger value="projets" className="text-xs gap-1.5"><Building2 className="h-3.5 w-3.5" />Projets</TabsTrigger>
+            <TabsTrigger value="financeurs" className="text-xs gap-1.5"><Landmark className="h-3.5 w-3.5" />Financeurs</TabsTrigger>
+            <TabsTrigger value="appels" className="text-xs gap-1.5"><FileText className="h-3.5 w-3.5" />Appels d'offres</TabsTrigger>
+            <TabsTrigger value="parties" className="text-xs gap-1.5"><Users2 className="h-3.5 w-3.5" />Parties prenantes</TabsTrigger>
+            <TabsTrigger value="analyse" className="text-xs gap-1.5"><Sparkles className="h-3.5 w-3.5" />Correspondances</TabsTrigger>
+          </TabsList>
 
-        <TabsContent value="dashboard"><DashboardTab /></TabsContent>
-        <TabsContent value="accords"><AccordsTab /></TabsContent>
-        <TabsContent value="programmes"><ProgrammesTab /></TabsContent>
-        <TabsContent value="projets"><ProjetsTab /></TabsContent>
-        <TabsContent value="financeurs"><FinanceursTab /></TabsContent>
-        <TabsContent value="appels"><AppelsTab /></TabsContent>
-        <TabsContent value="parties"><PartiesTab /></TabsContent>
-        <TabsContent value="analyse"><AnalyseTab /></TabsContent>
-      </Tabs>
+          <TabsContent value="dashboard"><DashboardTab /></TabsContent>
+          <TabsContent value="accords"><AccordsTab /></TabsContent>
+          <TabsContent value="programmes"><ProgrammesTab /></TabsContent>
+          <TabsContent value="projets"><ProjetsTab /></TabsContent>
+          <TabsContent value="financeurs"><FinanceursTab /></TabsContent>
+          <TabsContent value="appels"><AppelsTab /></TabsContent>
+          <TabsContent value="parties"><PartiesTab /></TabsContent>
+          <TabsContent value="analyse"><AnalyseTab /></TabsContent>
+        </Tabs>
+      </AfriDataContext.Provider>
+      )}
     </motion.div>
   );
 }

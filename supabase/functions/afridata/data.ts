@@ -1,7 +1,7 @@
-// ─── Static dataset for AfriDataHub ───
+// Jeu de données AfriDataHub. Il reste côté serveur (fonction « afridata », administration avec
+// double authentification) : ne jamais l'importer dans src/ autrement qu'en « import type ».
 
 export type Sector = "Infrastructure" | "Énergie" | "Agriculture" | "Numérique" | "Santé" | "Éducation" | "Transport" | "Mines" | "Industrie" | "Commerce" | "Eau & Assainissement" | "Tourisme" | "Défense" | "Finance";
-export const ALL_SECTORS: Sector[] = ["Infrastructure", "Énergie", "Agriculture", "Numérique", "Santé", "Éducation", "Transport", "Mines", "Industrie", "Commerce", "Eau & Assainissement", "Tourisme", "Défense", "Finance"];
 
 export type AccordStatus = "Actif" | "En cours" | "Terminé" | "Suspendu";
 export interface Accord { title: string; status: AccordStatus; description: string; parties: string; date: string; sector: string; amount: string; }
@@ -102,3 +102,6 @@ export const partiesPrenantes: PartiesPrenantes[] = [
   { name: "African Development Bank Group", type: "Bailleur", description: "Principal financeur multilatéral des projets de développement en Afrique.", country: "Continental", role: "Bailleur de fonds", sectors: ["Infrastructure", "Énergie", "Agriculture"], projects: ["PIDA", "Lobito Corridor"] },
   { name: "Banque Mondiale – IDA", type: "Bailleur", description: "Fournit des financements concessionnels aux pays africains à faible revenu.", country: "International", role: "Bailleur de fonds", sectors: ["Éducation", "Santé", "Infrastructure"], projects: ["BRT Abidjan", "Grand Inga"] },
 ];
+
+export const afriData = { accords, programmes, projets, financeurs, appelsOffres, partiesPrenantes };
+export type AfriData = typeof afriData;

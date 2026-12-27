@@ -19,6 +19,8 @@ Chaque envoi contient : `id` (unique, pour éviter les doublons), `event`, `aggr
 
 L'API publique expose les points d'entrée attendus par Zapier. Il faut une clé API (écran **Clés API**,
 portées `read` et `write`, créée par l'administration) envoyée en `Authorization: Bearer lv_<prefix>_<secret>`.
+Ajouter une destination (webhook dans l'application ou abonnement `POST /v1/hooks`) est réservé au Super Admin :
+la clé utilisée par Zapier doit appartenir à un Super Admin.
 
 | Usage Zapier | Requête |
 |---|---|
