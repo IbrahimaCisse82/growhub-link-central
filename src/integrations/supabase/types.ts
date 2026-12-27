@@ -11406,6 +11406,10 @@ export type Database = {
         Args: { _functions_url: string }
         Returns: string
       }
+      setup_daily_jobs_cron: {
+        Args: { _functions_url: string }
+        Returns: string
+      }
       setup_domain_webhooks_cron: {
         Args: { _functions_url: string }
         Returns: string
