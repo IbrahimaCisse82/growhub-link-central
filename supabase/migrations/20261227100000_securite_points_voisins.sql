@@ -7,7 +7,7 @@ RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS
 DECLARE auteur uuid := coalesce(auth.uid(), NEW.invited_by);
 BEGIN
   IF NEW.role = 'super_admin' AND (TG_OP = 'INSERT' OR OLD.role IS DISTINCT FROM NEW.role) THEN
-    IF auteur IS NULL OR NOT public.has_role(auteur, 'super_admin') THEN
+    IF auteur IS NULL OR NOT private.has_role(auteur, 'super_admin') THEN
       RAISE EXCEPTION 'Seul un Super Admin peut inviter un Super Admin' USING ERRCODE = '42501';
     END IF;
   END IF;
