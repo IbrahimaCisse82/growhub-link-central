@@ -4,6 +4,7 @@ import * as XLSX from "xlsx";
 import type { OrgSettings } from "@/hooks/useOrgSettings";
 import type { DeclarationTotals, PayslipSnapshot } from "@/hooks/useHrDeclarations";
 import { MOIS } from "@/lib/payroll";
+import { logoDocument } from "@/lib/logoDocuments";
 
 const fmt = (n: number) =>
   new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 })
@@ -152,7 +153,7 @@ export async function exportDeclarationPdf(
   const ref = `${meta.ref}-${periode.annee}${periode.mois !== undefined ? `-${String(periode.mois + 1).padStart(2, "0")}` : ""}`;
 
   // Header
-  const logo = await loadImageDataUrl(org?.logo_url);
+  const logo = await loadImageDataUrl(logoDocument(org?.logo_url));
   if (logo) {
     const h = 18;
     doc.addImage(logo.dataUrl, "PNG", 14, 10, h * (logo.w / logo.h), h);

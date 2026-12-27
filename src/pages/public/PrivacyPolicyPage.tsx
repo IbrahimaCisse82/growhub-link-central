@@ -7,7 +7,7 @@ export default function PrivacyPolicyPage() {
       <p className="text-muted-foreground">Dernière mise à jour : 3 juin 2026</p>
 
       <h2 className="text-foreground mt-8">1. Responsable du traitement</h2>
-      <p className="text-muted-foreground">GrowHub Accelerator, plateforme SaaS de gestion d'incubateurs et accélérateurs en Afrique.</p>
+      <p className="text-muted-foreground">Grow Hub Management System, plateforme SaaS de gestion d'incubateurs et accélérateurs en Afrique.</p>
 
       <h2 className="text-foreground mt-6">2. Données collectées</h2>
       <ul className="text-muted-foreground">

@@ -3,6 +3,7 @@ import autoTable from "jspdf-autotable";
 import type { OrgSettings } from "@/hooks/useOrgSettings";
 import type { HrEmployee, PayrollResult } from "@/lib/payroll";
 import { MOIS } from "@/lib/payroll";
+import { logoDocument } from "@/lib/logoDocuments";
 
 const fmt = (n: number) => new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(Math.round(n || 0)).replace(/\u202f/g, " ");
 
@@ -35,7 +36,7 @@ export async function exportPayrollPayslipPdf(emp: HrEmployee, paie: PayrollResu
   const accent: [number, number, number] = [37, 99, 235];
   const company = org?.company_name || "GROW HUB";
   const periode = `${MOIS[mois]} ${annee}`;
-  const logo = await loadImageDataUrl(org?.logo_url);
+  const logo = await loadImageDataUrl(logoDocument(org?.logo_url));
 
   if (logo) {
     const h = 18;
