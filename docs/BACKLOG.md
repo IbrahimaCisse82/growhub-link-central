@@ -48,4 +48,4 @@ Toutes les tâches P3-01 → P7-04 du `MASTER_PROMPT.md` : À FAIRE.
 | B-01 | Justificatifs des 2 mouvements bancaires non rapprochés 2026 | Fournir relevés |
 | B-02 | Vraie subvention du bailleur (bailleur, montant, projet) | Fournir les informations |
 | B-03 | Date réelle du règlement FAC-2026-0001 | Confirmer la date |
-| B-04 | Domaine notify.growhub-managementsystem.online non vérifié | Ajouter les 3 enregistrements DNS chez Vercel |
+| B-04 | ~~Domaine d'envoi~~ — réglé le 27/12 : envoi.growhub-managementsystem.online (délégué à Lovable) | — |
