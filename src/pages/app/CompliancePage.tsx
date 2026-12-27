@@ -1,3 +1,4 @@
+import { sansFormule } from "@/lib/csv";
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { Plus, Trash2, Pencil, FileText } from "lucide-react";
@@ -27,7 +28,7 @@ export default function CompliancePage() {
   const exportCsv = () => {
     const headers = ["treatment_name", "purpose", "legal_basis", "data_categories", "retention_period_days", "cross_border_transfer"];
     const rows = records.map((r) => [r.treatment_name, r.purpose, r.legal_basis, (r.data_categories ?? []).join("|"), r.retention_period_days ?? "", r.cross_border_transfer]);
-    const csv = [headers.join(","), ...rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(","))].join("\n");
+    const csv = [headers.join(","), ...rows.map((r) => r.map((c) => `"${sansFormule(c).replace(/"/g, '""')}"`).join(","))].join("\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a"); a.href = url; a.download = `registre-traitements-${new Date().toISOString().slice(0, 10)}.csv`; a.click();

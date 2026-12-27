@@ -68,12 +68,9 @@ serveWithCors(async (req) => {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
-      const { data: roles } = await adminClient
-        .from("user_roles")
-        .select("role")
-        .eq("user_id", user.id)
-        .in("role", ["super_admin", "coordinator"]);
-      if (!roles || roles.length === 0) {
+      // Rôle vérifié par la base : un compte suspendu n'a plus aucun droit
+      const { data: autorise } = await adminClient.rpc("is_admin_or_coordinator", { _user_id: user.id });
+      if (autorise !== true) {
         return new Response(JSON.stringify({ error: "Accès refusé" }), {
           status: 403,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
