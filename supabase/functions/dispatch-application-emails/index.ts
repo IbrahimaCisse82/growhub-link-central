@@ -4,6 +4,7 @@
 // Chaque e-mail porte un pixel d'ouverture (fonction email-open, jeton propre à l'e-mail).
 import { serveWithCors } from "../_shared/cors.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
+import { mettreEnFileLovable, versHtml } from "../_shared/lovableEmail.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -19,10 +20,6 @@ interface EmailJob {
   attempts: number;
   tracking_token?: string;
 }
-
-const echapper = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-const versHtml = (texte: string, pixel: string) =>
-  `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.5;color:#111">${echapper(texte).replace(/(https?:\/\/(?:(?!&quot;|&#39;|&lt;|&gt;)[^\s<])+)/g, '<a href="$1">$1</a>').replace(/\n/g, "<br>")}</div><img src="${pixel}" width="1" height="1" alt="" style="display:none">`;
 
 serveWithCors(async (req) => {
   if (req.method === "OPTIONS") {
@@ -53,8 +50,6 @@ serveWithCors(async (req) => {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY")!;
-    const resendApiKey = Deno.env.get("RESEND_API_KEY");
-    const fromEmail = Deno.env.get("EMAIL_FROM") ?? "GrowHub <no-reply@example.com>";
 
     const adminClient = createClient(supabaseUrl, serviceRoleKey);
     if (!parCron) {
@@ -112,39 +107,23 @@ serveWithCors(async (req) => {
       });
     }
 
-    if (!resendApiKey) {
-      return new Response(JSON.stringify({
-        error: "RESEND_API_KEY manquante",
-        queued: jobs?.length ?? 0,
-        reminders_enqueued: reminderResult ?? 0,
-      }), {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
 
     let sent = 0;
     let failed = 0;
 
     for (const job of (jobs ?? []) as EmailJob[]) {
       try {
-        const resp = await fetch("https://api.resend.com/emails", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${resendApiKey}`,
-          },
-          body: JSON.stringify({
-            from: fromEmail,
-            to: [job.recipient_email],
-            subject: job.subject,
-            text: job.body,
-            html: versHtml(job.body, `${supabaseUrl}/functions/v1/email-open?j=${job.id}&t=${job.tracking_token ?? ""}`),
-          }),
+        const envoi = await mettreEnFileLovable(adminClient, {
+          to: job.recipient_email,
+          subject: job.subject,
+          text: job.body,
+          html: versHtml(job.body, `${supabaseUrl}/functions/v1/email-open?j=${job.id}&t=${job.tracking_token ?? ""}`),
+          label: "candidature",
+          idempotencyKey: `application_email_jobs:${job.id}`,
         });
 
-        if (!resp.ok) {
-          const txt = await resp.text();
+        if (!envoi.ok) {
+          const txt = envoi.raison;
           await adminClient
             .from("application_email_jobs")
             .update({
