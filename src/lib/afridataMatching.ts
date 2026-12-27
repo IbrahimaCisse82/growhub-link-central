@@ -4,9 +4,7 @@
  * « analyse » qui tirait ses chiffres au hasard. Aucun appel externe : ce qui est affiché est
  * exactement ce qui est trouvé dans les données.
  */
-import {
-  accords, appelsOffres, financeurs, programmes, projets, type AppelOffre,
-} from "@/lib/afridata-hub-data";
+import type { AfriData, AppelOffre } from "@/lib/afridata";
 
 /** Mots de la description qui renvoient à un secteur du jeu de données. */
 const SECTOR_HINTS: Record<string, string[]> = {
@@ -32,15 +30,17 @@ export function detectSectors(text: string): string[] {
   return Object.entries(SECTOR_HINTS).filter(([, hints]) => hints.some((h) => t.includes(norm(h)))).map(([s]) => s);
 }
 
-const COUNTRIES = Array.from(new Set(
-  [...accords.map((a) => a.parties), ...programmes.map((p) => p.country), ...projets.map((p) => p.country),
-   ...financeurs.map((f) => f.country), ...appelsOffres.map((a) => a.country)]
-    .flatMap((c) => c.split(/↔|,|\(|\)/)).map((c) => c.trim()).filter((c) => c.length > 3 && !/pays|union|^ue$/i.test(c)),
-));
+function countriesOf({ accords, programmes, projets, financeurs, appelsOffres }: AfriData): string[] {
+  return Array.from(new Set(
+    [...accords.map((a) => a.parties), ...programmes.map((p) => p.country), ...projets.map((p) => p.country),
+     ...financeurs.map((f) => f.country), ...appelsOffres.map((a) => a.country)]
+      .flatMap((c) => c.split(/↔|,|\(|\)/)).map((c) => c.trim()).filter((c) => c.length > 3 && !/pays|union|^ue$/i.test(c)),
+  ));
+}
 
-export function detectCountries(text: string): string[] {
+export function detectCountries(data: AfriData, text: string): string[] {
   const t = norm(text);
-  return COUNTRIES.filter((c) => t.includes(norm(c)));
+  return countriesOf(data).filter((c) => t.includes(norm(c)));
 }
 
 /** Un appel d'offres dont la date limite est passée est clos, quel que soit son statut saisi. */
@@ -59,9 +59,10 @@ export interface MatchResult {
   appels: string[];
 }
 
-export function matchProject(description: string, today?: string): MatchResult {
+export function matchProject(data: AfriData, description: string, today?: string): MatchResult {
+  const { accords, appelsOffres, financeurs, programmes, projets } = data;
   const sectors = detectSectors(description);
-  const countries = detectCountries(description);
+  const countries = detectCountries(data, description);
   const inCountry = (where: string) => countries.length === 0 || countries.some((c) => norm(where).includes(norm(c)));
   const inSector = (s: string | string[]) => sectors.length === 0 ? false : (Array.isArray(s) ? s : [s]).some((x) => sectors.some((y) => norm(x).includes(norm(y)) || norm(y).includes(norm(x))));
   return {

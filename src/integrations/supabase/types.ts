@@ -2361,6 +2361,8 @@ export type Database = {
       }
       coaching_sessions: {
         Row: {
+          cancellation_notified_at: string | null
+          confirmation_notified_at: string | null
           created_at: string
           description: string | null
           duration_minutes: number | null
@@ -2379,6 +2381,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          cancellation_notified_at?: string | null
+          confirmation_notified_at?: string | null
           created_at?: string
           description?: string | null
           duration_minutes?: number | null
@@ -2396,6 +2400,8 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          cancellation_notified_at?: string | null
+          confirmation_notified_at?: string | null
           created_at?: string
           description?: string | null
           duration_minutes?: number | null

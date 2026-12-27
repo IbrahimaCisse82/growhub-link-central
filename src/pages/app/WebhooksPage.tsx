@@ -58,6 +58,7 @@ function CreateWebhookDialog() {
       toast({ title: "✓ Webhook créé" });
       setOpen(false); setName(""); setUrl("");
     },
+    onError: (e: Error) => toast({ title: "Erreur", description: e.message, variant: "destructive" }),
   });
 
   return (
@@ -95,6 +96,9 @@ function CreateWebhookDialog() {
 export default function WebhooksPage() {
   const { data: webhooks, isLoading } = useWebhooks();
   const qc = useQueryClient();
+  // Choisir où partent les événements est réservé au Super Admin (la base le refuse aux autres)
+  const { roles } = useAuth();
+  const canManageDestinations = roles.includes("super_admin");
 
   const toggleActive = useMutation({
     mutationFn: async ({ id, active }: { id: string; active: boolean }) => {
@@ -136,7 +140,7 @@ export default function WebhooksPage() {
       <SectionHeader
         title="Intégrations & Webhooks"
         subtitle="Connectez GrowHub à Zapier et d'autres outils via des webhooks"
-        actions={<CreateWebhookDialog />}
+        actions={canManageDestinations ? <CreateWebhookDialog /> : undefined}
       />
 
       <div className="bg-surface-2 border border-border rounded-xl p-4 mb-5">
@@ -150,6 +154,7 @@ export default function WebhooksPage() {
               <li>Choisissez l'événement déclencheur</li>
               <li>GrowHub enverra automatiquement les données à votre Zap</li>
             </ol>
+            {!canManageDestinations && <p className="text-[11.5px] text-muted-foreground mt-2">Seul le Super Admin peut ajouter, modifier ou supprimer une destination.</p>}
           </div>
         </div>
       </div>
@@ -182,10 +187,12 @@ export default function WebhooksPage() {
                       if (error) toast({ title: "Erreur", description: error.message, variant: "destructive" });
                       else { toast({ title: "Dispatch lancé" }); qc.invalidateQueries({ queryKey: ["webhook-configs"] }); }
                     }}>↻ Réessayer</GhButton>
-                    <GhButton variant="ghost" size="sm" onClick={() => toggleActive.mutate({ id: w.id, active: !w.is_active })}>
-                      {w.is_active ? "Désactiver" : "Activer"}
-                    </GhButton>
-                    <GhButton variant="ghost" size="sm" onClick={() => deleteWebhook.mutate(w.id)}>✕</GhButton>
+                    {canManageDestinations && <>
+                      <GhButton variant="ghost" size="sm" onClick={() => toggleActive.mutate({ id: w.id, active: !w.is_active })}>
+                        {w.is_active ? "Désactiver" : "Activer"}
+                      </GhButton>
+                      <GhButton variant="ghost" size="sm" onClick={() => deleteWebhook.mutate(w.id)}>✕</GhButton>
+                    </>}
                   </div>
                 </div>
                 {w.last_error_body && (
