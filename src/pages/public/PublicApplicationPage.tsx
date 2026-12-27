@@ -2,6 +2,7 @@ import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { motion } from "framer-motion";
 import logo from "@/assets/logo-growhublink.png";
+import PublicLanguageSwitcher from "@/components/shared/PublicLanguageSwitcher";
 import { SECTORS, STARTUP_STAGES } from "@/lib/sectors";
 
 // Mêmes listes que dans la plateforme : la fiche entreprise créée à la reprise reste cohérente.
@@ -70,9 +71,12 @@ export default function PublicApplicationPage() {
       <header className="border-b border-border bg-card/80 backdrop-blur-sm sticky top-0 z-50">
         <div className="max-w-4xl mx-auto px-6 py-4 flex items-center justify-between">
           <img src={logo} alt="GrowHub" className="h-8" />
-          <a href="/login" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
-            Déjà un compte ? Connexion →
-          </a>
+          <div className="flex items-center gap-4">
+            <PublicLanguageSwitcher />
+            <a href="/login" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+              Déjà un compte ? Connexion →
+            </a>
+          </div>
         </div>
       </header>
 
