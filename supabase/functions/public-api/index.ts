@@ -75,6 +75,9 @@ Deno.serve(async (req) => {
         return jsonResponse({ data });
       }
       if (req.method === "POST") {
+        // Choisir où partent les événements : clé appartenant à un Super Admin seulement (comme en base)
+        const { data: owner } = await admin.from("user_roles").select("role").eq("user_id", userId).eq("role", "super_admin");
+        if (!owner?.length) return jsonResponse({ error: "Réservé aux clés d'un Super Admin" }, 403);
         const body = await req.json().catch(() => ({}));
         const target = String(body?.target_url ?? body?.hookUrl ?? "").trim();
         const event = String(body?.event ?? "*").trim() || "*";

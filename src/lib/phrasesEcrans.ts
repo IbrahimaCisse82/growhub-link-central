@@ -1435,6 +1435,8 @@ export const ECRANS_PHRASES: Record<string, [string, string]> = {
   "Grants ce mois": ["Grants this month", "منح هذا الشهر"],
   "Grants par statut": ["Grants by status", "المنح حسب الحالة"],
   "Grille": ["Grid", "الشبكة"],
+  "Seul le Super Admin peut ajouter, modifier ou supprimer une destination.": ["Only the Super Admin can add, change or delete a destination.", "يمكن للمشرف العام وحده إضافة وجهة أو تعديلها أو حذفها."],
+  "Chargement des données…": ["Loading data…", "جارٍ تحميل البيانات…"],
   "GrowHub enverra automatiquement les données à votre Zap": ["GrowHub will automatically send the data to your Zap", "سيرسل GrowHub البيانات تلقائياً إلى Zap الخاص بك"],
   "Générateur de cours IA": ["AI course generator", "مولّد الدورات بالذكاء الاصطناعي"],
   "Génération auto des factures": ["Automatic invoice generation", "إنشاء الفواتير تلقائياً"],
