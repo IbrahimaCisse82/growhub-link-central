@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import logo from "@/assets/logo-growhublink.png";
+import logo from "@/assets/logo-growhub-ms.png";
 import { tr } from "@/lib/phrases";
 import PublicLanguageSwitcher from "@/components/shared/PublicLanguageSwitcher";
 

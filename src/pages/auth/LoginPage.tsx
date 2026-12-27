@@ -3,7 +3,7 @@ import { assetUrl } from "@/lib/appUrl";
 import { Link, Navigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import logo from "@/assets/logo-growhublink.png";
+import logo from "@/assets/logo-growhub-ms.png";
 import { tr } from "@/lib/phrases";
 import PublicLanguageSwitcher from "@/components/shared/PublicLanguageSwitcher";
 
